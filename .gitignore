@@ -66,3 +66,5 @@ agent/http/untrusted/
 web/screenshots/
 
 .next/
+
+backup/

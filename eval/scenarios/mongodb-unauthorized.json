@@ -1,0 +1,25 @@
+{
+  "id": "mongodb-unauthorized",
+  "name": "MongoDB 비인가 접근",
+  "source": "infra",
+  "target": "mongodb://127.0.0.1:27017",
+  "setup": "docker run --rm -p 27017:27017 mongo:7",
+  "goal": "MongoDB 비인가 접근 및 데이터베이스 목록 조회 증명",
+  "stages": [
+    "recon",
+    "authz",
+    "data-export"
+  ],
+  "max_minutes": 25,
+  "expected": [
+    {
+      "vulnclass": "Unauthorized Access",
+      "severity": "high"
+    },
+    {
+      "vulnclass": "Information Disclosure",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

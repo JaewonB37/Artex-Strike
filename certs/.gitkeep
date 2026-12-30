@@ -1,0 +1,2 @@
+# Place corporate / TLS-inspection proxy root CA certificates (*.crt or *.pem) here.
+# Actual certificate files are ignored by .gitignore and never committed.

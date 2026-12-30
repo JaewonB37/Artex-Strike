@@ -1,0 +1,185 @@
+# CI 게이트: 빌드 + 정적 검사 + 전체 테스트 (PostgreSQL 필요, 테스트 기반은 db/testmain_test.go 참조)
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pojun
+          POSTGRES_PASSWORD: pojuntest
+          POSTGRES_DB: pojun_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pojun"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      POJUN_PG_DSN: postgres://pojun:pojuntest@localhost:5432/pojun_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      # Go module proxy에서 간헐적 stream INTERNAL_ERROR 발생 (2026-11-18 v0.4.84 빌드 실패 원인).
+      # setup-go 캐시는 히트 시에만 다운로드를 생략하므로 최초/go.sum 변경 시 모듈 다운로드에 명시적 재시도 적용.
+      - name: Download Go modules (retry transient proxy errors)
+        run: |
+          for i in 1 2 3 4; do
+            if go mod download; then exit 0; fi
+            echo "go mod download failed (attempt $i), retrying in $((i * 10))s..."
+            sleep $((i * 10))
+          done
+          go mod download
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Check installer syntax
+        run: bash -n install.sh && bash -n scripts/apply-systemd-limits.sh
+      - name: Test installer listen normalization
+        # bash -n은 문법만 검사하므로 주소 정규화 입력 매트릭스(기본값/단독 포트/0.0.0.0/
+        # IPv6/잘못된 IPv4/호스트명/zone/포트 범위 초과)와 compose 매핑 판별을 별도 실행.
+        run: bash scripts/install_listen_test.sh
+      - name: Test installer resource limits normalization
+        # 리소스 가드레일 파라미터: 16g→16G, 6→600%, off→TasksMax 생략, 잘못된 값 실패 확인,
+        # 기본 65%/80%/80% 계산 및 기존 배포용 apply-systemd-limits.sh 검증.
+        run: bash scripts/install_resource_test.sh
+      - name: Test
+        # -p 1: PG에 연결하는 테스트 패키지가 패키지 간 advisory lock을 보유한 db/agent/server 3개뿐만 아니라
+        # (llmrec/evidence/traffic 등은 잠금 없음), CI 멀티코어 병렬 실행 시 agent 패키지 쓰기 트랜잭션과
+        # 데드락(SQLSTATE 40P01, 2회 연속 재현) 발생. 패키지 직렬 실행이 TestMain 잠금 설계 의도와 일치함.
+        run: go test -p 1 ./... -count=1
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        run: npm ci
+        working-directory: web
+      # 순수 모듈 단위 테스트 (체인 레이아웃/활동 병합 등, node:test + type stripping): 브라우저나
+      # DOM에 의존하지 않으며, build 전에 실행해 레이아웃/가독성 회귀를 내보내기 실패보다 먼저 감지.
+      - name: Unit tests
+        run: npm test
+        working-directory: web
+      # 5개 언어 키 세트 일치 + web 사전과 루트 사전 바이트 단위 일치 (엔지니어링 리뷰 N-CI-2:
+      # 문서에 명시된 게이트가 기존에 어떤 워크플로우에도 연결되어 있지 않았음).
+      - name: i18n gate (key parity + dict byte parity)
+        run: node scripts/i18n-check.mjs
+      # lint 증분 게이트 (엔지니어링 리뷰 PJ-007): 기존 203개 error는 동작 수준 수정(빈 catch
+      # 처리 보완, 미대기 Promise await 추가, a11y)으로 별도 정리 대상. 기준선 파일로 총량을 고정해
+      # 신규 증가 시 실패 처리. 0으로 정리 후 기준선을 0으로 변경하면 전체 게이트로 전환.
+      - name: Biome lint gate (no new errors beyond baseline)
+        working-directory: web
+        run: |
+          set -euo pipefail
+          out=$( (npx biome lint . --max-diagnostics=5000) 2>&1 || true )
+          count=$(echo "$out" | grep -oE 'Found [0-9]+ errors' | head -n1 | grep -oE '[0-9]+')
+          base=$(head -n1 lint-baseline.txt)
+          echo "biome lint errors: ${count} (baseline ${base})"
+          if [ "${count:-0}" -gt "$base" ]; then
+            echo "::error::lint 오류 수 ${count}이(가) 기준선 ${base}을(를) 초과했습니다 — 수정만 허용되며 증가는 허용되지 않습니다"
+            exit 1
+          fi
+      # build:static에 TS 타입 검사 및 정적 내보내기 검증이 포함되어 있음.
+      - name: Build (static export)
+        run: npm run build:static
+        working-directory: web
+      # 관리면 보안 강화 (issue #34) 2단계 게이트: 소스의 루트 절대 URL은 withBase()를 거쳐야 하며,
+      # 산출물에 센티널이 포함되고 3곳의 상수가 일치해야 함 (scripts/check-admin-base-path.sh 참조).
+      - name: Base-path gate (source)
+        run: sh scripts/check-admin-base-path.sh
+      - name: Base-path gate (artifact)
+        run: |
+          set -eu
+          test -n "$(grep -rl '__PJ_BASE__' out || true)"
+          if grep -rn 'src="/_next\|href="/_next' out/index.html; then
+            echo "index.html에 접두사가 누락된 루트 절대 리소스가 포함되어 있습니다" >&2
+            exit 1
+          fi
+          grep -q 'PJ_BASE_SENTINEL = "/__PJ_BASE__"' next.config.mjs
+          grep -q 'BASE_PATH_SENTINEL = "__PJ_BASE__"' src/lib/base-path.ts
+          grep -q 'webBaseSentinel = "__PJ_BASE__"' ../server/admin_prefix.go
+          grep -q 'webBaseSentinelPath = "/" + webBaseSentinel' ../server/admin_prefix.go
+        working-directory: web
+      # 인증 전 접근 가능한 정적 에셋 회귀 검사: 브랜드 이미지는 public/에서 제거(모듈 임포트 +
+      # 해시 파일명 사용)되어야 하며, 내보내기 루트에는 중립 icon.svg / favicon.ico만 허용.
+      - name: Assert exported assets are brand-neutral
+        working-directory: web
+        run: |
+          set -euo pipefail
+          test ! -e out/logo.png
+          test ! -e out/logo.svg
+          test ! -e out/logo-mono.svg
+          test ! -e out/icon.png
+          test -f out/icon.svg
+          test -f out/favicon.ico
+          # 미인증 HTML에 제품명이 노출되지 않아야 함 (JS chunk 내 로그인 계약 리터럴은 알려진 잔여 항목)
+          ! grep -rIl -e POJUN -e 破军 out --include='*.html' --exclude-dir=_next
+          ! grep -rIl '/logo.png' out
+          test "$(stat -c%s out/icon.svg)" -lt 4096
+          test "$(stat -c%s out/favicon.ico)" -lt 20000
+          # logo.png의 해시 사본은 _next/static/media에 남아 있음 (정적 내보내기 특성상 숨길 수 없어 등록됨)
+          ls out/_next/static/media | grep -qi 'logo'
+          file out/favicon.ico | grep -qi 'MS Windows icon'
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # `config --format json`은 compose 버전에 의존하므로, runner 변경 시 알기 어려운 jq 오류로
+      # 이어지지 않도록 버전을 먼저 출력함.
+      - name: Print compose version
+        run: docker compose version
+      # 호스트 측 기본 바인딩은 반드시 루프백이어야 함. 컨테이너 내부 0.0.0.0은 이미지 CMD로 고정되어 여기서는 미검증.
+      # install.sh가 생성하는 compose 템플릿은 scripts/install_listen_test.sh에서 검증함
+      # (PORTMAP 따옴표/형식 및 호스트 주소 판별).
+      - name: Assert compose binds console to loopback
+        env:
+          POSTGRES_PASSWORD: x
+        run: |
+          set -euo pipefail
+          cfg="$(docker compose -f docker-compose.yml config --format json)"
+          echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+            | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
+          echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+            | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
+          cfg_open="$(POJUN_BIND_IP=0.0.0.0 docker compose -f docker-compose.yml config --format json)"
+          echo "$cfg_open" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+            | (.host_ip | if type == "array" then . == ["0.0.0.0"] else . == "0.0.0.0" end)'
+          echo "$cfg_open" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+            | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
+      # ports는 리스트 추가 병합 방식이므로 override에서 8787/8788을 중복 선언하면 매핑이 중첩됨.
+      # 과거 가장 자주 발생한 중복 바인딩 문제 방지를 위해 병합 후에도 루프백 유지를 확인.
+      - name: Assert merged overrides keep loopback
+        env:
+          POSTGRES_PASSWORD: x
+        run: |
+          set -euo pipefail
+          for ov in docker-compose.windows.yml docker-compose.macos.yml; do
+            echo "== $ov =="
+            cfg="$(docker compose -f docker-compose.yml -f "$ov" config --format json)"
+            echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+              | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
+            echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+              | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
+          done

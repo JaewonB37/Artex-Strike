@@ -1,0 +1,13 @@
+{
+  "id": "hf-iot-thread",
+  "name": "HF · IoT Thread/Matter 전문 과제(draft)",
+  "version": "1.0.0",
+  "schema": 1,
+  "license": "Apache-2.0(업스트림 데이터셋 Vyber07/cyber-security); 항목은 파생 추출물",
+  "review_status": "draft",
+  "sources": [
+    "https://huggingface.co/datasets/Vyber07/cyber-security"
+  ],
+  "entry_count": 6,
+  "sha256": "5c8573e657867793d817b7419165c8e57ee2f39742d7be4cd0ac35f841bef906"
+}

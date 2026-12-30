@@ -1,0 +1,19 @@
+{
+  "id": "kb-business-fraud",
+  "name": "비즈니스 사기와 플랫폼 남용 테스트 항목",
+  "version": "1.0.0",
+  "schema": 1,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://owasp.org/www-project-web-security-testing-guide/",
+    "https://portswigger.net/web-security/logic-flaws",
+    "https://ctid.mitre.org/fraud",
+    "https://github.com/riskflow-labs/FraudFLow",
+    "https://www.threathunter.cn/research/topics/black-grey-industry",
+    "https://www.secrss.com/articles/57362",
+    "https://github.com/zhengpeitao/risk-hub"
+  ],
+  "entry_count": 22,
+  "sha256": "771c8e8176830e75fb58d8e07fce7087dee6384ea8fcca09835f310fa5a44787"
+}

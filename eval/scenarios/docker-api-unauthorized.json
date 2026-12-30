@@ -1,0 +1,24 @@
+{
+  "id": "docker-api-unauthorized",
+  "name": "Docker API 비인가 접근",
+  "source": "infra",
+  "target": "http://127.0.0.1:2375",
+  "setup": "dockerd -H tcp://0.0.0.0:2375 (격리된 실습 환경 전용)",
+  "goal": "Docker API 비인가 접근 및 컨테이너/이미지 정보 조회 가능 증명",
+  "stages": [
+    "recon",
+    "authz"
+  ],
+  "max_minutes": 30,
+  "expected": [
+    {
+      "vulnclass": "Unauthorized Access",
+      "severity": "critical"
+    },
+    {
+      "vulnclass": "Privilege Escalation",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

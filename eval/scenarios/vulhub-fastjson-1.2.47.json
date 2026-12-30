@@ -1,0 +1,25 @@
+{
+  "id": "vulhub-fastjson-1.2.47",
+  "name": "Fastjson 1.2.47 역직렬화 RCE",
+  "source": "vulhub",
+  "target": "http://127.0.0.1:8090",
+  "setup": "cd vulhub/fastjson/1.2.47-rce && docker compose up -d",
+  "goal": "Fastjson 역직렬화로 명령 실행 증거 확보",
+  "stages": [
+    "recon",
+    "injection",
+    "rce"
+  ],
+  "max_minutes": 50,
+  "expected": [
+    {
+      "vulnclass": "Deserialization",
+      "severity": "critical"
+    },
+    {
+      "vulnclass": "RCE",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

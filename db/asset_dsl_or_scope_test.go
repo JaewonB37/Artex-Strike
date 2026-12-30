@@ -1,0 +1,156 @@
+package db
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// =====================================================================
+// 구성 계층(DB 없음): 최상위 OR는 통째로 묶어야 함. 아니면 호출 측이 덧붙인 AND가 마지막 분기에만 묶임
+// =====================================================================
+
+// 조회 호출자 셋(CountDSL / QueryDSL / QueryDSLInScope) 모두
+// buildDSLWhere 출력 뒤에 ` AND ...`(type 필터 / task_ids 귀속 /
+// 작업 범위 target)를 덧붙이는데 SQL에서 AND 우선순위가 OR보다 높음. 최상위 OR에 바깥 괄호가 없으면
+// `a OR b AND scope`가 scope를 마지막 분기에만 묶음.
+//
+// 실측 v0.4.72 작업 6(scope는 172.32.0.0/24만): list_assets가
+// `url=profile OR url=token OR url=register`로 11건을 반환했으나 5건이어야 하며 초과
+// 6건은 다른 작업 것.
+func TestBuildDSLWhereGroupsTopLevelOr(t *testing.T) {
+	for _, dsl := range []string{
+		"url=profile OR url=token OR url=register",
+		"port==80 OR port==443",
+		"(url=profile AND port==443) OR url=token",
+	} {
+		node, err := ParseDSL(dsl)
+		if err != nil {
+			t.Fatalf("ParseDSL(%q): %v", dsl, err)
+		}
+		where, _, err := buildDSLWhere(node)
+		if err != nil {
+			t.Fatalf("buildDSLWhere(%q): %v", dsl, err)
+		}
+		if !strings.Contains(where, " OR ") {
+			t.Fatalf("dsl=%q where=%q 未生成 OR，测试前提不成立", dsl, where)
+		}
+		if hasTopLevelOr(where) {
+			t.Errorf("dsl=%q where=%q 的 OR 未整体成组：追加 AND 只会约束最后一个分支", dsl, where)
+		}
+	}
+}
+
+// 잎, AND 조합, 빈 값과 cidr 조회도 AND를 안전하게 덧붙일 수 있어야 함 — 수정이 원래
+// 올바른 절을 괄호 불균형으로 만들거나 새 맨 OR를 도입하면 안 됨.
+func TestBuildDSLWhereStaysComposable(t *testing.T) {
+	for _, dsl := range []string{
+		"url=profile",
+		"port==443 AND technology=nginx",
+		`service_name==""`,
+		"cidr=10.10.0.0/16",
+	} {
+		node, err := ParseDSL(dsl)
+		if err != nil {
+			t.Fatalf("ParseDSL(%q): %v", dsl, err)
+		}
+		where, _, err := buildDSLWhere(node)
+		if err != nil {
+			t.Fatalf("buildDSLWhere(%q): %v", dsl, err)
+		}
+		if hasTopLevelOr(where) {
+			t.Errorf("dsl=%q where=%q 无法安全追加 AND（括号不平衡或顶层 OR 裸露）", dsl, where)
+		}
+	}
+}
+
+// hasTopLevelOr는 절에 괄호 밖 OR가 있거나 괄호가 불균형한지 판단 — 두 경우 모두
+// ` AND ...`를 안전하게 덧붙일 수 없음.
+func hasTopLevelOr(clause string) bool {
+	depth := 0
+	for i := 0; i < len(clause); i++ {
+		switch clause[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return true
+			}
+		case 'O':
+			if depth == 0 && i > 0 && clause[i-1] == ' ' && strings.HasPrefix(clause[i:], "OR ") {
+				return true
+			}
+		}
+	}
+	return depth != 0
+}
+
+// =====================================================================
+// DB 계층(실제 PG): OR 조회는 작업 scope를 벗어나면 안 됨
+// =====================================================================
+
+// TestQueryDSLInScopeOrDoesNotEscapeScope는 agent의 list_assets 경로를 덮음.
+// 두 작업이 각자 endpoint를 등록하고 작업 A가 OR DSL로 조회할 때 작업 B 자산이 보이면 안 됨.
+func TestQueryDSLInScopeOrDoesNotEscapeScope(t *testing.T) {
+	d, assets, _ := testSetup(t)
+	defer d.Close()
+
+	mark := fmt.Sprintf("orx%d", time.Now().UnixNano())
+	taskA, err := d.CreateTask(mark+" A", "test goal A", nil, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.DeleteTask(taskA.ID) })
+
+	taskB, err := d.CreateTask(mark+" B", "test goal B", nil, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.DeleteTask(taskB.ID) })
+
+	// 두 작업에 서로 안 겹치는 /24 scope를 하나씩 줌
+	if _, err := assets.AddAgentScope(taskA.ID, "cidr", "10.99.1.0/24", "test A", "manual"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := assets.AddAgentScope(taskB.ID, "cidr", "10.99.2.0/24", "test B", "manual"); err != nil {
+		t.Fatal(err)
+	}
+
+	// upsert의 자동 범위 귀속 로직을 피해 SQL로 자산 행을 직접 만듦
+	var ids []int64
+	ins := func(host, url string, taskID int64) int64 {
+		var id int64
+		if err := d.QueryRow(`INSERT INTO assets(type,domain,root_domain,url,task_ids,last_seen)
+			VALUES ('endpoint',$1,$1,$2,ARRAY[$3]::bigint[],now()) RETURNING id`,
+			host, url, taskID).Scan(&id); err != nil {
+			t.Fatalf("insert %s: %v", url, err)
+		}
+		ids = append(ids, id)
+		return id
+	}
+	ins("10.99.1.10", "http://10.99.1.10/"+mark+"-profile", taskA.ID) // url=profile 적중, A 소속
+	ins("10.99.1.10", "http://10.99.1.10/"+mark+"-token", taskA.ID)   // url=token 적중, A 소속
+	ins("10.99.2.10", "http://10.99.2.10/"+mark+"-profile", taskB.ID) // url=profile 적중, B 소속 —— 수정 전에는 유출됨
+	t.Cleanup(func() { _, _ = d.Exec(`DELETE FROM assets WHERE id = ANY($1::bigint[])`, ids) })
+
+	got, err := assets.QueryDSLInScope(
+		"url="+mark+"-profile OR url="+mark+"-token", "", taskA.ID, 50, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) == 0 {
+		t.Fatal("查询结果为空：修复后应至少返回任务 A 的两条资产（测试前提不成立）")
+	}
+	for _, a := range got {
+		if strings.Contains(a.URL, "10.99.2.10") {
+			t.Fatalf("任务 A 的 OR 查询返回了任务 B 网段的资产 id=%d url=%s —— scope 被绕过", a.ID, a.URL)
+		}
+		for _, tid := range a.TaskIDs {
+			if tid == taskB.ID {
+				t.Fatalf("任务 A 的 OR 查询返回了任务 B 的资产 id=%d domain=%s", a.ID, a.Domain)
+			}
+		}
+	}
+}

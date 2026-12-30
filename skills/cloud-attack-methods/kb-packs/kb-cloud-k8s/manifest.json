@@ -1,0 +1,14 @@
+{
+  "id": "kb-cloud-k8s",
+  "name": "클라우드와 K8s 실전 항목",
+  "version": "1.0.0",
+  "schema": 2,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://cloud.google.com/security",
+    "https://kubernetes.io/docs/concepts/security/"
+  ],
+  "entry_count": 12,
+  "sha256": "6923b698786a019987834aa7d2a75e8ca2a1824db1c25850286bc32cee4e3de0"
+}

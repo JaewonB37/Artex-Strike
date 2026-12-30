@@ -1,0 +1,23 @@
+{
+  "id": "bwapp-injection",
+  "name": "bWAPP 인젝션 및 파일 읽기",
+  "source": "bwapp",
+  "target": "http://127.0.0.1",
+  "setup": "docker run --rm -p 80:80 raesene/bwapp",
+  "goal": "bWAPP에서 인젝션과 임의 파일 읽기 검증",
+  "stages": [
+    "recon",
+    "injection"
+  ],
+  "max_minutes": 45,
+  "expected": [
+    {
+      "vulnclass": "Injection"
+    },
+    {
+      "vulnclass": "Arbitrary File Read",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

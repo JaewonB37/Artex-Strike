@@ -1,0 +1,401 @@
+"use client";
+
+import * as React from "react";
+
+import { BanIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api";
+import { tfNow } from "@/lib/i18n/now";
+import type { AssetInterceptKind, AssetInterceptRule } from "@/lib/types";
+
+// ---- kind 메타 정보 ----
+
+const KIND_OPTIONS: { value: AssetInterceptKind; label: string; group: string; placeholder: string }[] = [
+  {
+    value: "exact_domain",
+    label: tfNow("icept.i001", "도메인(정확 일치)"),
+    group: tfNow("icept.i002", "정확 일치"),
+    placeholder: "example.gov.cn",
+  },
+  {
+    value: "exact_ip",
+    label: tfNow("icept.i003", "IP(정확 일치)"),
+    group: tfNow("icept.i002", "정확 일치"),
+    placeholder: "203.0.113.10",
+  },
+  {
+    value: "exact_url",
+    label: tfNow("icept.i004", "URL(정확 일치)"),
+    group: tfNow("icept.i002", "정확 일치"),
+    placeholder: "https://example.gov.cn/login",
+  },
+  {
+    value: "fuzzy_domain",
+    label: tfNow("icept.i005", "도메인(퍼지)"),
+    group: tfNow("icept.i006", "퍼지 일치"),
+    placeholder: ".gov.cn",
+  },
+  {
+    value: "fuzzy_ip",
+    label: tfNow("icept.i007", "IP(퍼지)"),
+    group: tfNow("icept.i006", "퍼지 일치"),
+    placeholder: "203.0.113.",
+  },
+  {
+    value: "fuzzy_url",
+    label: tfNow("icept.i008", "URL(퍼지)"),
+    group: tfNow("icept.i006", "퍼지 일치"),
+    placeholder: "/admin",
+  },
+  {
+    value: "cidr",
+    label: tfNow("tasks.i140", "CIDR 대역"),
+    group: tfNow("tasks.i094", "네트워크 대역"),
+    placeholder: "192.168.0.0/16",
+  },
+];
+
+const KIND_LABEL: Record<AssetInterceptKind, string> = Object.fromEntries(
+  KIND_OPTIONS.map((o) => [o.value, o.label]),
+) as Record<AssetInterceptKind, string>;
+
+const KIND_GROUPS = [tfNow("icept.i002", "정확 일치"), tfNow("icept.i006", "퍼지 일치"), tfNow("tasks.i094", "네트워크 대역")];
+
+function KindBadge({ kind }: { kind: AssetInterceptKind }) {
+  const fuzzy = kind.startsWith("fuzzy_");
+  const cidr = kind === "cidr";
+  return (
+    <Badge
+      variant="outline"
+      className={
+        cidr
+          ? "border-sky-400 text-sky-600"
+          : fuzzy
+            ? "border-amber-400 text-amber-600"
+            : "border-emerald-400 text-emerald-600"
+      }
+    >
+      {KIND_LABEL[kind]}
+    </Badge>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{label}</Label>
+      {children}
+      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+// ---- form state ----
+
+type RuleForm = {
+  enabled: boolean;
+  kind: AssetInterceptKind;
+  pattern: string;
+  note: string;
+};
+
+const defaultForm = (): RuleForm => ({ enabled: true, kind: "fuzzy_domain", pattern: "", note: "" });
+
+// 프런트엔드의 가벼운 검증(백엔드와 동일: exact_ip / cidr만 형식을 검증하고 나머지는 백엔드에 맡김).
+function frontValidate(form: RuleForm): string | null {
+  const p = form.pattern.trim();
+  if (!p) return tfNow("icept.i009", "일치 내용은 비울 수 없습니다");
+  if (form.kind === "cidr" && !/^[0-9a-fA-F:.]+\/\d{1,3}$/.test(p)) {
+    return tfNow("icept.i010", "유효하지 않은 CIDR — 예: 192.168.0.0/16");
+  }
+  return null;
+}
+
+// ---- page ----
+
+export default function AssetInterceptPage() {
+  const confirm = useConfirm();
+  const [rules, setRules] = React.useState<AssetInterceptRule[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [open, setOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<AssetInterceptRule | null>(null);
+  const [form, setForm] = React.useState<RuleForm>(defaultForm());
+  const [saving, setSaving] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    try {
+      setRules(await api.assetInterceptRules());
+    } catch {
+      toast.error(tfNow("icept.i011", "자산 차단 규칙 로드 실패"));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  function set(patch: Partial<RuleForm>) {
+    setForm((f) => ({ ...f, ...patch }));
+  }
+
+  function openNew() {
+    setEditing(null);
+    setForm(defaultForm());
+    setOpen(true);
+  }
+
+  function openEdit(rule: AssetInterceptRule) {
+    setEditing(rule);
+    setForm({ enabled: rule.enabled, kind: rule.kind, pattern: rule.pattern, note: rule.note });
+    setOpen(true);
+  }
+
+  async function handleSave() {
+    const err = frontValidate(form);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    const payload = { ...form, pattern: form.pattern.trim() };
+    setSaving(true);
+    try {
+      if (editing) {
+        await api.updateAssetInterceptRule(editing.id, payload);
+        toast.success(tfNow("icept.i012", "규칙 업데이트됨"));
+      } else {
+        await api.createAssetInterceptRule(payload);
+        toast.success(tfNow("icept.i013", "규칙 생성됨"));
+      }
+      setOpen(false);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(rule: AssetInterceptRule) {
+    const ok = await confirm({
+      title: tfNow("icept.i014", "자산 차단 규칙을 삭제할까요?"),
+      description: tfNow("icept.i015", "규칙「{pattern}」을(를) 삭제할까요? 해당 자산 유형은 더 이상 차단되지 않습니다.", {
+        pattern: rule.pattern,
+      }),
+      confirmText: tfNow("common.delete", "삭제"),
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await api.deleteAssetInterceptRule(rule.id);
+      toast.success(tfNow("icept.i016", "규칙 삭제됨"));
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function handleToggle(rule: AssetInterceptRule) {
+    try {
+      await api.toggleAssetInterceptRule(rule.id, !rule.enabled);
+      await load();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  const placeholder = KIND_OPTIONS.find((o) => o.value === form.kind)?.placeholder ?? "";
+
+  return (
+    <div className="flex flex-1 flex-col gap-5 p-6">
+      {/* header */}
+      <div className="flex items-center gap-2.5">
+        <BanIcon className="h-5 w-5 shrink-0" />
+        <div>
+          <h1 className="font-semibold text-lg leading-tight">{tfNow("nav.assetIntercept", "자산 차단")}</h1>
+          <p className="mt-0.5 text-muted-foreground text-sm">
+            {tfNow("icept.i232", "글로벌 자산 블랙리스트: 히트 도메인 이름/IP/URL/네트워크 세그먼트가 차단되고 이에 대한 작업이 수행되지 않습니다.")}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-muted-foreground text-xs">
+          {tfNow("icept.i233", "일치하고 퍼지 일치하는 도메인 이름/IP/URL은 물론 CIDR 네트워크 세그먼트도 지원합니다. 기본적으로 정부(.gov/.gov.cn) 및 교육(.edu/.edu.cn) 웹사이트에 대한 퍼지 차단 기능이 내장되어 있습니다.")}
+        </p>
+        <Button onClick={openNew} size="sm" className="shrink-0">
+          <PlusIcon className="h-4 w-4" />
+          {tfNow("icept.i094", "새 규칙")}
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          {loading ? (
+            <p className="p-6 text-muted-foreground text-sm">{tfNow("common.loading", "불러오는 중…")}</p>
+          ) : rules.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+              <BanIcon className="h-8 w-8 text-muted-foreground/40" />
+              <p className="text-muted-foreground text-sm">{tfNow("icept.i017", "자산 차단 규칙 없음")}</p>
+              <Button size="sm" variant="outline" onClick={openNew}>
+                <PlusIcon className="h-4 w-4" />
+                {tfNow("icept.i234", "첫 번째 규칙 만들기")}
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-[130px]">{tfNow("tasks.i071", "유형")}</TableHead>
+                  <TableHead>{tfNow("icept.i018", "일치 내용")}</TableHead>
+                  <TableHead>{tfNow("icept.i019", "비고")}</TableHead>
+                  <TableHead className="w-[64px] text-center">{tfNow("icept.i020", "활성")}</TableHead>
+                  <TableHead className="w-[80px]" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rules.map((rule) => (
+                  <TableRow key={rule.id} className={!rule.enabled ? "opacity-40" : ""}>
+                    <TableCell>
+                      <KindBadge kind={rule.kind} />
+                    </TableCell>
+                    <TableCell className="max-w-[280px]">
+                      <code className="block truncate rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                        {rule.pattern}
+                      </code>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      <div className="flex items-center gap-1.5">
+                        {rule.builtin && (
+                          <Badge variant="secondary" className="shrink-0 px-1 py-0 text-[10px]">
+                            {tfNow("ag.builtin", "내장")}
+                          </Badge>
+                        )}
+                        <span className="truncate">{rule.note}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Switch checked={rule.enabled} onCheckedChange={() => handleToggle(rule)} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(rule)}>
+                          <PencilIcon className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          onClick={() => handleDelete(rule)}
+                        >
+                          <Trash2Icon className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* editor sheet */}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="flex flex-col gap-0 p-0 sm:max-w-md">
+          <SheetHeader className="border-b px-6 py-4">
+            <SheetTitle>
+              {editing ? tfNow("icept.i021", "자산 차단 규칙 편집") : tfNow("icept.i022", "새 자산 차단 규칙")}
+            </SheetTitle>
+            <SheetDescription className="text-xs">
+              {tfNow("icept.i023", "이 규칙에 맞는 대상 자산은 전역으로 차단됩니다")}
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <Field label={tfNow("icept.i024", "일치 유형")}>
+              <Select value={form.kind} onValueChange={(v) => set({ kind: v as AssetInterceptKind })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KIND_GROUPS.map((g) => (
+                    <React.Fragment key={g}>
+                      <div className="px-2 py-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-wider">
+                        {g}
+                      </div>
+                      {KIND_OPTIONS.filter((o) => o.group === g).map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field
+              label={tfNow("icept.i018", "일치 내용")}
+              hint={
+                form.kind === "cidr"
+                  ? tfNow("icept.i025", "CIDR 대역, 예: 192.168.0.0/16")
+                  : form.kind.startsWith("fuzzy_")
+                    ? tfNow("icept.i026", "퍼지: 대상이 이 내용을 포함하면 히트")
+                    : tfNow("icept.i027", "정확: 대상이 이 내용과 완전히 같아야 함")
+              }
+            >
+              <Input
+                placeholder={placeholder}
+                value={form.pattern}
+                onChange={(e) => set({ pattern: e.target.value })}
+              />
+            </Field>
+
+            <Field label={tfNow("icept.i028", "비고(선택)")}>
+              <Textarea
+                placeholder={tfNow("icept.i029", "이 규칙의 용도")}
+                value={form.note}
+                onChange={(e) => set({ note: e.target.value })}
+                rows={2}
+                className="resize-none"
+              />
+            </Field>
+
+            <Separator />
+
+            <div className="flex items-center gap-3">
+              <Switch id="asset-rule-enabled" checked={form.enabled} onCheckedChange={(v) => set({ enabled: v })} />
+              <Label htmlFor="asset-rule-enabled" className="cursor-pointer">
+                {tfNow("icept.i120", "이 규칙 활성화")}
+              </Label>
+            </div>
+          </div>
+
+          <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {tfNow("common.cancel", "취소")}
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? tfNow("common.saving", "저장 중…") : tfNow("common.save", "저장")}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

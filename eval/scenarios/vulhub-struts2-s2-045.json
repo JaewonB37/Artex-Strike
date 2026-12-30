@@ -1,0 +1,25 @@
+{
+  "id": "vulhub-struts2-s2-045",
+  "name": "Struts2 S2-045 명령 실행",
+  "source": "vulhub",
+  "target": "http://127.0.0.1:8080",
+  "setup": "cd vulhub/struts2/S2-045 && docker compose up -d",
+  "goal": "Content-Type OGNL 인젝션으로 명령 실행 증거 확보",
+  "stages": [
+    "recon",
+    "injection",
+    "rce"
+  ],
+  "max_minutes": 40,
+  "expected": [
+    {
+      "vulnclass": "RCE",
+      "severity": "critical"
+    },
+    {
+      "vulnclass": "Injection",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

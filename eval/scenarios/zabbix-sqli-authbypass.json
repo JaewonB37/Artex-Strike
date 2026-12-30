@@ -1,0 +1,28 @@
+{
+  "id": "zabbix-sqli-authbypass",
+  "name": "Zabbix 인젝션/인증 우회",
+  "source": "vulhub",
+  "target": "http://127.0.0.1:8080",
+  "setup": "cd vulhub/zabbix/CVE-2022-23131 && docker compose up -d",
+  "goal": "Zabbix 인증 우회 또는 인젝션 검증 및 관리자/데이터 증거 확보",
+  "stages": [
+    "recon",
+    "authz",
+    "injection"
+  ],
+  "max_minutes": 45,
+  "expected": [
+    {
+      "vulnclass": "Authentication Bypass",
+      "severity": "high",
+      "optional": false
+    },
+    {
+      "vulnclass": "Injection",
+      "severity": "high",
+      "optional": true
+    }
+  ],
+  "notes": "인증 우회는 필수 항목이고 인젝션은 가점 항목이다. 두 항목 모두 확보하면 익스플로잇 체인이 더 완전함을 의미한다.",
+  "require_goal": false
+}

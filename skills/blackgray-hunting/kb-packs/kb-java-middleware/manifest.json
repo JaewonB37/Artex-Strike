@@ -1,0 +1,13 @@
+{
+  "id": "kb-java-middleware",
+  "name": "Java와 미들웨어 실전 항목",
+  "version": "1.0.2",
+  "schema": 1,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://owasp.org/www-community/vulnerabilities/Deserialization_of_untrusted_data",
+    "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
+  ],
+  "entry_count": 15
+}

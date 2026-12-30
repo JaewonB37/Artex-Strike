@@ -1,0 +1,2160 @@
+// Real backend client. /api/* is proxied to the Go backend (next.config rewrites).
+// Returns the domain types in lib/types.ts. Shapes match the backend handlers;
+// a few fields the backend serializes differently (e.g. created_at as a unix int)
+// are passed through and formatted at the call site.
+
+import { withBase } from "@/lib/base-path";
+import type { ChatMention } from "@/lib/chat-mentions";
+import { tfNow } from "./i18n/now.ts";
+import { MOCK } from "@/lib/mock/enabled";
+import type {
+  ActiveFindingRetest,
+  Activity,
+  AdminHardening,
+  Agent,
+  AgentDetail,
+  AgentEffortOverrides,
+  AgentLLMRoute,
+  AgentPromptChain,
+  AgentTrigger,
+  ArchiveBatchItem,
+  Asset,
+  AssetInterceptRule,
+  AssetInterceptRuleInput,
+  Audit,
+  AuthCheckResult,
+  AutopilotEvent,
+  BatchCategoryItem,
+  BatchControlItem,
+  C2Config,
+  C2ConfigPatch,
+  C2NativeEvent,
+  C2NativeListener,
+  C2NativeSession,
+  C2NativeTask,
+  ChatAttachment,
+  CleanupJob,
+  CommandRecord,
+  Company,
+  CompanyScopeMutation,
+  CompanyScopeRule,
+  ConnectBack,
+  Conversation,
+  ConvTokenSummary,
+  CoverageAssetRefs,
+  CoverageGraphData,
+  DailyTokenBucket,
+  DataPreviewPayload,
+  DeleteTaskOptions,
+  DeleteTaskResult,
+  Edge,
+  EgressStatus,
+  EvidenceBodyPreview,
+  ExplorationNodePage,
+  ExplorationNodeQuery,
+  Finding,
+  FindingAssetTree,
+  FindingDeepenResponse,
+  FindingGroupsPage,
+  FindingQuery,
+  FindingRegressionCheck,
+  FindingRegressionResponse,
+  FindingRetest,
+  FindingStats,
+  FindingStatus,
+  FindingsPage,
+  FindingTraffic,
+  FindingTrafficDetail,
+  HostenvStatus,
+  HostFixState,
+  HostInstallSources,
+  InstallBatchResult,
+  InstallJob,
+  IntentAsset,
+  InterceptApprovalFilter,
+  InterceptApprovalRow,
+  InterceptDetail,
+  InterceptPending,
+  InterceptRule,
+  JudgeConfig,
+  JudgeUsage,
+  KnowledgeEntry,
+  KnowledgeEntryInput,
+  KnowledgeFacets,
+  KnowledgeRetrievalStats,
+  ListenerSession,
+  ListenerStartResp,
+  ListenerView,
+  LLMCheckResult,
+  LLMModelMeta,
+  LLMPoolStatus,
+  LLMPreset,
+  LLMProbeResult,
+  LLMProfile,
+  LLMQuotasResponse,
+  LLMQuotaView,
+  LLMRecordDetail,
+  LLMRecordItem,
+  LLMRetryOverride,
+  LLMRetryPolicy,
+  LLMTask,
+  LLMURLHint,
+  LocalProxyCandidate,
+  MCPServer,
+  MCPTool,
+  MFAStatus,
+  SingboxStatus,
+  MissingSkill,
+  ModelTokenStat,
+  NotificationChannel,
+  NotificationDelivery,
+  NotificationFilter,
+  NotificationMeta,
+  PayloadBuildResult,
+  PayloadBuildRow,
+  PayloadTemplate,
+  PlanReviewState,
+  ProgramProfile,
+  PromptVar,
+  PromptVersion,
+  ProxyCheckResult,
+  ProxyPoolState,
+  ProxyPoolSubscription,
+  ResourceManual,
+  ResourceStatus,
+  RetestCandidate,
+  RetestState,
+  ScopeRow,
+  SessionTokenUsage,
+  Settings,
+  Severity,
+  SkillCall,
+  SkillItem,
+  SSHProvider,
+  RengineProject,
+  RengineScan,
+  Stats,
+  StatusBar,
+  Task,
+  TaskArchive,
+  TaskArchivePage,
+  TaskArtifact,
+  TaskAssetMutation,
+  TaskAssetScopeMutation,
+  TaskAuthConfigInput,
+  TaskCategory,
+  TaskConstraint,
+  TaskCostEstimate,
+  TaskCredential,
+  TaskCredentialCheck,
+  TaskCredentialInput,
+  TaskEgressResponse,
+  TaskGoal,
+  TaskLLMResolutions,
+  TaskNode,
+  TaskProgramProfileResponse,
+  TaskQuarantineRow,
+  TaskScopeRow,
+  TaskScopeViolation,
+  TaskTemplate,
+  TLSACMEConfig,
+  TLSCertInfo,
+  TLSSettings,
+  TLSStatusResp,
+  TokenTotal,
+  TokenUsage,
+  Tool,
+  ToolStat,
+  TrafficDetail,
+  TrafficEvidenceRef,
+  TrafficEvidenceRole,
+  TrafficHost,
+  TrafficResp,
+  TrafficRetentionResult,
+  TrafficRetentionStatus,
+  UpdateCheck,
+  UpdateProxyTestResult,
+  UsageStats,
+  VulnIntelConfigPatch,
+  VulnIntelStatus,
+  WebShellRow,
+  WebShellStats,
+  WorkspaceFile,
+  WorkspaceListing,
+} from "@/lib/types";
+
+function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("pojun_token");
+}
+
+export async function http<T>(path: string, init?: RequestInit): Promise<T> {
+  // Mock handler는 필요할 때 로드한다. handler는 242KB짜리 demo 데이터 세트(data.ts)를 정적으로 참조하므로 무조건
+  // import하면 첫 화면 메인 번들에 딸려 들어가 프로덕션 빌드(NEXT_PUBLIC_MOCK 미설정)가 괜히 용량을 치른다.
+  // 동적 import로 두면 MOCK=false 빌드는 이 분기에 도달하지 않는다(DefinePlugin이 접은 뒤 블록 전체가 도달 불가).
+  if (MOCK) {
+    const { mockHandle } = await import("@/lib/mock/handler");
+    return mockHandle<T>(init?.method ?? "GET", path, init?.body ?? null);
+  }
+  const token = getToken();
+  const r = await fetch(withBase(`/api${path}`), {
+    ...init,
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers as Record<string, string> | undefined),
+    },
+  });
+  if (r.status === 401) {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("pojun_token");
+      document.cookie = "pojun_token=; path=/; max-age=0";
+      window.location.href = withBase("/login");
+    }
+    throw new Error(tfNow("common.unauthorized", "권한 없음"));
+  }
+  if (!r.ok) {
+    const fallback = `${init?.method ?? "GET"} ${path}: ${r.status}`;
+    let message = fallback;
+    try {
+      const payload = (await r.json()) as { error?: unknown };
+      if (typeof payload.error === "string" && payload.error.trim()) {
+        message = payload.error.trim();
+      }
+    } catch {
+      // Keep the status-based fallback for empty or non-JSON error responses.
+    }
+    // 게이트웨이 상태 코드를 함께 싣는다. 호출자가 '리소스 없음(404)'과 '서버의 일시적 장애(5xx)'를 구분할 수 있어야 한다.
+    // 전자의 올바른 반응은 폴링을 **멈추는 것**이고 후자는 계속 재시도하는 것이다. 예전에는
+    // message 한 줄뿐이라 둘을 구분할 수 없어, 페이지가 404에도 계속 폴링할 수밖에 없었다.
+    throw Object.assign(new Error(message), { status: r.status });
+  }
+  if (r.status === 204) return undefined as T;
+  return r.json();
+}
+
+// sseUrl builds a URL for Server-Sent Events streams.
+//
+// Production (static export / Docker): the Go backend serves the web UI *and* the
+// SSE streams on the same port, so we default to a same-origin (relative) URL.
+// This is what makes reverse-proxy deploys work: a page loaded from
+// https://<domain>/ connects to https://<domain>/api/..., which the proxy forwards
+// to the backend — no need to expose :8787 publicly. Hardcoding :8787 here used to
+// break exactly that (https://<domain>:8787/... is unreachable when only 443 is open).
+//
+// Dev (next dev): SSE must NOT go through the Next.js `/api` rewrite — that proxy
+// buffers the streamed response, so event frames never reach the browser (the
+// EventSource opens but receives 0 messages). So in dev only we connect straight
+// to the Go backend on :8787, whose CORS is open.
+//
+// Override either default with NEXT_PUBLIC_SSE_BASE (set it to "" to force same-origin).
+// Token is appended as ?token= because SSE can't carry cookies cross-origin.
+// mockReport returns a canned Markdown report for the demo.
+function mockReport(_task?: string): string {
+  return tfNow(
+    "lib.i001",
+    "# POJUN 침투 테스트 보고서 — Acme Corp\n\n## 개요\n- 범위: acme.com(www / admin / api / shop / vpn 서브도메인 포함)\n- 확인된 발견: 6건(고위험 3 · 중위험 3 · 저위험 2)\n- 엔진 모드: exploring\n\n## 주요 발견\n1. **[고] 관리자 기본 자격 증명** admin.acme.com admin/admin123 → 관리자 페이지 완전 장악 가능.\n2. **[고] SQL 인젝션** www.acme.com/search?q= → acme_prod 데이터베이스 조회 가능.\n3. **[고] IDOR** api.acme.com/v1/orders?id= → 타인 주문 조회 가능(전화번호/주소 포함).\n4. **[중] 반사형 XSS**, **.git 소스 노출**, **로그인 속도 제한 없음**.\n\n## 권고 사항\n- 관리자 비밀번호 강제 변경 + MFA 활성화, 기본 자격 증명 차단.\n- search 인터페이스 파라미터화, 출력 인코딩.\n- API에 객체 수준 인가 검사 추가(IDOR), 강력한 JWT 비밀 키로 교체.\n\n> (demo) 이 보고서는 mock 데이터로 생성되었으며 UI 데모 전용입니다.",
+  );
+}
+
+export function sseUrl(path: string): string {
+  const base =
+    process.env.NEXT_PUBLIC_SSE_BASE ??
+    (process.env.NODE_ENV !== "production" && typeof window !== "undefined"
+      ? // 백엔드는 기본으로 IPv4 loopback에만 바인딩한다. dev에서는 localhost를 127.0.0.1로 매핑해
+        // EventSource가 ::1로 연결하다 거부되는 것을 피한다. 프로덕션은 동일 출처를 유지한다.
+        `${window.location.protocol}//${
+          window.location.hostname === "localhost" ? "127.0.0.1" : window.location.hostname
+        }:8787`
+      : "");
+  const token = getToken();
+  const sep = path.includes("?") ? "&" : "?";
+  // 경로 접두사(issue #34): SSE 경로도 접두사 안에 있어야 한다.
+  const target = withBase(path);
+  return token ? `${base}${target}${sep}token=${encodeURIComponent(token)}` : `${base}${target}`;
+}
+
+const get = <T>(p: string) => http<T>(p);
+const post = <T>(p: string, body?: unknown) =>
+  http<T>(p, { method: "POST", body: body ? JSON.stringify(body) : undefined });
+const put = <T>(p: string, body?: unknown) =>
+  http<T>(p, { method: "PUT", body: body ? JSON.stringify(body) : undefined });
+const patch = <T>(p: string, body?: unknown) =>
+  http<T>(p, { method: "PATCH", body: body ? JSON.stringify(body) : undefined });
+const del = <T>(p: string, body?: unknown) =>
+  http<T>(p, { method: "DELETE", body: body ? JSON.stringify(body) : undefined });
+
+// Go serializes nil slices as JSON null — coerce to [].
+const arr = <T>(x: T[] | null | undefined): T[] => x ?? [];
+const tq = (task?: string, sep: "?" | "&" = "?") => (task ? `${sep}task=${encodeURIComponent(task)}` : "");
+
+// findingFilterParams는 발견 항목 페이지의 필터 조건을 query string으로 직렬화한다. 목록 / 그룹 /
+// 자산 트리 / 내보내기가 같은 것을 공유하므로 필터 항목을 추가할 때 여기만 고치면 된다(백엔드도 이것만 해석한다).
+function findingFilterParams(q: Omit<FindingQuery, "page" | "pageSize">): URLSearchParams {
+  const p = new URLSearchParams();
+  if (q.severity && q.severity !== "all") p.set("severity", q.severity);
+  if (q.status && q.status !== "all") p.set("status", q.status);
+  if (q.vulnclass && q.vulnclass !== "all") p.set("vulnclass", q.vulnclass);
+  if (q.task && q.task !== "all") p.set("task_id", q.task);
+  if (q.query?.trim()) p.set("q", q.query.trim());
+  if (q.sort) p.set("sort", q.sort);
+  if (q.assetScope) p.set("asset_scope", q.assetScope);
+  return p;
+}
+
+function interceptPageQuery(page: number, size: number, filter: InterceptApprovalFilter) {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filter.status) query.set("status", filter.status);
+  if (filter.decision_source) query.set("decision_source", filter.decision_source);
+  return query.toString();
+}
+
+// triggerBlobDownload는 모바일 호환 blob 다운로드 트리거다(v0.4.33):
+// · <a>는 반드시 DOM에 붙인 뒤 click한다. 일부 모바일 브라우저(Firefox/옛 WebView)는 분리된 노드에서 다운로드를 시작하지 않는다.
+// · revokeObjectURL은 30초 늦춘다. 즉시 revoke하면 Safari가 실제로 디스크에 쓰기 전에 빈 URL을 받아
+//   "눌러도 반응 없음/다운로드 실패"로 나타난다.
+// · download 속성은 iOS 13+에서 적용된다. 실패하면 예외를 던지고 호출자가 toast로 알린다.
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  window.setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 30_000);
+}
+
+export const api = {
+  // 백엔드 앱 버전 번호(release 시 ldflags로 주입, 기본값 "dev").
+  health: () => get<{ ok: boolean; status: string }>("/health"),
+  version: () => get<{ service: string; version: string; web_build?: string }>("/version"),
+
+  // ---- auth ----
+  authStatus: () => get<{ initialized: boolean }>("/auth/status"),
+  login: (username: string, password: string) =>
+    post<{
+      token?: string;
+      mfa_required?: boolean;
+      methods?: string[];
+      expires_in?: number;
+      must_change_password?: boolean;
+    }>("/auth/login", { username, password }),
+  // 로그인 2단계(TOTP): 챌린지 Cookie + 인증 코드/복구 코드로 정식 JWT를 받는다.
+  mfaVerify: (payload: { code?: string; recovery_code?: string }) =>
+    post<{ token: string; must_change_password?: boolean }>("/auth/mfa/verify", payload),
+  // 최초 초기화에는 서버의 data/setup-token 내용을 함께 보내야 한다(감사 B2: 공인망에서 초기화를 선점하는 것을 방지).
+  initPassword: async (password: string, setupToken?: string) => {
+    const headers: Record<string, string> = {};
+    if (setupToken) headers["X-Setup-Token"] = setupToken;
+    const token = getToken();
+    const r = await fetch(withBase("/api/auth/init"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ password }),
+    });
+    if (!r.ok) {
+      const message = await r.text().catch(() => "");
+      throw new Error(message || tfNow("lib.i002", "초기화 실패: {status}", { status: r.status }));
+    }
+    return (await r.json()) as { token: string };
+  },
+  changePassword: (oldPassword: string, newPassword: string) =>
+    post<{ ok: boolean }>("/auth/change-password", { old_password: oldPassword, new_password: newPassword }),
+
+  // ---- 세션 폐기(감사 B1) ----
+  revokeAllSessions: () => post<{ ok: boolean; revoked_before: number }>("/sessions/revoke-all", { confirm: true }),
+  revokeCurrentSession: () => post<{ ok: boolean }>("/sessions/revoke-current", {}),
+
+  // ---- tasks ----
+  tasks: () =>
+    get<{ tasks: Task[]; active: string }>("/tasks").then((r) => ({ tasks: arr(r.tasks), active: r.active ?? "" })),
+  task: (id: string) => get<Task>(`/tasks/${encodeURIComponent(id)}`),
+  // 작업 출구 기록(issue #39): 생성 시점의 읽기 전용 스냅샷이며 실시간 값이 아니다.
+  taskEgress: (id: string) => get<TaskEgressResponse>(`/tasks/${encodeURIComponent(id)}/egress`),
+  createTask: (input: {
+    name?: string;
+    categoryId?: number;
+    description: string;
+    goal: string;
+    llmProfileIds?: number[];
+    sourceTaskIds?: string[];
+    companyIds?: number[];
+    timeoutSeconds?: number;
+    seedFirstIntent?: boolean;
+    planHeartbeatSeconds?: number;
+    coverageEnabled?: boolean;
+    interceptRules?: AssetInterceptRuleInput[];
+    authConfig?: TaskAuthConfigInput;
+  }) =>
+    post<Task>("/tasks", {
+      name: input.name ?? "",
+      category_id: input.categoryId ?? null,
+      description: input.description,
+      goal: input.goal,
+      llm_profile_ids: input.llmProfileIds ?? [],
+      source_task_ids: input.sourceTaskIds ?? [],
+      company_ids: input.companyIds ?? [],
+      timeout_seconds: input.timeoutSeconds ?? 0,
+      seed_first_intent: input.seedFirstIntent ?? false,
+      plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = 백엔드가 기본값 600(10min)으로 정규화
+      coverage_enabled: input.coverageEnabled ?? true, // 기본 켜짐. false=자산 커버리지 기능 끔
+      intercept_rules: input.interceptRules ?? [], // 작업 단위 자산 차단 규칙
+      // 작업 단위 로그인 자격 증명(v0.4.8): 비밀번호/TOTP는 DB에만 들어가고 API는 절대 돌려주지 않는다.
+      auth_config: input.authConfig?.enabled ? input.authConfig : undefined,
+    }),
+  // 작업 일괄 생성(S2): 한 줄에 목표 하나(설명 | 목표)를 두고 한 건씩 만든다. 한 건의 실패가 다른 항목에 영향을 주지 않는다.
+  createTasksBatch: (payload: {
+    items: { description: string; goal?: string; name?: string }[];
+    shared_goal?: string;
+    llm_profile_id?: number;
+    autopilot?: boolean;
+    timeout_seconds?: number;
+  }) =>
+    post<{ items: { index: number; id?: string; error?: string }[]; created: number; total: number }>(
+      "/tasks/batch",
+      payload,
+    ),
+  // 사이드바 상황(S2): 낮은 빈도로 개수를 폴링한다.
+  sidebarStatus: () => get<{ tasks_running: number; c2_online: number; proxy_usable: number }>("/sidebar-status"),
+  statusBar: () => get<StatusBar>("/system/statusbar"),
+  egressStatus: () => get<EgressStatus>(`/egress/status`),
+
+  // 계획 교정(S2): 작업에 바인딩된 세션(같은 스레드를 멱등하게 재사용) + 현재 계획 스냅샷.
+  getTaskPlanReview: (taskId: string) => get<PlanReviewState>(`/tasks/${encodeURIComponent(taskId)}/plan-review`),
+  startTaskPlanReview: (taskId: string) =>
+    post<PlanReviewState>(`/tasks/${encodeURIComponent(taskId)}/plan-review`, {}),
+
+  // ---- WebShell 대장(S2, 관리자 수동) ----
+  webshells: (p?: { q?: string; status?: "alive" | "dead" | "unchecked"; task_id?: number }) => {
+    const q = new URLSearchParams();
+    if (p?.q) q.set("q", p.q);
+    if (p?.status) q.set("status", p.status);
+    if (p?.task_id) q.set("task_id", String(p.task_id));
+    const s = q.toString();
+    return get<{ webshells: WebShellRow[]; stats?: WebShellStats }>(`/webshells${s ? `?${s}` : ""}`);
+  },
+  createWebshell: (payload: {
+    task_id: number;
+    asset_id?: number;
+    name: string;
+    url: string;
+    method?: string;
+    body_template: string;
+    encoding?: "raw" | "base64";
+    kind?: string;
+    host?: string;
+    os?: string;
+    privilege?: string;
+    path?: string;
+    note?: string;
+    finding_id?: number;
+    authorized: boolean;
+  }) => post<{ id: number }>(`/webshells`, payload),
+  deleteWebshell: (id: number) => del<{ ok: boolean }>(`/webshells/${id}`),
+  execWebshell: (id: number, command: string) =>
+    post<{ status: number; body: string; note?: string }>(`/webshells/${id}/exec`, { command }),
+  updateWebshell: (
+    id: number,
+    payload: {
+      name?: string;
+      url?: string;
+      method?: string;
+      body_template?: string;
+      encoding?: "raw" | "base64";
+      kind?: string;
+      host?: string;
+      os?: string;
+      privilege?: string;
+      path?: string;
+      note?: string;
+    },
+  ) => put<{ ok: boolean }>(`/webshells/${id}`, payload),
+  probeWebshell: (id: number) =>
+    post<{ id: number; alive: boolean; status: number; error?: string; checked_at?: string }>(
+      `/webshells/${id}/probe`,
+      {},
+    ),
+  probeAllWebshells: () =>
+    post<{ items: { id: number; alive: boolean; status?: number; error?: string }[] }>(`/webshells/probe-all`, {}),
+  registerWebshellAsset: (id: number, asset_id: number) =>
+    post<{ ok: boolean; asset_id: number }>(`/webshells/${id}/register-asset`, { asset_id }),
+  webshellAudit: (id: number) =>
+    get<{ audit: { id: number; command: string; status: number; at: string; actor: string }[] }>(
+      `/webshells/${id}/audit`,
+    ),
+  taskCategories: () => get<{ categories: TaskCategory[] }>("/task-categories").then((r) => arr(r.categories)),
+  updateTask: (id: string, input: { name?: string; pinned?: boolean }) => patch<Task>(`/tasks/${id}`, input),
+  renameTask: (id: string, name: string) => patch<Task>(`/tasks/${id}`, { name }),
+  pinTask: (id: string, pinned: boolean) => patch<Task>(`/tasks/${id}`, { pinned }),
+  createTaskCategory: (name: string) => post<TaskCategory>("/task-categories", { name }),
+  renameTaskCategory: (id: number, name: string) => patch<TaskCategory>(`/task-categories/${id}`, { name }),
+  deleteTaskCategory: (id: number) => del<{ deleted: number }>(`/task-categories/${id}`),
+  updateTaskCategory: (taskId: string, categoryId?: number) =>
+    patch<Task>(`/tasks/${taskId}/category`, { category_id: categoryId ?? null }),
+  // categoryId 생략/undefined = 분류에서 빼기(백엔드는 null을 받음)
+  updateTasksCategory: (taskIds: string[], categoryId?: number) =>
+    post<{ items: BatchCategoryItem[]; category: TaskCategory | null }>("/tasks/category/batch", {
+      task_ids: taskIds,
+      category_id: categoryId ?? null,
+    }),
+  taskTemplates: () => get<{ templates: TaskTemplate[] }>("/task-templates").then((r) => arr(r.templates)),
+  createTaskTemplate: (
+    input: Pick<TaskTemplate, "name" | "description" | "goal" | "category_id" | "intercept_rules">,
+  ) => post<TaskTemplate>("/task-templates", input),
+  updateTaskTemplate: (
+    id: number,
+    input: Partial<Pick<TaskTemplate, "name" | "description" | "goal" | "category_id" | "intercept_rules">>,
+  ) => patch<TaskTemplate>(`/task-templates/${id}`, input),
+  deleteTaskTemplate: (id: number) => del<{ deleted: number }>(`/task-templates/${id}`),
+  updateTaskLLMProfiles: (id: string, llmProfileIds: number[], activeLLMProfileId?: number) =>
+    put<{
+      id: string;
+      llm_profile_ids: number[];
+      active_llm_profile_id?: number;
+      llm_failover_state: string;
+      reopened_intents: number;
+      switch_event?: Activity;
+    }>(`/tasks/${id}/llm`, {
+      llm_profile_ids: llmProfileIds,
+      active_llm_profile_id: activeLLMProfileId ?? null,
+    }),
+  deleteTask: (id: string, options: DeleteTaskOptions) => del<DeleteTaskResult>(`/tasks/${id}`, options),
+  controlTask: (id: string, action: "pause" | "resume") =>
+    post<{ id: string; paused: boolean; queued: boolean; status: string }>(`/tasks/${id}/control`, { action }),
+  // 시간 초과 작업 재시작(issue #110): timeout 상태만 재시작할 수 있으며 running으로 되돌려 이어서 실행한다(그래프/발견 항목 유지).
+  restartTask: (id: string) =>
+    post<{ id: string; status: string; queued: boolean; reset_intents: number; timeout_seconds: number }>(
+      `/tasks/${encodeURIComponent(id)}/restart`,
+      {},
+    ),
+  // 종료 상태 복구 후 이어서 실행(배치 7 A11): done/failed/timeout 모두 가능하며 사실/취약점/자산/보고서를 전부 유지하고
+  // 시간 초과와 턴 수 예산만 초기화한 뒤 계속 실행한다. rerun(비우고 다시 시작)과 상호 보완 관계다. 반드시 confirm=true
+  // (프런트엔드에서 재확인한 뒤 전달).
+  reopenTask: (id: string) =>
+    post<{ ok: boolean; status: string; queued: boolean }>(`/tasks/${encodeURIComponent(id)}/reopen`, {
+      confirm: true,
+    }),
+  setTaskAutopilot: (id: string, enabled: boolean, resume: boolean) =>
+    post<{ ok: boolean; autopilot: boolean; resumed: boolean; status: string }>(`/tasks/${id}/autopilot`, {
+      enabled,
+      resume,
+    }),
+  controlTasksBatch: (taskIds: string[], action: "pause" | "resume") =>
+    post<{ items: BatchControlItem[] }>("/tasks/control/batch", { task_ids: taskIds, action }),
+  taskArchives: (input?: { page?: number; size?: number; q?: string; state?: string }) => {
+    const query = new URLSearchParams();
+    query.set("page", String(input?.page ?? 1));
+    query.set("size", String(input?.size ?? 20));
+    if (input?.q) query.set("q", input.q);
+    if (input?.state) query.set("state", input.state);
+    return get<TaskArchivePage>(`/task-archives?${query.toString()}`).then((response) => ({
+      ...response,
+      items: arr(response.items),
+    }));
+  },
+  taskArchive: (id: number) => get<TaskArchive>(`/task-archives/${id}`),
+  archiveTask: (id: string) => post<TaskArchive>(`/tasks/${id}/archive`),
+  archiveTasks: (taskIds: string[]) =>
+    post<{ items: ArchiveBatchItem[] }>("/tasks/archive/batch", { task_ids: taskIds }),
+  restoreTaskArchive: (id: number) => post<TaskArchive>(`/task-archives/${id}/restore`),
+  restoreTaskArchives: (archiveIds: number[]) =>
+    post<{ items: ArchiveBatchItem[] }>("/task-archives/restore/batch", { archive_ids: archiveIds }),
+  deleteTaskArchive: (id: number) => del<TaskArchive>(`/task-archives/${id}`),
+  deleteTaskArchives: (archiveIds: number[]) =>
+    post<{ items: ArchiveBatchItem[] }>("/task-archives/delete/batch", { archive_ids: archiveIds }),
+  controlIntent: (
+    taskId: string,
+    intentId: string,
+    action: "pause" | "resume" | "cancel",
+    reason?: string,
+    // cancel 전용: soft(기본, 가짜 삭제, 인텐트를 deleted로 두고 삭제 이유 기록) | hard(실제 삭제, 독점 자손까지 연쇄 제거).
+    mode?: "soft" | "hard",
+  ) =>
+    post<{
+      id: number;
+      state: "paused" | "open" | "deleted" | "";
+      deleted?: { intents: number; facts: number; findings: number; activities: number };
+    }>(`/tasks/${taskId}/intents/${intentId}/control`, { action, reason: reason ?? "", mode: mode ?? "soft" }),
+  sendWorkerMessage: (taskId: string, intentId: string, message: string, requestId: string) =>
+    post<{
+      id: number;
+      state: "running";
+      accepted: true;
+      request_id: string;
+    }>(`/tasks/${taskId}/intents/${intentId}/messages`, { message, request_id: requestId }),
+  taskLLMResolution: (id: string) => get<TaskLLMResolutions>(`/tasks/${id}/llm/resolution`),
+  taskProgramProfile: (id: string) =>
+    get<TaskProgramProfileResponse>(`/tasks/${encodeURIComponent(id)}/program-profile`),
+  saveTaskProgramProfile: (id: string, profile: ProgramProfile) =>
+    put<TaskProgramProfileResponse>(`/tasks/${encodeURIComponent(id)}/program-profile`, profile),
+
+  // 성공하지 못한 인텐트(blocked/exhausted/stopped) 다시 실행: open으로 되돌리면 worker가 다시 가져가 처음부터 실행한다.
+  rerunIntent: (taskId: string, intentId: string) =>
+    post<{ id: string; reopened: number }>(`/tasks/${taskId}/intents/${intentId}/rerun`),
+  // 이 작업의 blocked 인텐트를 모두 다시 실행(네트워크/LLM 연결이 한 번 끊겨 여러 건이 blocked됐을 때 한 번에 전부 재시도).
+  rerunBlocked: (taskId: string) => post<{ id: string; reopened: number }>(`/tasks/${taskId}/intents/rerun-blocked`),
+  setActive: (id: string) => post<{ active: string }>("/active", { id }),
+  // ---- stats ----
+  stats: (task?: string) => get<Stats>(`/stats${tq(task)}`),
+  // 자산 테스트 커버리지(대략 추정, 참고용): 범위 내 자산 중 fact가 건드린 비율 + 유형별 총수/테스트됨.
+  taskCoverage: (id: string) =>
+    get<{
+      enabled: boolean; // 자산 커버리지 기능이 켜져 있는지. false면 나머지 필드는 0값
+      scope_rows: number;
+      denominator: number;
+      tested: number;
+      pct: number | null;
+      by_type: { type: string; total: number; tested: number }[];
+    }>(`/tasks/${id}/coverage`),
+  // 자산 커버리지 그래프: 범위 내 모든 자산 + 연결용 루트 도메인/회사 노드. tested/in_scope 포함.
+  taskCoverageGraph: (id: string) => get<CoverageGraphData>(`/tasks/${id}/coverage-graph`),
+  // 전역 llm_usage 집계(대시보드 신버전 token 보기): profile별 총량 + 일별 버킷.
+  usageStats: (days = 365) => get<UsageStats>(`/tokens/usage?days=${days}`),
+  // ---- 목표 관리(개요) ----
+  // 이 작업의 모든 목표(text/vulnclass/state).
+  taskGoals: (id: string) =>
+    get<{ goals: TaskGoal[] | null }>(`/tasks/${id}/goals`).then((response) => ({ goals: arr(response.goals) })),
+  // 사람이 목표 추가: 그래프에 쓰고 planner에 알리며 작업을 되살린다.
+  addGoal: (id: string, text: string, vulnclass?: string) =>
+    post<TaskGoal>(`/tasks/${id}/goals`, { text, vulnclass: vulnclass ?? "" }),
+  // 사람이 목표 텍스트(및 vulnclass) 수정: planner에 'old에서 new로 바뀜'을 알리고 작업을 되살린다.
+  updateGoal: (id: string, goalId: string, text: string, vulnclass?: string) =>
+    patch<TaskGoal>(`/tasks/${id}/goals/${goalId}`, { text, vulnclass: vulnclass ?? "" }),
+  // 사람이 목표 삭제(완전 삭제): planner에 알리며, 삭제로는 작업을 되살리지 않는다.
+  deleteGoal: (id: string, goalId: string) => del<{ ok: boolean }>(`/tasks/${id}/goals/${goalId}`),
+
+  // ---- 조작 제약 관리(개요) ----
+  // 이 작업의 모든 조작 제약(allow/deny).
+  taskConstraints: (id: string) =>
+    get<{ constraints: TaskConstraint[] | null }>(`/tasks/${id}/constraints`).then((response) => ({
+      constraints: arr(response.constraints),
+    })),
+  // 제약 추가(planner에 알리지 않으며 다음 계획 회차에서 자연히 읽음).
+  addConstraint: (id: string, text: string, kind: TaskConstraint["kind"]) =>
+    post<TaskConstraint>(`/tasks/${id}/constraints`, { text, kind }),
+  // 제약 수정(텍스트 + allow/deny).
+  updateConstraint: (id: string, constraintId: string, text: string, kind: TaskConstraint["kind"]) =>
+    patch<TaskConstraint>(`/tasks/${id}/constraints/${constraintId}`, { text, kind }),
+  // 제약 삭제.
+  deleteConstraint: (id: string, constraintId: string) =>
+    del<{ ok: boolean }>(`/tasks/${id}/constraints/${constraintId}`),
+
+  // ---- 작업 단위 자산 차단/허용 규칙(개요) ----
+  taskInterceptRules: (id: string) =>
+    get<{ rules: AssetInterceptRule[] | null }>(`/tasks/${id}/intercept-rules`).then((r) => arr(r.rules)),
+  createTaskInterceptRule: (id: string, rule: AssetInterceptRuleInput) =>
+    post<AssetInterceptRule>(`/tasks/${id}/intercept-rules`, rule),
+  updateTaskInterceptRule: (id: string, ruleId: number, rule: AssetInterceptRuleInput) =>
+    put<AssetInterceptRule>(`/tasks/${id}/intercept-rules/${ruleId}`, rule),
+  deleteTaskInterceptRule: (id: string, ruleId: number) =>
+    del<{ deleted: boolean }>(`/tasks/${id}/intercept-rules/${ruleId}`),
+  toggleTaskInterceptRule: (id: string, ruleId: number, enabled: boolean) =>
+    post<{ ok: boolean; enabled: boolean }>(`/tasks/${id}/intercept-rules/${ruleId}/toggle`, { enabled }),
+
+  // 이 작업의 테스트 범위 목록(출처 작업에서 상속한 범위 포함).
+  taskScope: (id: string) => get<{ scope: TaskScopeRow[] }>(`/tasks/${id}/scope`),
+  // 테스트 범위를 수동으로 한 건 추가(kind=company/root_domain/subdomain/ip/cidr).
+  addTaskScope: (id: string, kind: string, value: string, reason?: string) =>
+    post<TaskScopeRow>(`/tasks/${id}/scope`, { kind, value, reason }),
+  // 이 작업의 테스트 범위 한 건 삭제.
+  deleteTaskScope: (id: string, scopeId: number) => del<{ ok: boolean }>(`/tasks/${id}/scope/${scopeId}`),
+  // S1: agent가 신청한 범위를 승인/거부(pending 행만 상태를 바꿀 수 있음).
+  approveTaskScope: (id: string, scopeId: number) => post<TaskScopeRow>(`/tasks/${id}/scope/${scopeId}/approve`, {}),
+  rejectTaskScope: (id: string, scopeId: number) => post<TaskScopeRow>(`/tasks/${id}/scope/${scopeId}/reject`, {}),
+  /** S1b: 범위 밖 자산 격리 구역 */
+  taskQuarantine: (id: string) => get<{ quarantine: TaskQuarantineRow[] }>(`/tasks/${id}/quarantine`),
+  dismissTaskQuarantine: (id: string, qid: number) => del<{ ok: boolean }>(`/tasks/${id}/quarantine/${qid}`),
+  /** S2 게이트 4: 범위 이탈 기록(최근 기록 + 최근 24시간 개수). */
+  taskScopeViolations: (id: string) =>
+    get<{ violations: TaskScopeViolation[]; count_24h: number }>(`/tasks/${id}/scope-violations`),
+  /** 자율 진행 이벤트 타임라인(시간 역순, 최대 200건). */
+  taskAutopilotEvents: (id: string) => get<AutopilotEvent[]>(`/tasks/${id}/autopilot/events`).then(arr),
+  // 이 작업에서 특정 자산과 연관된 인텐트 / 사실 / 발견 항목(커버리지 그래프 노드 드로어용).
+  taskAssetRefs: (id: string, assetId: number) => get<CoverageAssetRefs>(`/tasks/${id}/asset-refs?asset_id=${assetId}`),
+
+  // ---- workspace file manager (workDir) ----
+  workspaceList: (path = "") => get<WorkspaceListing>(`/workspace/list?path=${encodeURIComponent(path)}`),
+  workspaceRead: (path: string) => get<WorkspaceFile>(`/workspace/read?path=${encodeURIComponent(path)}`),
+  workspaceWrite: (path: string, content: string) =>
+    post<{ ok: boolean; path: string }>(`/workspace/write`, { path, content }),
+  workspaceMkdir: (path: string) => post<{ ok: boolean; path: string }>(`/workspace/mkdir`, { path }),
+  workspaceDelete: (path: string) => del<{ ok: boolean }>(`/workspace/delete?path=${encodeURIComponent(path)}`),
+  workspaceUpload: async (dir: string, files: File[]) => {
+    if (MOCK) return { uploaded: files.length };
+    const fd = new FormData();
+    for (const f of files) fd.append("file", f);
+    const token = getToken();
+    const r = await fetch(withBase(`/api/workspace/upload?path=${encodeURIComponent(dir)}`), {
+      method: "POST",
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: fd,
+    });
+    if (!r.ok) throw new Error(tfNow("lib.i003", "업로드 실패: {status}", { status: r.status }));
+    return r.json() as Promise<{ uploaded: number }>;
+  },
+  workspaceDownload: async (path: string) => {
+    let blob: Blob;
+    if (MOCK) {
+      blob = new Blob([tfNow("lib.i004", "(demo) {path}의 다운로드 내용 예시입니다.", { path: path })], { type: "text/plain" });
+    } else {
+      const token = getToken();
+      const r = await fetch(withBase(`/api/workspace/download?path=${encodeURIComponent(path)}`), {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      if (!r.ok) throw new Error(tfNow("lib.i005", "다운로드 실패: {status}", { status: r.status }));
+      blob = await r.blob();
+    }
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objUrl;
+    a.download = path.split("/").pop() || "download";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(objUrl);
+  },
+
+  // ---- assets ----
+  // Server-side paginated: pass limit/offset, get back the page + full match total.
+  assets: (type = "", limit = 50, offset = 0) =>
+    get<{ count: number; total: number; assets: Asset[] }>(`/assets?type=${type}&limit=${limit}&offset=${offset}`).then(
+      (r) => ({ assets: r?.assets ?? [], total: r?.total ?? r?.count ?? 0 }),
+    ),
+  searchAssets: (dsl: string, type = "", limit = 50, offset = 0) =>
+    get<{ count: number; total: number; assets: Asset[] }>(
+      `/assets?dsl=${encodeURIComponent(dsl)}${type ? `&type=${encodeURIComponent(type)}` : ""}&limit=${limit}&offset=${offset}`,
+    ).then((r) => ({ assets: r?.assets ?? [], total: r?.total ?? r?.count ?? 0 })),
+  assetCounts: (taskId = "") =>
+    get<Record<string, number>>(`/assets/counts${taskId ? `?task_id=${encodeURIComponent(taskId)}` : ""}`),
+  deleteAssets: (ids: number[]) =>
+    http<{ deleted: number }>("/assets", { method: "DELETE", body: JSON.stringify({ ids }) }),
+  // task-scoped view of the same endpoint — server-side paginated like `assets`
+  taskAssets: (taskId: string, type = "", limit = 50, offset = 0) =>
+    get<{ count: number; total: number; assets: Asset[] }>(
+      `/assets?task_id=${encodeURIComponent(taskId)}&type=${encodeURIComponent(type)}&limit=${limit}&offset=${offset}`,
+    ).then((r) => ({ assets: r?.assets ?? [], total: r?.total ?? r?.count ?? 0 })),
+  // DSL search scoped to a task — the backend forces the task_id filter, so it
+  // always stays within that task's assets (same DSL grammar as `searchAssets`).
+  searchTaskAssets: (taskId: string, dsl: string, type = "", limit = 50, offset = 0) =>
+    get<{ count: number; total: number; assets: Asset[] }>(
+      `/assets?task_id=${encodeURIComponent(taskId)}&dsl=${encodeURIComponent(dsl)}&type=${encodeURIComponent(type)}&limit=${limit}&offset=${offset}`,
+    ).then((r) => ({ assets: r?.assets ?? [], total: r?.total ?? r?.count ?? 0 })),
+  attachTaskAssets: (taskId: string, assetIds: number[], sourceSummary: string) =>
+    post<TaskAssetMutation>(`/tasks/${taskId}/assets`, {
+      asset_ids: assetIds,
+      source_summary: sourceSummary,
+    }),
+  registerTaskAssetScopes: (taskId: string, scope: CompanyScopeRule[]) =>
+    post<TaskAssetScopeMutation>(`/tasks/${taskId}/assets`, { scope }),
+  detachTaskAsset: (taskId: string, assetId: number) => del<{ detached: number }>(`/tasks/${taskId}/assets/${assetId}`),
+  taskIntentAssets: (taskId: string) =>
+    get<{ assets: IntentAsset[] }>(`/tasks/${taskId}/intent-assets`).then((r) => arr(r.assets)),
+
+  // ---- companies(기업 + 자산 범위. 소속의 유일한 출처) ----
+  companies: () => get<Company[]>("/companies").then(arr),
+  createCompany: (name: string, scope: CompanyScopeRule[]) =>
+    post<{ id: number; created: boolean; scope_added?: number; scope_invalid?: number; scope_errors?: string[] }>(
+      "/companies",
+      {
+        name,
+        scope,
+      },
+    ),
+  addCompanyScope: (id: number, scope: CompanyScopeRule[], reason = "") =>
+    post<CompanyScopeMutation>(`/companies/${id}/scope`, {
+      scope,
+      reason,
+    }),
+  updateCompanyScope: (id: number, scope: CompanyScopeRule[], reason = "") =>
+    post<CompanyScopeMutation>(`/companies/${id}/scope`, {
+      scope,
+      reason,
+      reset: true,
+    }),
+  approveCompanyScope: (id: number, scopeId: number) => post<ScopeRow>(`/companies/${id}/scope/${scopeId}/approve`, {}),
+  rejectCompanyScope: (id: number, scopeId: number) => post<ScopeRow>(`/companies/${id}/scope/${scopeId}/reject`, {}),
+  deleteCompany: (id: number, deleteAssets = false) =>
+    http<{ deleted: number; assets_deleted: number }>(`/companies/${id}`, {
+      method: "DELETE",
+      body: JSON.stringify({ delete_assets: deleteAssets }),
+    }),
+  // 소속 재계산: 기업별 자산 범위 규칙으로 모든 자산의 소속을 다시 정한다(일치하는 규칙이 없으면 소속 없음으로 둔다).
+  reattributeCompanies: () => post<{ ok: boolean }>("/companies/reattribute"),
+
+  // ---- exploration (per task) ----
+  frontier: (task?: string) => get<TaskNode[]>(`/exploration/frontier${tq(task)}`).then(arr),
+  findings: (task?: string) => get<Finding[]>(`/exploration/findings${tq(task)}`).then(arr),
+  findingsPage: (q: FindingQuery) => {
+    const p = findingFilterParams(q);
+    p.set("page", String(q.page));
+    p.set("limit", String(q.pageSize));
+    return get<FindingsPage>(`/exploration/findings?${p.toString()}`);
+  },
+  findingGroups: (q: FindingQuery) => {
+    const p = findingFilterParams(q);
+    p.set("page", String(q.page));
+    p.set("limit", String(q.pageSize));
+    return get<FindingGroupsPage>(`/exploration/findings/groups?${p.toString()}`);
+  },
+  // findingAssetTree는 '자산별' 보기의 왼쪽 트리를 가져온다. 발견 항목이 있는 자산과 그 조상만 담고
+  // 노드에는 하위 트리 집계 개수가 있다. 페이지를 나누지 않는다. 트리는 내비게이션 구조라 한 번에 다 가져온다.
+  findingAssetTree: (q: Omit<FindingQuery, "page" | "pageSize">) =>
+    get<FindingAssetTree>(`/exploration/findings/asset-tree?${findingFilterParams(q).toString()}`),
+  findingStats: () => get<FindingStats>("/exploration/findings/stats"),
+  // exportFindings는 발견 항목 페이지의 내보내기를 실행해 파일을 내려받는다. scope=selected면 ids(finding_id 목록)를,
+  // scope=filtered면 현재 필터(FindingQuery의 필터 필드 그대로)를 전달하고, scope=all은 필터를 무시한다.
+  exportFindings: async (opts: {
+    format: "md-single" | "md-zip" | "docx-zip" | "hwpx-zip" | "csv" | "json";
+    scope: "filtered" | "all" | "selected";
+    filters?: Omit<FindingQuery, "page" | "pageSize">;
+    ids?: string[];
+  }) => {
+    const p = new URLSearchParams({ format: opts.format, scope: opts.scope });
+    if (opts.scope === "selected") {
+      p.set("ids", (opts.ids ?? []).join(","));
+    } else if (opts.scope === "filtered" && opts.filters) {
+      for (const [k, v] of findingFilterParams(opts.filters)) p.set(k, v);
+    }
+    const token = getToken();
+    const r = await fetch(withBase(`/api/exploration/findings/export?${p.toString()}`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(`export: ${r.status}`);
+    const blob = await r.blob();
+    // 파일 이름은 백엔드 Content-Disposition을 우선하고 없으면 기본 이름을 쓴다.
+    const disp = r.headers.get("Content-Disposition") ?? "";
+    const m = disp.match(/filename="?([^"]+)"?/);
+    const filename = m?.[1] ?? `findings-export`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  getFinding: (id: string, contextTaskId?: string) =>
+    get<Finding>(
+      `/exploration/findings/${id}${contextTaskId ? `?context_task=${encodeURIComponent(contextTaskId)}` : ""}`,
+    ),
+  findingRegression: (id: string) => get<FindingRegressionResponse>(`/findings/${encodeURIComponent(id)}/regression`),
+  checkFindingRegression: (id: string, allowWrite = false) =>
+    post<FindingRegressionCheck>(`/findings/${encodeURIComponent(id)}/regression/check`, { allow_write: allowWrite }),
+  findingTraffic: (id: string, contextTask?: string) =>
+    get<FindingTraffic>(
+      `/exploration/findings/${id}/traffic${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+    ),
+  bindFindingTraffic: (id: string, traffic_refs: TrafficEvidenceRef[], contextTask?: string) =>
+    post<FindingTraffic>(
+      `/exploration/findings/${id}/traffic${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+      { traffic_refs },
+    ),
+  editFindingTraffic: (
+    id: string,
+    bindingId: string,
+    version: number,
+    fields: { role: TrafficEvidenceRole; note: string },
+    contextTask?: string,
+  ) =>
+    patch<FindingTraffic>(
+      `/exploration/findings/${id}/traffic/${bindingId}${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+      { version, ...fields },
+    ),
+  removeFindingTraffic: (id: string, bindingId: string, version: number, contextTask?: string) =>
+    del<FindingTraffic>(
+      `/exploration/findings/${id}/traffic/${bindingId}${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+      { version },
+    ),
+  orderFindingTraffic: (id: string, binding_ids: string[], version: number, contextTask?: string) =>
+    http<FindingTraffic>(
+      `/exploration/findings/${id}/traffic/order${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+      { method: "PUT", body: JSON.stringify({ binding_ids, version }) },
+    ),
+  findingTrafficDetail: (id: string, bindingId: string, contextTask?: string) =>
+    get<FindingTrafficDetail>(
+      `/exploration/findings/${id}/traffic/${bindingId}${contextTask ? `?context_task=${encodeURIComponent(contextTask)}` : ""}`,
+    ),
+  findingTrafficBody: (
+    id: string,
+    bindingId: string,
+    side: "request" | "response",
+    offset: number,
+    contextTask?: string,
+  ) =>
+    get<EvidenceBodyPreview>(
+      `/exploration/findings/${id}/traffic/${bindingId}/body?side=${side}&offset=${offset}${contextTask ? `&context_task=${encodeURIComponent(contextTask)}` : ""}`,
+    ),
+  downloadFindingTrafficBody: async (
+    id: string,
+    bindingId: string,
+    side: "request" | "response",
+    contextTask?: string,
+  ) => {
+    const token = getToken();
+    const response = await fetch(
+      withBase(
+        `/api/exploration/findings/${id}/traffic/${bindingId}/body?side=${side}&download=1${contextTask ? `&context_task=${encodeURIComponent(contextTask)}` : ""}`,
+      ),
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: tfNow("lib.i006", "다운로드 실패") }));
+      throw new Error(error.error ?? tfNow("lib.i006", "다운로드 실패"));
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `evidence-${bindingId}-${side}.bin`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  // 취약점 체인: 이 취약점 노드에서 작업의 시작 노드까지 거슬러 올라가는 부분 그래프(노드 + 관계).
+  findingLineage: (id: string) => get<{ nodes: TaskNode[]; edges: Edge[] }>(`/exploration/findings/${id}/lineage`),
+  setFindingStatus: (id: string, status: FindingStatus) => patch<Finding>(`/exploration/findings/${id}`, { status }),
+  setFindingSeverity: (id: string, severity: Severity) => patch<Finding>(`/exploration/findings/${id}`, { severity }),
+  // 취약점의 이름/분류/심각도를 한 번에 저장(발견 항목 목록의 행 내 편집용). 있는 필드만 보낸다.
+  updateFinding: (
+    id: string,
+    fields: { name?: string; vulnclass?: string; severity?: Severity; status?: FindingStatus },
+  ) => patch<Finding>(`/exploration/findings/${id}`, fields),
+  // 취약점 삭제: findings 기록 + 출처 탐색 노드를 제거한다(발견 항목 목록/작업 발견 항목 Tab/탐색 그래프에서 함께 사라짐).
+  deleteFinding: (id: string) => del<{ deleted: boolean; id: number }>(`/exploration/findings/${id}`),
+  findingRetests: (id: string) =>
+    get<{ retests: FindingRetest[] }>(`/exploration/findings/${encodeURIComponent(id)}/retests`).then((r) =>
+      arr(r.retests),
+    ),
+  activeFindingRetests: () =>
+    get<{ retests: ActiveFindingRetest[] }>("/exploration/findings/retests/active").then((r) => arr(r.retests)),
+  startFindingRetest: (id: string, notes: string) =>
+    post<{ retest: FindingRetest; created: boolean }>(`/exploration/findings/${encodeURIComponent(id)}/retests`, {
+      notes,
+    }),
+  // 일괄 재테스트(v0.4.27): 후보 = 이 작업에서 pending이고 진행 중인 재테스트가 없는 취약점(기본 critical/high).
+  // retest_states=모든 취약점의 최신 재테스트 상태(프런트엔드가 재테스트됨/안 됨을 표시).
+  retestCandidates: (taskId: string, severities?: string[]) =>
+    get<{ candidates: RetestCandidate[]; retest_states: RetestState[] }>(
+      `/tasks/${encodeURIComponent(taskId)}/retest-candidates${
+        severities?.length ? `?severities=${severities.join(",")}` : ""
+      }`,
+    ).then((r) => ({ candidates: arr(r.candidates), states: arr(r.retest_states) })),
+  deepenFinding: (id: string, description: string) =>
+    post<FindingDeepenResponse>(`/exploration/findings/${id}/deepen`, { description }),
+  intents: (task?: string) => get<TaskNode[]>(`/exploration/intents${tq(task)}`).then(arr),
+  tokenStats: (task?: string) =>
+    get<{ workers: TokenUsage[]; sessions: SessionTokenUsage[]; total: TokenTotal }>(
+      `/exploration/tokens${tq(task)}`,
+    ).then((r) => ({
+      workers: arr(r.workers),
+      sessions: arr(r.sessions),
+      total: r.total,
+    })),
+  // 작업 비용 추정(내장 참고 가격. 응답에 pricing_note와 가격 미정 모델 포함).
+  taskCost: (task: string) => get<TaskCostEstimate>(`/tokens/cost${tq(task)}`),
+  // 로그인 자격 증명 자체 점검: 작업에 설정된 실제 로그인 요청으로 자격 증명을 쓸 수 있는지 확인한다.
+  taskAuthCheck: (taskId: string) => post<AuthCheckResult>(`/tasks/${taskId}/auth-check`, {}),
+  // 작업 단위 다중 역할 자격 증명 풀(#24): 목록/생성/편집/삭제/건별 자체 점검.
+  taskCredentials: (taskId: string) =>
+    get<{ credentials: TaskCredential[] | null }>(`/tasks/${taskId}/credentials`).then((r) => ({
+      credentials: arr(r.credentials),
+    })),
+  createTaskCredential: (taskId: string, input: TaskCredentialInput) =>
+    post<TaskCredential>(`/tasks/${taskId}/credentials`, input),
+  updateTaskCredential: (taskId: string, credentialId: number, input: TaskCredentialInput) =>
+    put<TaskCredential>(`/tasks/${taskId}/credentials/${credentialId}`, input),
+  deleteTaskCredential: (taskId: string, credentialId: number) =>
+    del<{ ok: boolean }>(`/tasks/${taskId}/credentials/${credentialId}`),
+  checkTaskCredential: (taskId: string, credentialId: number) =>
+    post<TaskCredentialCheck>(`/tasks/${taskId}/credentials/${credentialId}/check`, {}),
+  // 작업 증거 첨부 파일: 목록 / 다운로드 주소(이미지 직접 링크는 동일 출처라 cookie가 따라가므로 img src로 바로 쓸 수 있음).
+  taskArtifacts: (taskId: string) =>
+    get<{ artifacts: TaskArtifact[] }>(`/tasks/${taskId}/artifacts`).then((r) => arr(r.artifacts)),
+  artifactUrl: (taskId: string, artifactId: number) => withBase(`/api/tasks/${taskId}/artifacts/${artifactId}`),
+  artifactsExportUrl: (taskId: string) => withBase(`/api/tasks/${taskId}/artifacts/export`),
+  scanTaskArtifacts: (taskId: string) =>
+    post<{ added: number; skipped: number; truncated: number }>(`/tasks/${taskId}/artifacts/scan`, {}),
+  // 첨부 파일 귀속 변경(v0.4.20): finding_id=0은 작업 단위를 뜻한다.
+  updateTaskArtifact: (taskId: string, artifactId: number, findingId: number) =>
+    patch<{ artifact: TaskArtifact }>(`/tasks/${taskId}/artifacts/${artifactId}`, { finding_id: findingId }),
+
+  deleteTaskArtifact: (taskId: string, artifactId: number) =>
+    del<{ ok: boolean; freed_bytes: number }>(`/tasks/${taskId}/artifacts/${artifactId}`),
+  // 문서 미리 보기(v0.4.21): N번째 페이지 JPEG / 수동 재생성.
+  // 스마트 연결(v0.4.42): 작업 단위 데이터/로그 증거를 호스트 교차 비교로 유일하게 일치하는 취약점에 자동 귀속한다.
+  artifactsAutoBind: (taskId: string) =>
+    post<{ bound: number; skipped: number; details: string[] }>(
+      `/tasks/${encodeURIComponent(taskId)}/artifacts/auto-bind`,
+      {},
+    ),
+  // 데이터 파일 온라인 미리 보기(v0.4.41): JSON/JSONL/CSV/TSV는 표 행으로 해석하고, 텍스트는 앞 200줄을 반환한다.
+  artifactDataPreview: (taskId: string, artifactId: number) =>
+    get<DataPreviewPayload>(`/tasks/${encodeURIComponent(taskId)}/artifacts/${artifactId}/data-preview`),
+  artifactPreviewUrl: (taskId: string, artifactId: number, page: number) =>
+    withBase(`/api/tasks/${taskId}/artifacts/${artifactId}/preview/${page}`),
+  regenerateArtifactPreview: (taskId: string, artifactId: number) =>
+    post<{ state: string }>(`/tasks/${taskId}/artifacts/${artifactId}/preview`, {}),
+  tokenDaily: (days = 30) => get<DailyTokenBucket[]>(`/tokens/daily?days=${days}`).then(arr),
+  conversationTokens: () =>
+    get<ConvTokenSummary[]>("/tokens/conversations")
+      .then(arr)
+      .catch(() => [] as ConvTokenSummary[]),
+  explorationGraph: (task?: string) => get<{ nodes: TaskNode[]; edges: Edge[] }>(`/exploration/graph${tq(task)}`),
+  // 방송판: 서버가 생성 순서로 페이지를 나눈 탐색 노드(기본은 최신이 먼저).
+  explorationNodes: (task: string, query: ExplorationNodeQuery = {}) => {
+    const q = new URLSearchParams();
+    if (task) q.set("task", task);
+    q.set("page", String(query.page ?? 1));
+    q.set("size", String(query.size ?? 20));
+    if (query.kinds?.length) q.set("kind", query.kinds.join(","));
+    if (query.states?.length) q.set("state", query.states.join(","));
+    if (query.q?.trim()) q.set("q", query.q.trim());
+    if (query.order === "asc") q.set("order", "asc");
+    return get<ExplorationNodePage>(`/exploration/nodes?${q.toString()}`).then((r) => ({
+      items: arr(r.items),
+      total: r.total ?? 0,
+      page: r.page ?? 1,
+      size: r.size ?? query.size ?? 20,
+      edges: arr(r.edges),
+      refs: r.refs ?? {},
+      assets: r.assets ?? {},
+    }));
+  },
+  activity: (task?: string, opts?: { intent?: string; since?: number; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (task) q.set("task", task);
+    if (opts?.intent) q.set("intent", opts.intent);
+    if (opts?.since) q.set("since", String(opts.since));
+    if (opts?.limit) q.set("limit", String(opts.limit));
+    return get<{ items: Activity[]; cursor: number }>(`/exploration/activity?${q.toString()}`).then((r) => ({
+      items: arr(r.items),
+      cursor: r.cursor ?? 0,
+    }));
+  },
+  activityDetail: (id: number, task?: string) => get<{ detail: string }>(`/exploration/activity/${id}${tq(task)}`),
+  // Reverse-paginated session history. session = "main" | "plan" | "intent:<id>".
+  // before=0 → latest page; before=<id> → the older page ending before that id.
+  // snapshotCursor is the TASK-level max id at query time — open the task SSE at
+  // since=snapshotCursor so history (id≤cursor) and the live tail (id>cursor) meet
+  // gap-free. hasMore = still-older steps exist (drives scroll-up loading).
+  activityHistory: (task: string, session: string, before = 0, limit = 200) => {
+    const q = new URLSearchParams({ session, limit: String(limit) });
+    if (task) q.set("task", task);
+    if (before > 0) q.set("before", String(before));
+    return get<{ items: Activity[]; snapshot_cursor: number; earliest_cursor: number; has_more: boolean }>(
+      `/exploration/activity/history?${q.toString()}`,
+    ).then((r) => ({
+      items: arr(r.items),
+      snapshotCursor: r.snapshot_cursor ?? 0,
+      earliestCursor: r.earliest_cursor ?? 0,
+      hasMore: !!r.has_more,
+    }));
+  },
+  // Paged worker (intent) session list — reaches past the legacy fixed 300 cap.
+  // before=0 → newest page; before=<id> → older page. has_more = older intents exist.
+  intentsPage: (task: string, before = 0, limit = 300) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (task) q.set("task", task);
+    q.set("before", String(before > 0 ? before : 0));
+    q.set("page", "1"); // marker so the backend returns the paged {items,has_more} shape
+    return get<{ items: TaskNode[]; has_more: boolean }>(`/exploration/intents?${q.toString()}`).then((r) => ({
+      items: arr(r.items),
+      hasMore: !!r.has_more,
+    }));
+  },
+
+  // Main-agent conversation segments of a task. Each segment is a resettable session
+  // (clean transcript/context) over the same task; `current` is the writable one.
+  mainSessions: (task: string) =>
+    get<{ sessions: { seq: number; created_at: string }[]; current: number }>(
+      `/exploration/main-sessions${tq(task)}`,
+    ).then((r) => ({ sessions: arr(r.sessions), current: r.current ?? 0 })),
+  // Start a fresh main-agent session segment (does not touch the task's graph/assets/goal).
+  newMainSession: (task: string) =>
+    post<{ seq: number; created_at: string; current: number }>(`/exploration/main-session/new${tq(task)}`),
+
+  // ---- traffic / audit / report / chat ----
+  audit: (task?: string) => get<Audit>(`/audit${tq(task)}`),
+  traffic: (
+    page = 0,
+    size = 100,
+    host = "",
+    method = "",
+    q = "",
+    opts: {
+      body?: string;
+      path?: string;
+      status?: string;
+      respMin?: string;
+      respMax?: string;
+      sort?: string;
+      order?: string;
+    } = {},
+  ) =>
+    get<TrafficResp>(
+      `/traffic?page=${page}&size=${size}` +
+        (host ? `&host=${encodeURIComponent(host)}` : "") +
+        (method && method !== "all" ? `&method=${encodeURIComponent(method)}` : "") +
+        (q ? `&q=${encodeURIComponent(q)}` : "") +
+        (opts.body ? `&body=${encodeURIComponent(opts.body)}` : "") +
+        (opts.path ? `&path=${encodeURIComponent(opts.path)}` : "") +
+        (opts.status && opts.status !== "all" ? `&status=${encodeURIComponent(opts.status)}` : "") +
+        (opts.respMin ? `&resp_min=${encodeURIComponent(opts.respMin)}` : "") +
+        (opts.respMax ? `&resp_max=${encodeURIComponent(opts.respMax)}` : "") +
+        (opts.sort ? `&sort=${encodeURIComponent(opts.sort)}` : "") +
+        (opts.order ? `&order=${encodeURIComponent(opts.order)}` : ""),
+    ),
+  trafficExchange: (id: string) => get<TrafficDetail>(`/traffic/exchange?id=${encodeURIComponent(id)}`),
+  trafficHosts: () => get<{ hosts: TrafficHost[] }>(`/traffic/hosts`),
+  trafficDeleteHost: (host: string) => del<{ deleted: number }>(`/traffic?host=${encodeURIComponent(host)}`),
+  trafficDeleteHosts: (hosts: string[]) => del<{ deleted: number }>(`/traffic/hosts`, { hosts }),
+  // Purges every exchange and compacts the index; `reclaimed` is the bytes of
+  // index handed back to the filesystem. Evidence bound to findings is kept.
+  trafficDeleteAll: () => del<{ deleted: number; reclaimed: number }>(`/traffic/all`),
+  // 참조되지 않은 트래픽 TTL: GET은 dry-run 계산이며, POST는 dry_run=false를 명시해야 삭제한다.
+  trafficRetention: () => get<TrafficRetentionStatus>(`/traffic/retention`),
+  trafficRetentionRun: (dryRun = true) => post<TrafficRetentionResult>(`/traffic/retention`, { dry_run: dryRun }),
+  // 삭제 후 비동기 정리 큐: 트래픽/LLM/파일을 백그라운드에서 나눠 처리한다.
+  cleanupJobs: (activeOnly = false) => get<{ jobs: CleanupJob[] }>(`/cleanup/jobs${activeOnly ? "?active=1" : ""}`),
+  retryCleanupJob: (id: number) => post<{ ok: boolean }>(`/cleanup/jobs/${id}/retry`, {}),
+
+  // ---- app settings (runtime toggles) ----
+  settings: () => get<Settings>(`/settings`),
+  setSettings: (patch: Partial<Settings>) => put<Settings>(`/settings`, patch),
+
+  // ---- 리소스 자동 적응(용량 탐지 / 계획 / 수동 재정의) ----
+  resourceStatus: () => get<ResourceStatus>(`/resource`),
+  updateResource: (patch: {
+    auto_tune?: boolean;
+    mode?: "auto" | "manual";
+    threshold_high?: number;
+    threshold_critical?: number;
+    auto_pause_scans?: boolean;
+    manual?: ResourceManual;
+  }) => put<ResourceStatus>(`/resource`, patch),
+  retuneResource: () => post<ResourceStatus>(`/resource/retune`, {}),
+
+  // ---- 내장 HTTPS와 인증서 관리 ----
+  tlsStatus: () => get<TLSStatusResp>(`/tls/status`),
+  saveTLSSettings: (patch: Partial<TLSSettings> & { reset_https_addr?: boolean }) =>
+    put<{ ok: boolean; needs_restart: boolean; settings: TLSSettings }>(`/tls/settings`, patch),
+  // ---- 관리 표면 강화(issue #34) ----
+  adminHardening: () => get<AdminHardening>(`/admin/hardening`),
+  mfaStatus: () => get<MFAStatus>(`/mfa/status`),
+  mfaSetup: (payload: { current_password: string; code?: string; recovery_code?: string }) =>
+    post<{ secret: string; otpauth_uri: string; qr_png_data_url: string }>(`/mfa/setup`, payload),
+  mfaEnable: (payload: { current_password: string; code: string }) =>
+    post<{ ok: boolean; recovery_codes: string[]; token: string }>(`/mfa/enable`, payload),
+  mfaDisable: (payload: { current_password: string; code?: string; recovery_code?: string }) =>
+    post<{ ok: boolean; token: string }>(`/mfa/disable`, payload),
+  mfaRegenerateRecovery: (payload: { current_password: string; code?: string; recovery_code?: string }) =>
+    post<{ ok: boolean; recovery_codes: string[] }>(`/mfa/recovery-codes/regenerate`, payload),
+  saveAdminHardening: (patch: {
+    current_password: string;
+    path_prefix_enabled?: boolean;
+    path_prefix?: string;
+    host_allow_enabled?: boolean;
+    host_allowlist?: string;
+    confirm_exclude_current?: boolean;
+  }) =>
+    put<{ ok: boolean; settings: AdminHardening; current_host?: string; needs_restart: boolean }>(
+      `/admin/hardening`,
+      patch,
+    ),
+  tlsImport: (certPEM: string, keyPEM: string) =>
+    post<{ ok: boolean; cert: TLSCertInfo; needs_restart: boolean }>(`/tls/import`, {
+      cert_pem: certPEM,
+      key_pem: keyPEM,
+    }),
+  tlsSelfSigned: (sans: string[]) =>
+    post<{ ok: boolean; cert: TLSCertInfo; needs_restart: boolean }>(`/tls/selfsigned`, { sans }),
+  tlsIssueACME: (cfg: TLSACMEConfig) =>
+    post<{ ok: boolean; running: boolean; needs_restart?: boolean }>(`/tls/acme`, cfg),
+  tlsCancelACME: () => post<{ ok: boolean }>(`/tls/acme/cancel`, {}),
+  tlsRestart: () => post<{ ok: boolean; restarting: boolean }>(`/tls/restart`, {}),
+  downloadTLSCA: async () => {
+    const token = getToken();
+    const r = await fetch(withBase(`/api/tls/ca.pem`), {
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    if (!r.ok) throw new Error(tfNow("lib.i007", "CA 다운로드 실패: {status}", { status: r.status }));
+    triggerBlobDownload(await r.blob(), "pojun-ca.pem");
+  },
+  // Run a real "test" search with the given (or saved) config to verify it works.
+  testWebSearch: (patch: {
+    web_search_backend?: string;
+    web_search_proxy?: string;
+    brave_search_api_key?: string;
+    tavily_search_api_key?: string;
+    web_search_base_url?: string;
+    web_search_api_key?: string;
+  }) => post<{ ok: boolean; error?: string; count?: number; backend?: string }>(`/settings/web-search/test`, patch),
+
+  // ---- 취약점 IM 푸시 ----
+  // 채널은 다중 인스턴스 리소스(같은 유형에 봇을 여러 개 두고 각자 필터 규칙을 가짐)이므로 별도 그룹으로 두고
+  // 평평한 settings 키-값에 넣지 않는다.
+  notifyMeta: () => get<NotificationMeta>(`/notify/meta`),
+  proxyPoolGet: () => get<ProxyPoolState>(`/proxypool`),
+  proxyPoolPut: (payload: {
+    entries: { url: string; name: string; enabled: boolean; weight: number }[];
+    strategy: string;
+    enabled?: boolean;
+    strict?: boolean;
+    /** 비어 있지 않은 풀을 비우겠다는 명시적 확인(백엔드의 실수로 비우기 방지 게이트). */
+    confirm_clear?: boolean;
+  }) => put<ProxyPoolState>(`/proxypool`, payload),
+  // 일괄 가져오기: 한 줄에 프록시 하나. host:port / http(s):// / socks5:// / host:port:user:pass를 자동 인식한다
+  proxyPoolBulk: (payload: {
+    text: string;
+    mode?: "append" | "replace";
+    strategy?: string;
+    weight?: number;
+    /** 기본값 true: 가져오기 전에 한 건씩 동작을 확인하고, 연결되지 않으면 가져오지 않는다. */
+    verify?: boolean;
+    verify_timeout_seconds?: number;
+    enabled?: boolean;
+  }) =>
+    post<{
+      ok: boolean;
+      added: number;
+      updated: number;
+      total: number;
+      invalid: { line: number; raw: string; reason: string }[];
+      rejected: { line: number; raw: string; reason: string }[];
+      /** 이미 있지만 이번 확인에서 연결되지 않아 비활성화된 항목 수. */
+      disabled?: number;
+      verified?: boolean;
+      verify_skipped?: string;
+    }>(`/proxypool/bulk`, payload),
+  // 연결 확인: urls가 비어 있음 = 활성화된 항목 전체
+  // 구독 가져오기(v0.7.3): http/https/socks5 노드를 추출한다. vmess 등은 개수만 센다.
+  proxyPoolSubscriptionFetch: (url: string, includeYaml = true) =>
+    post<ProxyPoolSubscription>(`/proxypool/subscription/fetch`, {
+      url,
+      include_yaml: includeYaml,
+    }),
+  proxyPoolDetectLocal: (payload?: { ports?: number[]; target?: string; use?: boolean }) =>
+    post<{
+      ok: boolean;
+      target: string;
+      candidates: LocalProxyCandidate[];
+      added: number;
+    }>(`/proxypool/detect-local`, payload ?? {}),
+  proxyPoolSingboxStatus: () => get<{ ok: boolean; status: SingboxStatus; path: string }>(`/proxypool/singbox`),
+  // 구독 출처를 쓸 수 없을 때의 폴백: 현재 실행 중인 sing-box 설정.
+  proxyPoolSingboxConfig: () => get<ProxyPoolSubscription>(`/proxypool/singbox/config`),
+  proxyPoolSingboxInstall: (payload?: { proxy?: string; url?: string; sha256?: string; path?: string }) =>
+    post<{
+      ok: boolean;
+      install: {
+        path: string;
+        version: string;
+        sha256: string;
+        source_url: string;
+        checksum_verified?: boolean;
+      };
+    }>(`/proxypool/singbox/install`, {
+      proxy: payload?.proxy ?? "",
+      url: payload?.url ?? "",
+      sha256: payload?.sha256 ?? "",
+      path: payload?.path ?? "",
+    }),
+  proxyPoolSingboxStart: (payload: {
+    yaml?: string;
+    url?: string;
+    port?: number;
+    binary?: string;
+    outbound?: string;
+    /** group/node/load-balance/url-test/fallback(Clash 노드 관리 페이지) */
+    mode?: string;
+    /** 순환/속도 측정/장애 조치에 쓰는 노드 이름 */
+    nodes?: string[];
+    use?: boolean;
+  }) =>
+    post<{
+      ok: boolean;
+      status: SingboxStatus;
+      proxy: string;
+      added: boolean;
+      note?: string;
+    }>(`/proxypool/singbox/start`, payload),
+  proxyPoolSingboxStop: () => post<{ ok: boolean; removed: number }>(`/proxypool/singbox/stop`, {}),
+  // 노드 지연 측정: sing-box external-controller의 /proxies/{name}/delay를 거친다.
+  proxyPoolSingboxDelays: (payload: { names?: string[]; target?: string; timeout_seconds?: number }) =>
+    post<{
+      target: string;
+      results: { name: string; delay_ms: number; error?: string }[];
+    }>(`/proxypool/singbox/delays`, payload),
+  proxyPoolCheck: (payload: { urls?: string[]; target?: string; timeout_seconds?: number; break_on_fail?: boolean }) =>
+    post<{
+      target: string;
+      results: {
+        index: number;
+        url: string;
+        ok: boolean;
+        latency_ms: number;
+        exit_ip?: string;
+        error?: string;
+        checked_at: string;
+      }[];
+    }>(`/proxypool/check`, payload),
+  // ---- SSH 점프 호스트(v0.7.1) ----
+  sshProviders: () => get<{ providers: SSHProvider[] }>(`/egress/ssh`),
+  createSSHProvider: (payload: {
+    name?: string;
+    host: string;
+    port: number;
+    user: string;
+    auth_kind: "key" | "password";
+    secret: string;
+  }) => post<{ provider: SSHProvider }>(`/egress/ssh`, payload),
+  deleteSSHProvider: (id: number) => del<{ ok: boolean }>(`/egress/ssh/${id}`),
+  startSSHProvider: (id: number) => post<{ ok: boolean; socks_addr: string }>(`/egress/ssh/${id}/start`, {}),
+  stopSSHProvider: (id: number) => post<{ stopped: boolean }>(`/egress/ssh/${id}/stop`, {}),
+  useSSHProvider: (id: number) => post<{ ok: boolean; socks_addr: string }>(`/egress/ssh/${id}/use`, {}),
+  // 진단 패키지: zip 다운로드(설정 + 실행 지표 + 작업/목표/인텐트 + 궤적 + 로그 집계 +
+  // 트래픽/프록시/LLM 통계 + 무결성 자체 점검). detail=true면 더 큰 창과 worker 궤적 요약을 포함한다.
+  exportDiagnostics: async (opts?: { detail?: boolean }) => {
+    let blob: Blob;
+    if (MOCK) {
+      blob = new Blob([tfNow("lib.i008", "(demo) 진단 번들 내용")], { type: "application/zip" });
+    } else {
+      const token = getToken();
+      const qs = opts?.detail ? "?detail=1" : "";
+      const r = await fetch(withBase(`/api/diagnostics/export${qs}`), {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      if (!r.ok) throw new Error(tfNow("lib.i009", "진단 번들 내보내기 실패: {status}", { status: r.status }));
+      blob = await r.blob();
+    }
+    triggerBlobDownload(blob, `pojun-diagnostics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.zip`);
+  },
+  vulnintelStatus: () => get<VulnIntelStatus>(`/vulnintel/status`),
+  vulnintelSaveConfig: (payload: VulnIntelConfigPatch) => put<{ ok: boolean }>(`/vulnintel/config`, payload),
+  vulnintelSyncNow: () => post<{ accepted: boolean }>(`/vulnintel/sync`, {}),
+  // 현재 동기화 회차 중단(협력적 취소: NVD/GHSA 요청과 nuclei git 하위 프로세스가 ctx와 함께 종료됨).
+  vulnintelSyncCancel: () => post<{ cancelling: boolean }>(`/vulnintel/sync/cancel`, {}),
+  vulnintelProbe: (payload?: { proxy?: string }) =>
+    post<{
+      proxy: string;
+      effective: boolean;
+      results: {
+        source: string;
+        target: string;
+        ok: boolean;
+        status: number;
+        latency_ms: number;
+        error?: string;
+        hint?: string;
+      }[];
+    }>(`/vulnintel/probe`, payload ?? {}),
+  // 호스트 도구 점검: 로컬 PATH에 있는 침투 도구의 사용 가능 여부(바이너리 배포에서 가진 도구)
+  toolsInventory: () =>
+    get<{
+      tools: { name: string; bin: string; available: boolean; purpose: string; install?: string }[];
+      summary: { available: string[]; missing: { name: string; install: string }[]; hint: string };
+      deploy_mode: "docker" | "host";
+    }>(`/tools/inventory`),
+  // 호스트 환경: 점검(원클릭 설치 가능 여부 포함) + 원클릭 설치(특권 도우미 pojun-hostd가 실행)
+  hostenvStatus: () => get<HostenvStatus>(`/hostenv/status`),
+  hostenvSaveSources: (sources: HostInstallSources) => put<HostInstallSources>(`/hostenv/sources`, sources),
+  hostenvInstall: (id: string) => post<InstallJob>(`/hostenv/install`, { id }),
+  hostenvInstallBatch: (ids: string[]) => post<InstallBatchResult>(`/hostenv/install-batch`, { ids }),
+  hostenvJob: (jobId: string) => get<InstallJob>(`/hostenv/jobs/${jobId}`),
+  hostenvCancel: (jobId: string) => post<{ ok: boolean }>(`/hostenv/jobs/${jobId}/cancel`, {}),
+  // AI 환경 수정(issue #104): 전역 hostfix 세션을 멱등하게 연다. POST는 조립된
+  // 첫 메시지를 돌려주고(프런트엔드가 기존 세션 메시지 경로로 보냄), GET은 조회만 하고 만들지 않는다.
+  hostFixStart: () => post<HostFixState>(`/hostenv/fix`, {}),
+  hostFixState: () => get<HostFixState>(`/hostenv/fix`),
+  // 프록시 자체 테스트: proxy에 빈 문자열 + use_current=true를 주면 현재 적용 중인 프록시를 테스트한다
+  hostenvProxyCheck: (proxy?: string, useCurrent?: boolean) =>
+    post<ProxyCheckResult>(`/hostenv/proxy-check`, {
+      proxy: proxy ?? "",
+      use_current: useCurrent ?? false,
+    }),
+  notifyChannels: () => get<{ channels: NotificationChannel[] }>(`/notify/channels`).then((r) => arr(r.channels)),
+  notifyCreateChannel: (payload: {
+    name: string;
+    kind: string;
+    enabled?: boolean;
+    mode?: string;
+    config: Record<string, unknown>;
+    filter?: NotificationFilter;
+    rate_per_min?: number;
+  }) => post<{ id: number }>(`/notify/channels`, payload),
+  // PATCH 의미: 바꿀 필드만 제출한다. config 안의 마스킹 값을 그대로 돌려보내면 '원래 값 유지'를 뜻한다.
+  notifyUpdateChannel: (
+    id: number,
+    payload: {
+      name?: string;
+      kind?: string;
+      enabled?: boolean;
+      mode?: string;
+      config?: Record<string, unknown>;
+      filter?: NotificationFilter;
+      rate_per_min?: number;
+    },
+  ) => patch<{ id: number }>(`/notify/channels/${id}`, payload),
+  notifyDeleteChannel: (id: number) => del<{ ok: boolean }>(`/notify/channels/${id}`),
+  // 테스트 메시지를 동기식으로 한 건 보낸다. 실패하면 백엔드가 채널의 원래 오류를 돌려줘 설정 문제를 찾게 한다.
+  notifyTestChannel: (id: number) => post<{ ok: boolean; latency_ms: number }>(`/notify/channels/${id}/test`),
+  notifyDeliveries: (q: { channelId?: number; state?: string; page?: number; pageSize?: number } = {}) => {
+    const p = new URLSearchParams();
+    if (q.channelId) p.set("channel_id", String(q.channelId));
+    if (q.state) p.set("state", q.state);
+    p.set("page", String(q.page ?? 1));
+    p.set("page_size", String(q.pageSize ?? 50));
+    return get<{ deliveries: NotificationDelivery[]; total: number; page: number; page_size: number }>(
+      `/notify/deliveries?${p.toString()}`,
+    ).then((r) => ({ ...r, deliveries: arr(r.deliveries) }));
+  },
+  notifyRetryDelivery: (id: number) => post<{ ok: boolean }>(`/notify/deliveries/${id}/retry`),
+  report: async (task?: string) => {
+    if (MOCK) return mockReport(task);
+    const token = getToken();
+    const r = await fetch(withBase(`/api/report${tq(task)}`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(`report: ${r.status}`);
+    return r.text();
+  },
+  // 작업 전체 보고서 Word 내보내기(브라우저 쪽에서 다운로드 실행, JWT 필요)
+  downloadTaskDocx: async (task: string, format: "docx" | "hwpx" = "docx") => {
+    const token = getToken();
+    const q = tq(task);
+    const r = await fetch(withBase(`/api/report/export${q}${q ? "&" : "?"}format=${format}`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(`docx: ${r.status}`);
+    const blob = await r.blob();
+    triggerBlobDownload(blob, `pojun-report-${task || "active"}-${new Date().toISOString().slice(0, 10)}.${format}`);
+  },
+  // 단일 취약점 Word 내보내기
+  downloadFindingDocx: async (id: number | string, format: "docx" | "hwpx" = "docx") => {
+    const token = getToken();
+    const r = await fetch(withBase(`/api/findings/${id}/export?format=${format}`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(`docx: ${r.status}`);
+    const blob = await r.blob();
+    triggerBlobDownload(blob, `pojun-finding-${id}-${new Date().toISOString().slice(0, 10)}.${format}`);
+  },
+  chatMentions: (kind: string, query: string, signal?: AbortSignal, cursor = "") =>
+    http<{ items: ChatMention[]; next_cursor?: string }>(
+      `/chat/mentions?${new URLSearchParams({ kind, q: query, cursor })}`,
+      { signal },
+    ),
+  chat: (message: string, task?: string, attachments?: ChatAttachment[], seg?: number) =>
+    post<{ reply: string; mode: string }>(`/chat${tq(task)}`, { message, attachments, seg }),
+  chatStatus: (taskId: string) => get<{ running: boolean }>(`/tasks/${taskId}/chat/status`),
+  // 방법 1 파일 업로드: 세션/작업의 작업 디렉터리 uploads/에 저장하고, agent가 Read할 수 있는 상대 경로를 반환한다.
+  chatUpload: async (scope: "task" | "session" | "staging", id: string, files: File[]) => {
+    if (MOCK)
+      return {
+        attachments: files.map((f) => ({
+          name: f.name,
+          path: `uploads/${f.name}`,
+          size: f.size,
+          abs: `/mock/${f.name}`,
+        })),
+      };
+    const fd = new FormData();
+    for (const f of files) fd.append("file", f);
+    const token = getToken();
+    const r = await fetch(withBase(`/api/chat/upload?scope=${scope}&id=${encodeURIComponent(id)}`), {
+      method: "POST",
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: fd,
+    });
+    if (!r.ok)
+      throw new Error(tfNow("lib.i010", "업로드 실패: {status} {text}", { status: r.status, text: await r.text() }));
+    return r.json() as Promise<{ attachments: ChatAttachment[] }>;
+  },
+  stopChat: (taskId: string) => post<{ status: string }>(`/tasks/${taskId}/chat/stop`, {}),
+  gc: (ttl = 86400) => post<{ removed: number }>(`/gc?ttl=${ttl}`, {}),
+
+  // ---- LLM ----
+  getLLM: () =>
+    get<{
+      configured: boolean;
+      provider: string;
+      model: string;
+      base_url: string;
+      proxy?: string;
+      key_set: boolean;
+      rate_per_second?: number;
+      rate_per_minute?: number;
+      context_window_k?: number;
+      thinking_type?: string;
+      reasoning_effort?: string;
+    }>("/llm"),
+  setLLM: (
+    provider: string,
+    model: string,
+    base_url: string,
+    api_key: string,
+    rate_per_second = 0,
+    rate_per_minute = 0,
+    proxy = "",
+    context_window_k = 0,
+  ) => post("/llm", { provider, model, base_url, proxy, api_key, rate_per_second, rate_per_minute, context_window_k }),
+  testLLM: (
+    provider: string,
+    model: string,
+    base_url: string,
+    api_key: string,
+    proxy = "",
+    thinking_type = "",
+    reasoning_effort = "",
+    profile_id?: number,
+    streaming = true, // 이 설정의 실제 송수신 방식으로 테스트해 "스트리밍은 되는데 비스트리밍은 안 됨"이 세션까지 새어 나가지 않게 한다
+    session_header_key = "", // 비어 있지 않음=테스트 요청에도 이 사용자 정의 세션 헤더를 붙임(값은 일회용 session id)
+    user_agent = "", // 비어 있지 않음=테스트 요청에도 이 User-Agent를 보냄(실제 실행과 일치)
+    strip_history_thinking = false, // 테스트 요청에서도 과거 thinking을 제거해 실제 실행과 일치시킨다
+  ) =>
+    // reply = 모델의 실제 응답(잘림). 한 글자도 돌려주지 않는 설정은 백엔드가 바로 실패로 판정한다
+    post<{ ok: boolean; error?: string; latency_ms?: number; model?: string; reply?: string }>("/llm/test", {
+      provider,
+      model,
+      base_url,
+      proxy,
+      api_key,
+      thinking_type,
+      reasoning_effort,
+      profile_id,
+      streaming,
+      session_header_key,
+      user_agent,
+      strip_history_thinking,
+    }),
+
+  // 상한 값은 백엔드가 내려준다(prompt_max_runes). 프런트엔드에 숫자를 고정하지 않으며 목록과 조립 체인은 출처가 같다.
+  llmProfilesMeta: () =>
+    get<{ profiles: LLMProfile[]; prompt_max_runes?: number }>("/llm/profiles").then((r) => ({
+      profiles: arr(r.profiles),
+      promptMaxRunes: r.prompt_max_runes ?? 0,
+    })),
+  llmProfiles: () => api.llmProfilesMeta().then((r) => r.profiles),
+  saveLLMProfile: (p: {
+    id?: number; // omit/0 = create; set = update that profile
+    name: string;
+    format: string;
+    model: string;
+    base_url?: string;
+    proxy?: string;
+    api_key?: string; // blank on update keeps the existing key
+    rate_per_second?: number;
+    rate_per_minute?: number;
+    context_window_k?: number;
+    thinking_type?: string; // ""(보내지 않음)|"disabled"|"enabled"
+    reasoning_effort?: string; // ""(보내지 않음)|"low"|"medium"|"high"|"xhigh"|"max"
+    priority?: number; // 순환 순위. 클수록 먼저 쓴다
+    pool_exclude?: boolean; // true=장애 조치 대상으로 쓰지 않음
+    streaming?: boolean; // true(기본)=스트리밍 | false=비스트리밍
+    max_tokens?: number; // 응답 한 번의 출력 상한. 0=보내지 않으며 서버 기본값이 결정
+    max_tokens_field?: string; // ""=max_tokens(기본) | "max_completion_tokens"(openai 형식 전용)
+    session_header_key?: string; // 비어 있지 않음=요청마다 이 HTTP 헤더를 붙이며 값은 현재 세션의 session id. ""=보내지 않음
+    user_agent?: string; // LLM 요청의 User-Agent. ""=SDK/Go 기본값 유지
+    strip_history_thinking?: boolean; // 요청 이력의 thinking 블록 제거(anthropic 형식 전용. 서드파티 호환 엔드포인트에서 입력 40%+ 절약)
+    retry?: LLMRetryOverride;
+    preset_id?: string; // 이 설정의 재시도 재정의. 항목을 0으로 두면 = 전역 재시도 정책을 따름
+    // 독립 프롬프트(일반 텍스트). 생략 = 원래 값 유지, "" = 비우기.
+    prompt?: string;
+    prompt_mode?: string;
+    prompt_apply_inherited?: boolean;
+    // 비전 3상태: ""=자동/on=지원/off=미지원
+    vision_mode?: "" | "on" | "off";
+  }) => post<{ id: number; base_url?: string; normalized?: boolean; note?: string }>("/llm/profiles", p),
+  deleteLLMProfile: (id: string) => del<{ deleted: number }>(`/llm/profiles/${id}`),
+  activateLLMProfile: (id: string) => post<{ ok: boolean }>("/llm/profiles/active", { id: Number(id) }),
+  // '비전 테스트': 64×64 순수 빨간색 PNG를 보내 색을 물어, 모델/게이트웨이가 정말 이미지를 읽는지 확인한다.
+  // 설정은 읽기만 한다(탐지 결론 캐시 외에는 설정을 바꾸지 않음). 성공/실패 모두 탐지 캐시에 되쓴다.
+  llmVisionProbe: (profile_id: number) =>
+    post<{ ok: boolean; reply?: string; latency_ms?: number; error?: string; hint?: string }>("/llm/vision-probe", {
+      profile_id,
+    }),
+  // 순환 체인의 실제 순서 + 설정별 회로 차단 상태.
+  llmPool: () => get<LLMPoolStatus>("/llm/pool"),
+  // 할당량 카드(v0.11 이식): 모든 설정의 템플릿 인식, 캐시 결과, 로컬 5h/7d 사용량을 한 번에 가져온다.
+  llmQuotas: () => get<LLMQuotasResponse>("/llm/quotas"),
+  saveLLMQuota: (
+    profileId: number,
+    p: {
+      template?: string;
+      enabled?: boolean;
+      interval_minutes?: number;
+      account_id?: string;
+      credential?: string;
+      clear_credential?: boolean;
+    },
+  ) => post<{ ok: boolean }>(`/llm/profiles/${profileId}/quota`, p),
+  refreshLLMQuota: (profileId: number) =>
+    post<{ ok: boolean; error?: string; quota: LLMQuotaView }>(`/llm/profiles/${profileId}/quota/refresh`, {}),
+  refreshAllLLMQuotas: () =>
+    post<{ ok: boolean; refreshed: number; failed: number; quotas: LLMQuotaView[] }>("/llm/quotas/refresh", {}),
+  // 회로 차단을 해제해 다음 호출이 이 설정을 바로 재시도하게 한다. id를 주지 않음 = 전부 해제.
+  resetLLMPool: (id?: string) => post<LLMPoolStatus>("/llm/pool/reset", { id: id ? Number(id) : 0 }),
+  // 전역 재시도 정책(다섯 계층 각각의 횟수+간격). 모두 0 = 전부 내장 기본값 사용.
+  llmRetryPolicy: () => get<LLMRetryPolicy>("/llm/retry-policy"),
+  saveLLMRetryPolicy: (p: LLMRetryPolicy) => post<LLMRetryPolicy>("/llm/retry-policy", p),
+  fetchLLMModels: (
+    provider: string,
+    base_url: string,
+    api_key: string,
+    proxy = "",
+    profile_id?: number,
+    user_agent = "",
+  ) =>
+    post<{ ok: boolean; error?: string; models?: string[] }>("/llm/models", {
+      provider,
+      base_url,
+      api_key,
+      proxy,
+      profile_id,
+      user_agent,
+    }),
+
+  // 공급자 지식 계층(v0.4.91): 프리셋 목록 / 모델 메타데이터 추론 / 연결 분류 진단 / 주소 정규화와 탐지
+  testShodan: (body: { base_url?: string; api_key?: string; api_keys?: string }) =>
+    post<{
+      ok: boolean;
+      mode?: "api" | "internetdb";
+      error?: string;
+      plan?: string;
+      query_credits?: number;
+      scan_credits?: number;
+      endpoint?: string;
+      note?: string;
+      http_status?: number;
+    }>("/mcp/shodan/test", body),
+  llmPresets: () => get<{ presets: LLMPreset[] }>("/llm/presets"),
+  llmModelMeta: (model: string, format = "") =>
+    get<LLMModelMeta>(
+      `/llm/model-meta?model=${encodeURIComponent(model)}${format ? `&format=${encodeURIComponent(format)}` : ""}`,
+    ),
+  // Base URL 포커스 해제 시 안내: 순수 로컬 정규화 + 프로토콜 제안(네트워크 요청 없음).
+  llmURLHint: (format: string, base_url: string, model = "") =>
+    post<LLMURLHint>("/llm/url-hint", { format, base_url, model }),
+  // 쓸 수 있는 조합 자동 탐지(현재 프로토콜×주소 후보 + 대안 프로토콜, 최대 4조합, 총예산 25초).
+  llmProbe: (
+    provider: string,
+    model: string,
+    base_url: string,
+    api_key: string,
+    proxy = "",
+    thinking_type = "",
+    reasoning_effort = "",
+    profile_id?: number,
+    streaming?: boolean,
+    session_header_key = "",
+    user_agent = "",
+    strip_history_thinking = false,
+  ) =>
+    post<LLMProbeResult>("/llm/probe", {
+      provider,
+      model,
+      base_url,
+      api_key,
+      proxy,
+      thinking_type,
+      reasoning_effort,
+      profile_id,
+      streaming,
+      session_header_key,
+      user_agent,
+      strip_history_thinking,
+    }),
+  llmCheck: (provider: string, base_url: string, api_key: string, proxy = "", profile_id?: number, user_agent = "") =>
+    post<LLMCheckResult>("/llm/check", {
+      provider,
+      base_url,
+      api_key,
+      proxy,
+      profile_id,
+      user_agent,
+    }),
+
+  // ---- agents ----
+  agents: () => get<{ agents: Agent[] }>("/agents").then((r) => arr(r.agents)),
+  getAgent: (key: string) => get<AgentDetail>(`/agents/${key}`),
+  createAgent: (key: string, name: string, description = "") => post<Agent>("/agents", { key, name, description }),
+  updateAgent: (key: string, name: string, description = "") =>
+    patch<{ ok: boolean }>(`/agents/${key}`, { name, description }),
+  deleteAgent: (key: string) => del<{ deleted: string }>(`/agents/${key}`),
+
+  // ---- conversations (chat page) ----
+  conversations: () => get<{ conversations: Conversation[] }>("/conversations").then((r) => arr(r.conversations)),
+  createConversation: (agent_key: string, title = "", llm_profile_id?: number | null) =>
+    post<Conversation>("/conversations", { agent_key, title, llm_profile_id: llm_profile_id ?? null }),
+  updateConversation: (id: number, input: { title?: string; pinned?: boolean }) =>
+    patch<Conversation>(`/conversations/${id}`, input),
+  renameConversation: (id: number, title: string) => patch<Conversation>(`/conversations/${id}`, { title }),
+  pinConversation: (id: number, pinned: boolean) => patch<Conversation>(`/conversations/${id}`, { pinned }),
+  updateConversationProfile: (id: number, llm_profile_id: number | null) =>
+    patch<{ ok: boolean }>(`/conversations/${id}/profile`, { llm_profile_id }),
+  deleteConversation: (id: number) => del<{ deleted: number }>(`/conversations/${id}`),
+  deleteConversations: (ids: number[]) =>
+    post<{ items: { id: number; ok: boolean; error?: string }[] }>("/conversations/delete/batch", { ids }),
+  // Incremental tail: steps after `since` (id ASC) — live poll + post-send fetch.
+  conversationMessages: (id: number, since = 0) =>
+    get<{ items: Activity[]; cursor: number; running: boolean }>(`/conversations/${id}/messages?since=${since}`).then(
+      (r) => ({ items: arr(r.items), cursor: r.cursor ?? 0, running: !!r.running }),
+    ),
+  // Reverse pagination: the latest `limit` steps (before=0) or the page of older
+  // steps ending before id `before`. hasMore = still-older steps exist.
+  conversationHistory: (id: number, before = 0, limit = 200) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (before > 0) q.set("before", String(before));
+    return get<{ items: Activity[]; cursor: number; running: boolean; hasMore: boolean }>(
+      `/conversations/${id}/messages?${q.toString()}`,
+    ).then((r) => ({ items: arr(r.items), cursor: r.cursor ?? 0, running: !!r.running, hasMore: !!r.hasMore }));
+  },
+  conversationMsgDetail: (id: number, seq: number) =>
+    get<{ detail: string }>(`/conversations/${id}/messages/${seq}`).then((r) => r.detail ?? ""),
+  sendConversationMessage: (id: number, message: string, attachments?: ChatAttachment[]) =>
+    post<{ status: string }>(`/conversations/${id}/messages`, { message, attachments }),
+  stopConversation: (id: number) => post<{ status: string }>(`/conversations/${id}/stop`, {}),
+  saveAgentPrompt: (key: string, template: string, note = "") =>
+    put<{ version: number }>(`/agents/${key}/prompt`, { template, note }),
+  resetAgentPrompt: (key: string) => post<{ version: number }>(`/agents/${key}/prompt/reset`, {}),
+  // 마무리 프롬프트(시간 초과/단계 소진 시의 settlement 안내). prompt 빈 문자열=재정의를 지우고 내장 기본값 사용.
+  // max_turns를 생략하면 그대로 두고, 0을 주면=내장 기본 턴 수를 쓴다
+  saveAgentWrapup: (key: string, prompt: string, maxTurns?: number) =>
+    put<{ ok: boolean }>(`/agents/${key}/wrapup`, { prompt, max_turns: maxTurns }),
+  resetAgentWrapup: (key: string) =>
+    post<{ ok: boolean; wrapup_default: string; wrapup_max_turns_default: number }>(`/agents/${key}/wrapup/reset`, {}),
+  // 작업 단위 시간 초과 마무리 문구(worker/planner 전용). prompt가 비어 있음=지우고 내장 기본값 사용
+  saveAgentTaskTimeoutWrapup: (key: string, prompt: string, maxTurns?: number) =>
+    put<{ ok: boolean }>(`/agents/${key}/wrapup/task-timeout`, { prompt, max_turns: maxTurns }),
+  resetAgentTaskTimeoutWrapup: (key: string) =>
+    post<{ ok: boolean; task_timeout_wrapup_default: string; task_timeout_wrapup_max_turns_default: number }>(
+      `/agents/${key}/wrapup/task-timeout/reset`,
+      {},
+    ),
+  // P3 triggers(사용자 정의 agent 전용)
+  agentTriggers: (key: string) =>
+    get<{ triggers: AgentTrigger[] }>(`/agents/${key}/triggers`).then((r) => arr(r.triggers)),
+  createTrigger: (key: string, t: Omit<AgentTrigger, "id" | "agent_key" | "last_fire">) =>
+    post<AgentTrigger>(`/agents/${key}/triggers`, t),
+  updateTrigger: (id: number, t: Omit<AgentTrigger, "id" | "agent_key" | "last_fire">) =>
+    patch<{ ok: boolean }>(`/triggers/${id}`, t),
+  deleteTrigger: (id: number) => del<{ deleted: number }>(`/triggers/${id}`),
+  saveAgentConfig: (
+    key: string,
+    patch: {
+      llm_profile_id?: number | null; // number=바인딩, null=바인딩 해제(작업/전역을 따름), 생략=그대로
+      max_turns?: number;
+      run_seconds?: number;
+      web_search?: boolean;
+      interactive_shell?: boolean;
+      local_exec?: boolean;
+      trigger_run_mode?: "serial" | "parallel";
+      trigger_merge_mode?: "by_task" | "all" | "none";
+      trigger_max_parallel?: number;
+    },
+  ) => put<{ ok: boolean }>(`/agents/${key}/config`, patch),
+  agentPromptVersions: (key: string) =>
+    get<{ versions: PromptVersion[] }>(`/agents/${key}/prompts`).then((r) => arr(r.versions)),
+  agentVariables: (key: string) =>
+    get<{ variables: PromptVar[] }>(`/agents/${key}/variables`).then((r) => arr(r.variables)),
+  previewAgentPrompt: (key: string, template: string, sample?: Record<string, string>) =>
+    post<{ rendered: string; error?: string }>(`/agents/${key}/prompt/preview`, { template, sample }),
+  // 읽기 전용 조립 체인: MCP에 연결하지 않고 provider도 만들지 않으며, 런타임 구간은 주입 지점과 게이트만 준다.
+  agentPromptChain: (key: string, profileId?: string) =>
+    get<AgentPromptChain>(
+      `/agents/${key}/prompt/chain${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`,
+    ),
+  // (Agent, LLM 설정)의 effort 재정의: GET이 설정별 해석 결과를 함께 돌려줘 N+1을 피한다.
+  agentEffortOverrides: (key: string) => get<AgentEffortOverrides>(`/agents/${key}/llm-effort-overrides`),
+  setAgentEffortOverride: (key: string, profileId: number, effort: string) =>
+    http<void>(`/agents/${key}/llm-effort-overrides/${profileId}`, {
+      method: "PUT",
+      body: JSON.stringify({ reasoning_effort: effort }),
+    }),
+  deleteAgentEffortOverride: (key: string, profileId: number) =>
+    http<void>(`/agents/${key}/llm-effort-overrides/${profileId}`, { method: "DELETE" }),
+  // (Agent × LLM 설정)의 독립 프롬프트 재정의: 행 없음 = 설정 기본값 상속, prompt="" = 이 Agent에
+  // 주입하지 않음, 비어 있지 않음 = 기본값 재정의. 재정의는 설정의 prompt_apply_inherited 제한을 받지 않는다.
+  agentPromptOverrides: (key: string) =>
+    get<{
+      agent_key: string;
+      overrides: { profile_id: number; prompt: string; prompt_mode: string; updated_at?: string }[];
+    }>(`/agents/${key}/llm-prompt-overrides`),
+  setAgentPromptOverride: (key: string, profileId: number, prompt: string, mode: string) =>
+    http<void>(`/agents/${key}/llm-prompt-overrides/${profileId}`, {
+      method: "PUT",
+      body: JSON.stringify({ prompt, prompt_mode: mode }),
+    }),
+  deleteAgentPromptOverride: (key: string, profileId: number) =>
+    http<void>(`/agents/${key}/llm-prompt-overrides/${profileId}`, { method: "DELETE" }),
+  // 읽기 전용 라우팅 투영: 정적 출처 체인/풀 + 작업 내 런타임 전환 이력. provider를 만들지 않는다.
+  agentLLMRoute: (key: string, opts?: { taskId?: string; limit?: number; before?: number }) => {
+    const q = new URLSearchParams();
+    if (opts?.taskId) q.set("task_id", opts.taskId);
+    if (opts?.limit) q.set("limit", String(opts.limit));
+    if (opts?.before) q.set("before", String(opts.before));
+    const qs = q.toString();
+    return get<AgentLLMRoute>(`/agents/${key}/llm-route${qs ? `?${qs}` : ""}`);
+  },
+  getAgentVisibility: (key: string) => get<{ mcp: number[]; skill: string[] }>(`/agents/${key}/visibility`),
+  setAgentVisibility: (key: string, mcp: number[], skill: string[]) =>
+    put<{ ok: boolean }>(`/agents/${key}/visibility`, { mcp, skill }),
+
+  // ---- tools(내장 도구 목록) ----
+  tools: () => get<{ tools: Tool[] }>("/tools").then((r) => arr(r.tools)),
+  saveTool: (key: string, patch: Pick<Tool, "description" | "schema" | "agents" | "enabled">) =>
+    put<{ ok: boolean }>(`/tools/${key}`, patch),
+  resetTool: (key: string) => post<{ ok: boolean }>(`/tools/${key}/reset`, {}),
+  // custom tools(사용자 정의 도구)
+  createCustomTool: (
+    t: Pick<Tool, "key" | "description" | "schema" | "agents" | "enabled" | "kind" | "exec" | "deferred">,
+  ) => post<{ key: string }>("/tools/custom", t),
+  updateCustomTool: (
+    key: string,
+    t: Pick<Tool, "description" | "schema" | "agents" | "enabled" | "kind" | "exec" | "deferred">,
+  ) => put<{ ok: boolean }>(`/tools/custom/${key}`, t),
+  deleteCustomTool: (key: string) => del<{ deleted: string }>(`/tools/custom/${key}`),
+  testCustomTool: (body: { kind: string; exec: Record<string, unknown>; params: Record<string, unknown> }) =>
+    post<{ output: string; is_error: boolean }>("/tools/custom/test", body),
+  detectPython: () => post<{ python_interpreter: string }>("/settings/python/detect", {}),
+
+  // ---- mcp ----
+  mcpServers: () => get<{ servers: MCPServer[] }>("/mcp").then((r) => arr(r.servers)),
+  saveMcpServer: (m: Partial<MCPServer>) => post<{ id: number }>("/mcp", m),
+  deleteMcpServer: (id: number) => del<{ deleted: number }>(`/mcp/${id}`),
+  mcpTools: (id: number) => get<{ tools: MCPTool[] }>(`/mcp/${id}/tools`).then((r) => arr(r.tools)),
+  refreshMcpServer: (id: number) => post<{ tools: MCPTool[] }>(`/mcp/${id}/refresh`, {}).then((r) => arr(r.tools)),
+
+  // ---- 자산 동기화(reNgine-ng 데이터 소스) ----
+  rengineStatus: () =>
+    get<{ exists: boolean; configured: boolean; enabled: boolean; reachable: boolean; url?: string; insecure?: boolean }>(
+      "/sync/rengine/status",
+    ),
+  rengineDatasource: (body: { url?: string; api_key?: string; insecure?: boolean }) =>
+    post<{ id: number; enabled: boolean }>("/sync/rengine/datasource", body),
+  rengineProjects: (page = 1, size = 50, search = "") =>
+    get<{ projects: RengineProject[] }>(
+      `/sync/rengine/projects?page=${page}&size=${size}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
+    ).then((r) => ({ projects: arr(r.projects) })),
+  rengineScans: (page = 1, size = 50, search = "") =>
+    get<{ scans: RengineScan[] }>(
+      `/sync/rengine/scans?page=${page}&size=${size}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
+    ).then((r) => ({ scans: arr(r.scans) })),
+  rengineSync: (body: {
+    dimension: "project" | "scan";
+    targets: string[];
+    asset_types: string[];
+    create_company?: boolean;
+    page_size?: number;
+  }) =>
+    post<{
+      synced: Record<string, number>;
+      companies: string[] | null;
+      warnings: string[] | null;
+      errors: string[] | null;
+    }>("/sync/rengine/sync", body),
+
+  // ---- skills(파일 시스템) ----
+  skills: () => get<{ skills: SkillItem[] }>("/skills").then((r) => arr(r.skills)),
+  createSkill: (s: {
+    name: string;
+    description: string;
+    license?: string;
+    compatibility?: string;
+    mcps?: string[];
+    instructions?: string;
+  }) => post<{ name: string }>("/skills", s),
+  // uploadSkill installs a skill from a .zip (multipart). Surfaces the backend
+  // error text (e.g. 이미 존재함 / SKILL.md 없음) so the UI can show a precise message.
+  uploadSkill: async (file: File, overwrite = false): Promise<{ name: string; files: number }> => {
+    if (MOCK) return { name: file.name.replace(/\.zip$/i, ""), files: 1 };
+    const fd = new FormData();
+    fd.append("file", file);
+    const token = getToken();
+    const r = await fetch(withBase(`/api/skills/upload${overwrite ? "?overwrite=true" : ""}`), {
+      method: "POST",
+      body: fd,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body?.error || tfNow("lib.i011", "업로드 실패({status})", { status: r.status }));
+    return body;
+  },
+  deleteSkill: (name: string) => del<{ deleted: string }>(`/skills/${name}`),
+  updateSkillMeta: (
+    name: string,
+    meta: { mcps?: string[]; description?: string; license?: string; compatibility?: string },
+  ) => put<{ ok: boolean }>(`/skills/${name}/meta`, meta),
+  createSkillDir: (skill: string, path: string) => post<{ dir: string }>(`/skills/${skill}/dirs`, { path }),
+  skillFiles: (name: string) => get<{ files: string[] }>(`/skills/${name}/files`).then((r) => r.files),
+  readSkillFile: (name: string, file: string) =>
+    get<{ content: string; file: string }>(`/skills/${name}/files/${file}`).then((r) => r.content),
+  writeSkillFile: (name: string, file: string, content: string) =>
+    put<{ ok: boolean }>(`/skills/${name}/files/${file}`, { content }),
+  deleteSkillPath: (skill: string, path: string) => del<{ deleted: string }>(`/skills/${skill}/files/${path}`),
+  skillUsage: (name: string, limit = 50) =>
+    get<{ calls: SkillCall[] }>(`/skills/${name}/usage?limit=${limit}`).then((r) => arr(r.calls)),
+  missingSkills: (limit = 20) =>
+    get<{ missing: MissingSkill[] }>(`/skills/missing?limit=${limit}`).then((r) => arr(r.missing)),
+
+  // ---- visibility (MCP resource side) ---- (agent ids are strings per spec)
+  resourceVisibility: (kind: string, id: number) =>
+    get<{ agents: string[] }>(`/visibility/${kind}/${id}`).then((r) => arr(r.agents)),
+  toggleVisibility: (agentId: string, kind: string, resourceId: number, visible: boolean) =>
+    post<{ ok: boolean }>("/visibility/toggle", { agent_id: agentId, kind, resource_id: resourceId, visible }),
+
+  // ---- visibility(Skill, 이름 기준) ----
+  skillVisibility: (name: string) => get<{ agents: string[] }>(`/visibility/skill/${name}`).then((r) => arr(r.agents)),
+  toggleSkillVisibility: (agentId: string, skillName: string, visible: boolean) =>
+    post<{ ok: boolean }>("/visibility/skill/toggle", { agent_id: agentId, skill_name: skillName, visible }),
+
+  // ---- intercept rules ----
+  interceptRules: () => get<{ rules: InterceptRule[] }>("/intercept/rules").then((r) => arr(r.rules)),
+  createInterceptRule: (rule: Omit<InterceptRule, "id" | "created_at" | "updated_at">) =>
+    post<InterceptRule>("/intercept/rules", rule),
+  updateInterceptRule: (id: number, rule: Omit<InterceptRule, "id" | "created_at" | "updated_at">) =>
+    put<InterceptRule>(`/intercept/rules/${id}`, rule),
+  deleteInterceptRule: (id: number) => del<{ deleted: number }>(`/intercept/rules/${id}`),
+  toggleInterceptRule: (id: number, enabled: boolean) =>
+    post<{ ok: boolean; enabled: boolean }>(`/intercept/rules/${id}/toggle`, { enabled }),
+
+  // ---- asset intercept rules(자산 차단: 전역 블랙리스트) ----
+  assetInterceptRules: () => get<{ rules: AssetInterceptRule[] }>("/asset-intercept/rules").then((r) => arr(r.rules)),
+  createAssetInterceptRule: (rule: Pick<AssetInterceptRule, "enabled" | "kind" | "pattern" | "note">) =>
+    post<AssetInterceptRule>("/asset-intercept/rules", rule),
+  updateAssetInterceptRule: (id: number, rule: Pick<AssetInterceptRule, "enabled" | "kind" | "pattern" | "note">) =>
+    put<AssetInterceptRule>(`/asset-intercept/rules/${id}`, rule),
+  deleteAssetInterceptRule: (id: number) => del<{ deleted: number }>(`/asset-intercept/rules/${id}`),
+  toggleAssetInterceptRule: (id: number, enabled: boolean) =>
+    post<{ ok: boolean; enabled: boolean }>(`/asset-intercept/rules/${id}/toggle`, { enabled }),
+
+  // ---- intercept pending (ask) ----
+  interceptPending: () => get<{ pending: InterceptPending[] }>("/intercept/pending").then((r) => arr(r.pending)),
+  interceptGetOne: (id: number) => get<InterceptPending>(`/intercept/pending/${id}`),
+  interceptDecide: (id: number, decision: "allowed" | "denied") =>
+    post<{ ok: boolean }>(`/intercept/pending/${id}/decide`, { decision }),
+  interceptExecution: (id: number, conversationId?: number) =>
+    get<import("@/lib/types").InterceptExecution>(
+      `/intercept/history/${id}/execution${conversationId ? `?conversation=${conversationId}` : ""}`,
+    ),
+  interceptDetail: (id: number) => get<InterceptDetail>(`/intercept/history/${id}`),
+  interceptHistory: () => get<{ items: InterceptApprovalRow[] }>("/intercept/history").then((r) => arr(r.items)),
+  interceptHistoryPage: (page = 1, size = 20, filter: InterceptApprovalFilter = {}) =>
+    get<{ items: InterceptApprovalRow[]; total?: number }>(
+      `/intercept/history?${interceptPageQuery(page, size, filter)}`,
+    ).then((r) => ({
+      items: arr(r.items),
+      total: r.total ?? r.items?.length ?? 0,
+    })),
+  interceptTask: (taskId: string) =>
+    get<{ items: InterceptApprovalRow[] }>(`/intercept/task/${taskId}`).then((r) => arr(r.items)),
+  interceptTaskPage: (taskId: string, page = 1, size = 20, filter: InterceptApprovalFilter = {}) =>
+    get<{ items: InterceptApprovalRow[]; total?: number }>(
+      `/intercept/task/${encodeURIComponent(taskId)}?${interceptPageQuery(page, size, filter)}`,
+    ).then((r) => ({
+      items: arr(r.items),
+      total: r.total ?? r.items?.length ?? 0,
+    })),
+
+  // ---- intercept tool-config(전역 도구 차단 범위) ----
+  interceptGetToolConfig: async (): Promise<{ enabled_tools: string[] }> => {
+    if (MOCK) return { enabled_tools: ["bash"] };
+    const token = getToken();
+    const r = await fetch(withBase("/api/intercept/tool-config"), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) throw new Error(await r.text());
+    return r.json();
+  },
+  interceptSetToolConfig: async (enabledTools: string[]): Promise<void> => {
+    if (MOCK) return;
+    const token = getToken();
+    const r = await fetch(withBase("/api/intercept/tool-config"), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ enabled_tools: enabledTools }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+  },
+
+  // ---- intercept LLM judge(모델 폴백 승인, 전역 설정) ----
+  interceptGetJudgeConfig: () => get<JudgeConfig>("/intercept/judge"),
+  interceptSetJudgeConfig: (cfg: JudgeConfig) => put<{ ok: boolean }>("/intercept/judge", cfg),
+  interceptJudgeUsage: (days = 30) => get<JudgeUsage>(`/intercept/judge/usage?days=${days}`),
+
+  // ---- commands (tool execution history, any tool) ----
+  commands: (params?: { task?: string; q?: string; page?: number; size?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.task) sp.set("task", params.task);
+    if (params?.q) sp.set("q", params.q);
+    sp.set("page", String(params?.page ?? 0));
+    sp.set("size", String(params?.size ?? 50));
+    return get<{ commands: CommandRecord[]; total: number }>(`/commands?${sp}`);
+  },
+  // 도구별 호출 횟수. 목록의 task/q 필터를 그대로 쓰며 현재 페이지가 아니라 결과 집합 전체를 집계한다.
+  commandStats: (params?: { task?: string; q?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.task) sp.set("task", params.task);
+    if (params?.q) sp.set("q", params.q);
+    return get<{ stats: ToolStat[] }>(`/commands/stats?${sp}`);
+  },
+
+  // ---- LLM records ----
+  llmRecords: (params?: { model?: string; session?: string; task?: string; page?: number; size?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.model) sp.set("model", params.model);
+    if (params?.session) sp.set("session", params.session);
+    if (params?.task) sp.set("task", params.task);
+    if (params?.page !== undefined) sp.set("page", String(params.page));
+    sp.set("size", String(params?.size ?? 50));
+    return get<{ records: LLMRecordItem[]; total: number }>(`/llm/records?${sp}`);
+  },
+  llmRecordDetail: (id: number) => get<LLMRecordDetail>(`/llm/records/${id}`),
+  llmTasks: () => get<{ tasks: LLMTask[] }>(`/llm/records/tasks`),
+  llmRecordsDeleteTask: (task: string) => del<{ deleted: number }>(`/llm/records?task=${encodeURIComponent(task)}`),
+  // 이 작업의 token 사용량을 모델별로 집계한다(항상 켜져 있는 llm_usage 계량 원장 기준으로 호출 단위까지 정확하며
+  // per-agent 바인딩 / 순환 / 중단 소모를 모두 포함).
+  tokensByModel: (task: string) =>
+    get<{ models: ModelTokenStat[] }>(`/llm/records/by-model?task=${encodeURIComponent(task)}`),
+
+  // ---- 원클릭 업데이트 ----
+  // 확인은 백엔드 기준이다. 다운로드는 백엔드가 하는데, 브라우저는 GitHub에 연결되지만 서버는 안 되는 경우가 흔하고
+  // (서버가 내부망에 있거나 프록시가 브라우저에만 설정됨) 그때 업데이트를 누르면 반드시 실패한다.
+  // 백엔드는 GitHub 조회 결과를 30분 캐시한다(미인증 GitHub API는 IP당 시간당 60회인데
+  // 상단 바가 페이지 전체를 로드할 때마다 조회하므로 캐시하지 않으면 할당량이 금방 바닥난다). force=true는 원본을 강제로 조회하며
+  // 사용자가 '업데이트 확인'을 직접 눌렀을 때를 위한 것이다.
+  checkUpdate: (force = false) => get<UpdateCheck>(`/update/check${force ? "?force=1" : ""}`),
+  // 202로 바로 돌아오고 실제 다운로드는 백그라운드에서 돌며, 진행 상황은 /api/update/stream으로 받는다.
+  applyUpdate: () => post<{ ok: boolean; target: string }>(`/update/apply`),
+  rollbackUpdate: () => post<{ ok: boolean }>(`/update/rollback`),
+  // 업데이트 프록시 연결성: 지정한(또는 현재 적용 중인) 프록시로 GitHub Release를 실제로 한 번 조회하며 20초 뒤 시간 초과.
+  testUpdateProxy: (proxy: string) => post<UpdateProxyTestResult>(`/update/proxy-test`, { proxy }),
+
+  // ---- C2 출구 / 콜백 수신기(레드팀 작전) ----
+  // C2 출구 설정: password에 ""를 주면 비우고 undefined면 그대로 둔다. 응답은 이미 마스킹됨(has_pass만 반환).
+  c2Config: () => get<C2Config>(`/c2/config`),
+  saveC2Config: (patch: C2ConfigPatch) => put<C2Config>(`/c2/config`, patch),
+  // 리스너: list는 각 리스너의 세션 스냅샷을 함께 담고, start는 해석된 콜백 주소 connect_back을 반환한다.
+  // payload의 LHOST/LPORT는 이 값을 기준으로 한다(direct/ssh 릴레이/manual은 플랫폼이 판정).
+  listeners: () => get<{ listeners: ListenerView[] }>(`/listeners`),
+  startListener: (name: string, port: number) => post<ListenerStartResp>(`/listeners`, { name, port }),
+  stopListener: (name: string) =>
+    post<{ stopped: string; sessions: ListenerSession[] }>(`/listeners/${encodeURIComponent(name)}/stop`),
+  listenerSessions: (name: string) =>
+    get<{ name: string; sessions: ListenerSession[] }>(`/listeners/${encodeURIComponent(name)}`),
+
+  // ---- 네이티브 C2(스크립트 임플란트) ----
+  // 임플란트 등록은 pending이며 반드시 sessions approve로 허용해야 한다. 거부는 종료 상태다.
+  c2NativeListeners: (task_id?: number) =>
+    get<{ listeners: C2NativeListener[] }>(`/c2n/listeners${task_id ? `?task_id=${task_id}` : ""}`).then((r) => ({
+      listeners: arr(r.listeners),
+    })),
+  c2NativeCreateListener: (payload: {
+    task_id: number;
+    name?: string;
+    kind?: string;
+    bind_host?: string;
+    port: number;
+    base_url: string;
+  }) => post<{ listener: C2NativeListener }>("/c2n/listeners", payload),
+  c2NativeStart: (id: number) => post<{ ok: boolean }>(`/c2n/listeners/${id}/start`, {}),
+  c2NativeStop: (id: number) => post<{ ok: boolean }>(`/c2n/listeners/${id}/stop`, {}),
+  c2NativeDelete: (id: number) => del<{ ok: boolean }>(`/c2n/listeners/${id}`),
+  c2NativePayload: (id: number, payload: { os: string; format?: string; ttl_minutes?: number }) =>
+    post<{ payload_id: number; script: string; expires_at: string; note?: string }>(
+      `/c2n/listeners/${id}/payload`,
+      payload,
+    ),
+  c2NativeSessions: (p?: { task_id?: number; listener_id?: number }) => {
+    const s = new URLSearchParams();
+    if (p?.task_id) s.set("task_id", String(p.task_id));
+    if (p?.listener_id) s.set("listener_id", String(p.listener_id));
+    const q = s.toString();
+    return get<{ sessions: C2NativeSession[] }>(`/c2n/sessions${q ? `?${q}` : ""}`).then((r) => ({
+      sessions: arr(r.sessions),
+    }));
+  },
+  c2NativeApproveSession: (id: number, approve: boolean) =>
+    post<{ ok: boolean; status: string }>(`/c2n/sessions/${id}/approve`, { approve }),
+  c2NativeTasks: (sessionId: number) =>
+    get<{ tasks: C2NativeTask[] }>(`/c2n/sessions/${sessionId}/tasks`).then((r) => ({ tasks: arr(r.tasks) })),
+  c2NativeRun: (sessionId: number, command: string, require_approval = false) =>
+    post<{ task_id: number; approval_status: string }>(`/c2n/sessions/${sessionId}/tasks`, {
+      command,
+      require_approval,
+    }),
+  c2NativeApprove: (taskId: number, approve: boolean) =>
+    post<{ ok: boolean; approval_status?: string; status?: string }>(`/c2n/tasks/${taskId}/approve`, { approve }),
+  c2NativeCancel: (taskId: number) => post<{ ok: boolean }>(`/c2n/tasks/${taskId}/cancel`, {}),
+  c2NativeEvents: (listener_id?: number) =>
+    get<{ events: C2NativeEvent[] }>(`/c2n/events${listener_id ? `?listener_id=${listener_id}` : ""}`).then((r) => ({
+      events: arr(r.events),
+    })),
+
+  // ---- Payload Lab ----
+  payloadTemplates: () =>
+    get<{ templates: PayloadTemplate[] }>("/payload-lab/templates").then((r) => ({ templates: arr(r.templates) })),
+  payloadBuild: (payload: {
+    task_id?: number;
+    template: string;
+    params: Record<string, string>;
+    encoders?: string[];
+  }) => post<{ build: PayloadBuildRow; result: PayloadBuildResult }>("/payload-lab/build", payload),
+  payloadBuilds: (task_id?: number) =>
+    get<{ builds: PayloadBuildRow[] }>(`/payload-lab/builds${task_id ? `?task_id=${task_id}` : ""}`).then((r) => ({
+      builds: arr(r.builds),
+    })),
+  payloadDownloadUrl: (id: number) => `/api/payload-lab/builds/${id}/download`,
+  payloadScan: (source: string) =>
+    post<{ findings: { level: string; rule: string; message: string; line?: number }[]; clean: boolean }>(
+      "/payload-lab/scan",
+      { source },
+    ),
+
+  // ---- 지식 베이스(KB v2) ----
+  // 목록은 q/status/layer/origin/tag/product/vuln_class/min_quality 필터를 지원한다.
+  // 관리 페이지는 필요할 때만 매개변수를 보내 URL에 빈 값이 길게 쌓이지 않게 한다.
+  knowledgeList: (params?: {
+    q?: string;
+    status?: string;
+    layer?: string;
+    origin?: string;
+    tag?: string;
+    product?: string;
+    vuln_class?: string;
+    min_quality?: number;
+    page?: number;
+    page_size?: number;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.status) sp.set("status", params.status);
+    if (params?.layer) sp.set("layer", params.layer);
+    if (params?.origin) sp.set("origin", params.origin);
+    if (params?.tag) sp.set("tag", params.tag);
+    if (params?.product) sp.set("product", params.product);
+    if (params?.vuln_class) sp.set("vuln_class", params.vuln_class);
+    if (params?.min_quality !== undefined) sp.set("min_quality", String(params.min_quality));
+    sp.set("page", String(params?.page ?? 1));
+    sp.set("page_size", String(params?.page_size ?? 20));
+    return get<{ entries: KnowledgeEntry[]; total: number; page: number; page_size: number }>(`/knowledge?${sp}`);
+  },
+  knowledgeStats: () => get<{ counts: Record<string, number> }>(`/knowledge/stats`).then((r) => r.counts),
+  knowledgeFacets: (status?: string) =>
+    get<{ facets: KnowledgeFacets }>(`/knowledge/facets${status ? `?status=${encodeURIComponent(status)}` : ""}`).then(
+      (r) => r.facets,
+    ),
+  // days는 백엔드가 텍스트 매개변수로 interval에 바인딩하므로 pgx int→text 500이 발생하지 않는다.
+  knowledgeRetrievalStats: (days = 7) => get<KnowledgeRetrievalStats>(`/knowledge/retrieval-stats?days=${days}`),
+  createKnowledge: (input: KnowledgeEntryInput) => post<KnowledgeEntry>(`/knowledge`, input),
+  updateKnowledge: (id: number, input: KnowledgeEntryInput) => patch<KnowledgeEntry>(`/knowledge/${id}`, input),
+  deleteKnowledge: (id: number) => del<{ deleted?: boolean }>(`/knowledge/${id}`),
+};

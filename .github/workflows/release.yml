@@ -1,0 +1,312 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  # 태그 푸시로 시작되지 않을 때 수동 실행용. 반드시 태그를 지정한다:
+  #   gh workflow run release.yml --ref v0.x.y
+  workflow_dispatch:
+
+permissions:
+  contents: write # Release 생성에 필요
+  packages: write # GHCR 이미지 푸시에 필요
+
+jobs:
+  # ⓪ 백엔드 품질 게이트 (엔지니어링 리뷰 PJ-006 개선): 기존에는 release와 ci가 분리되어
+  # 테스트를 거치지 않은 커밋에도 태그가 걸릴 수 있었음. 이제 배포 전 CI와 동일 기준의
+  # build/vet/전체 테스트를 통과해야 하며, 어느 단계라도 실패하면 binaries 및 후속 job이 실행되지 않음.
+  backend-tests:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pojun
+          POSTGRES_PASSWORD: pojuntest
+          POSTGRES_DB: pojun_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pojun"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      POJUN_PG_DSN: postgres://pojun:pojuntest@localhost:5432/pojun_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Download Go modules (retry transient proxy errors)
+        run: |
+          for i in 1 2 3 4; do
+            if go mod download; then exit 0; fi
+            echo "go mod download failed (attempt $i), retrying in $((i * 10))s..."
+            sleep $((i * 10))
+          done
+          go mod download
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -p 1 ./... -count=1
+
+  # ① 프론트엔드 정적 내보내기 (1회 빌드 후 각 플랫폼 크로스 컴파일에서 재사용)
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build:static
+        working-directory: web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/out
+
+  # ② Linux/macOS 크로스 컴파일 (amd64/arm64, 프론트엔드 내장) + zip 패키징.
+  #    Windows 네이티브는 미지원: 제품 포지셔닝은 Linux 서버 상주 배포.
+  binaries:
+    needs: [frontend, backend-tests]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
+          - { goos: darwin, goarch: amd64 }
+          - { goos: darwin, goarch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: server/webui/dist
+      # ci.yml과 동일: module proxy 간헐적 연결 끊김 시 재시도하여 일시적 네트워크 오류로 Release 전체가 실패하지 않도록 함.
+      - name: Download Go modules (retry transient proxy errors)
+        run: |
+          for i in 1 2 3 4; do
+            if go mod download; then exit 0; fi
+            echo "go mod download failed (attempt $i), retrying in $((i * 10))s..."
+            sleep $((i * 10))
+          done
+          go mod download
+      - name: Build and package with build.sh
+        env:
+          POJUN_TARGET_OS: ${{ matrix.goos }}
+          POJUN_TARGET_ARCH: ${{ matrix.goarch }}
+          POJUN_BUILD_VERSION: ${{ github.ref_name }}
+          POJUN_SKIP_FRONTEND: "1"
+          POJUN_SKIP_NPM_CI: "1"
+          # UPX 자체 압축 해제 ELF는 일부 Linux 커널, 가상화 및 보안 정책 환경에서 크래시가 발생함.
+          # Release는 이식성을 우선하여 Go 링커 스트립과 zip 압축만 사용함.
+          POJUN_COMPRESS: "0"
+          POJUN_PACKAGE: "1"
+          POJUN_PACKAGE_DIR: dist
+        run: |
+          ./build.sh --target "${POJUN_TARGET_OS}/${POJUN_TARGET_ARCH}"
+      # 미니프로그램 언패킹 도구: 공식 배포는 darwin/windows만 제공하므로 Linux 버전을 이 워크플로우에서
+      # 크로스 컴파일하여 install.sh / hosttools가 다운로드할 Release 에셋으로 포함 (MIT, LICENSE 동봉).
+      - name: Build KillWxapkg (linux only)
+        if: matrix.goos == 'linux'
+        run: |
+          git clone --depth 1 --branch v2.4.1 https://github.com/Ackites/KillWxapkg /tmp/killwxapkg
+          cd /tmp/killwxapkg
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
+            go build -trimpath -ldflags="-s -w" \
+            -o "${{ github.workspace }}/dist/killwxapkg_linux_${{ matrix.goarch }}" .
+          cp LICENSE "${{ github.workspace }}/dist/KillWxapkg-LICENSE"
+      - name: Smoke test Linux amd64 binary
+        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
+        run: dist/pojun-linux-amd64/pojun -h
+      # darwin 바이너리는 ubuntu runner에서 실행할 수 없으므로 Mach-O 형식과 내장 프론트엔드 존재 여부만 검증
+      - name: Verify darwin binary format
+        if: startsWith(matrix.goos, 'darwin')
+        run: |
+          file "dist/pojun-${{ matrix.goos }}-${{ matrix.goarch }}/pojun"
+          file "dist/pojun-${{ matrix.goos }}-${{ matrix.goarch }}/pojun" | grep -q "Mach-O"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: "dist/*.zip"
+      - if: matrix.goos == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wxapkg-tool-linux-${{ matrix.goarch }}
+          path: |
+            dist/killwxapkg_linux_${{ matrix.goarch }}
+            dist/KillWxapkg-LICENSE
+      # Linux 원본 바이너리를 별도 업로드하여 docker job에서 재사용 (이미지 내 프론트엔드+Go 재빌드 방지)
+      - if: matrix.goos == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-linux-${{ matrix.goarch }}
+          path: |
+            dist/pojun-linux-${{ matrix.goarch }}/pojun
+            dist/pojun-linux-${{ matrix.goarch }}/pojun-hostd
+
+  # ③ 모든 zip 취합 → GitHub Release 생성
+  release:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      # 이 job은 dist/ 산출물만 받으며 작업 트리가 없으므로, 저장소의 install.sh를 가져오기 위해 checkout 필요.
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pkg-*
+          merge-multiple: true
+          path: dist
+      # Linux 단일 바이너리(pojun/hostd/killwxapkg)도 Release 에셋에 포함하여 install.sh에서 직접 다운로드 가능하게 함.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wxapkg-tool-linux-*
+          merge-multiple: true
+          path: dist
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum *.zip killwxapkg_linux_* KillWxapkg-LICENSE > SHA256SUMS
+      # install.sh도 Release 에셋으로 배포: README에서 권장하는
+      # `curl -fsSL .../releases/latest/download/install.sh | sudo bash`가 이 파일을 받아 실행함.
+      - name: Stage install.sh
+        run: cp install.sh dist/install.sh
+      # Release 노트 = 설치 안내 + CHANGELOG 해당 버전 상세 내역 (generate_release_notes 미사용 —
+      # 자동 생성되는 "Full Changelog: vx...vy" 링크는 사용자에게 정보가 부족하므로 상세 내용을 페이지에 직접 기재).
+      - name: Build release notes (install guide + CHANGELOG section)
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          {
+            echo "## 다운로드 및 설치"
+            echo ""
+            echo "**Linux / macOS** (amd64 + arm64, 한 줄 명령으로 자동 설치):"
+            echo ""
+            echo '```bash'
+            echo 'curl -fsSL https://github.com/JaewonB37/Artex-Strike/releases/latest/download/install.sh | sudo bash'
+            echo '```'
+            echo ""
+            echo "**Windows**: Docker Desktop(WSL2 백엔드) 사용, README '빠른 시작' 참조."
+            echo "**업그레이드**: 기존 배포는 웹 UI '원클릭 업데이트'를 이용하거나, 이 페이지의 해당 플랫폼 zip + SHA256SUMS로 수동 교체."
+            echo "**이미지**: \`ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):$GITHUB_REF_NAME\` (amd64/arm64; Docker 이미지에 도구 체인 기본 내장)."
+            echo ""
+            echo "자세한 설치/설정/프리셋 안내는 README 및 docs/deployment-manual.md를 참조하세요."
+            echo ""
+            echo "## 이번 버전 변경 사항"
+            echo ""
+          # CHANGELOG.md에서 현재 버전의 전체 섹션(## [VER]부터 다음 ## 전까지)을 추출.
+          # 반드시 index()로 리터럴 접두사 매칭을 해야 함: awk의 ~ 연산자는 "[0.4.74]"를 문자 클래스로 해석해
+          # 대괄호가 있는 버전 제목을 찾지 못하고 부록의 "## 0.4.4 – 0.4.19"에 매칭됨
+          # (v0.4.73~0.4.75 Release 페이지에 이전 표 전체가 출력된 근본 원인).
+          FOUND=$(awk -v ver="## [$VER]" '
+            index($0, ver) == 1 { flag = 1; next }
+            flag && /^## / { exit }
+            flag { print }
+          ' CHANGELOG.md)
+          if [ -z "$FOUND" ]; then
+            echo "::error::CHANGELOG.md에 ## [$VER] 섹션이 없어 빈 노트의 Release 게시를 중단합니다"
+            exit 1
+          fi
+          printf '%s\n' "$FOUND"
+            echo ""
+            echo "---"
+            echo ""
+            echo "전체 버전 변경 이력은 [CHANGELOG.md](https://github.com/JaewonB37/Artex-Strike/blob/main/CHANGELOG.md)에서 확인하세요."
+          } > /tmp/release-notes.md
+          head -30 /tmp/release-notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS
+            dist/install.sh
+            dist/killwxapkg_linux_*
+            dist/KillWxapkg-LICENSE
+          body_path: /tmp/release-notes.md
+
+  # ④ 멀티 아키텍처 이미지 (binaries에서 빌드한 Linux 바이너리 재사용, 이미지에서는 도구 설치 + 바이너리 배치만 수행;
+  #    arm64는 apt 레이어만 에뮬레이션하면 되어 빌드가 훨씬 빠름).
+  #    항상 GHCR(ghcr.io/jaewonb37/artex-strike)에 배포 — Actions 내장 GITHUB_TOKEN을 사용하므로 별도 secrets 불필요.
+  #    DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets가 추가로 설정되어 있으면 <DockerHub사용자명>/pojun에도 함께 푸시.
+  docker-cred-check:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - id: check
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets가 설정되지 않아 Docker Hub 이미지 배포를 건너뜁니다 (GHCR 배포에는 영향 없음)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  docker:
+    needs: [binaries, docker-cred-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5 # Dockerfile 및 skills/ 가져오기
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-amd64
+          path: dist/amd64
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-arm64
+          path: dist/arm64
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      # GHCR 로그인: 공개 저장소는 내장 GITHUB_TOKEN만으로 충분하며 별도 설정 불필요
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Docker Hub 로그인: secrets가 설정된 경우에만 실행
+      - uses: docker/login-action@v3
+        if: needs.docker-cred-check.outputs.ok == 'true'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: 이미지 이름 목록 구성
+        id: images
+        env:
+          DOCKERHUB_OK: ${{ needs.docker-cred-check.outputs.ok }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          imgs="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          if [ "$DOCKERHUB_OK" = "true" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
+            imgs="$imgs,${DOCKERHUB_USERNAME}/pojun"
+          fi
+          echo "images=$imgs" >> "$GITHUB_OUTPUT"
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.images.outputs.images }}
+          tags: |
+            type=ref,event=tag
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

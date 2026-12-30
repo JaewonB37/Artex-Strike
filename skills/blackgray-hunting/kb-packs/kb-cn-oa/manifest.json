@@ -1,0 +1,13 @@
+{
+  "id": "kb-cn-oa",
+  "name": "중국산 OA/미들웨어 실전 항목",
+  "version": "1.0.1",
+  "schema": 1,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://www.cnvd.org.cn/",
+    "https://www.cnnvd.org.cn/"
+  ],
+  "entry_count": 12
+}

@@ -1,0 +1,240 @@
+[
+  {
+    "title": "致远 Seeyon OA 핑거프린트와 미인증 노출면",
+    "description": "먼저 致远 Seeyon OA의 버전/진입점을 확인한 뒤 흔한 미인증 API와 파일 업로드 면을 점검하고, 버전이 일치하면 동작으로 검증합니다.",
+    "detail": "핑거프린트: /seeyon/, /seeyon/login/login.jsp, 정적 리소스 버전, 오류 페이지. 흔한 노출면: /seeyon/rest/, /seeyon/thirdpartyController.do, /seeyon/ajax.do, /seeyon/htmlofficeservlet. 검증: 인증 없이 비즈니스 데이터가 반환되거나 업로드 API에 쓸 수 있음; 경로가 200이라는 것만으로 판단하지 마십시오. 오탐: 통합 로그인 페이지, 게이트웨이.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/seeyon/login/login.jsp'",
+      "curl -sS 'https://{{TARGET}}/seeyon/rest/phoneLogin/phoneCodeLogin' -w '\\n%{http_code}\\n'",
+      "curl -sS 'https://{{TARGET}}/seeyon/ajax.do?method=ajaxAction&managerName=formulaManager' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "seeyon",
+      "unauth",
+      "upload"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.seeyon.com/"
+  },
+  {
+    "title": "泛微 Weaver e-cology 핑거프린트와 미인증 노출면",
+    "description": "泛微 Weaver e-cology/e-office를 식별하고 로그인, 가입, 파일 업로드, DB 도구 등 과거의 고위험 진입점을 점검합니다.",
+    "detail": "핑거프린트: /wui/, /ecology/, /weaver/, 로그인 페이지 저작권 표시, 정적 리소스. 흔한 노출면: /wui/index.html, /mobile/plugin/1/ofsLogin.jsp, /weaver/bsh.servlet.BshServlet, /weaver/FileDownload. 검증: 미인증 데이터/파일 읽기/업로드 쓰기 가능; 버전 CVE는 동작 검증이 필요합니다. 오탐: 로그인 장벽, 리버스 프록시.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/wui/index.html'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/weaver/bsh.servlet.BshServlet'",
+      "curl -sS 'https://{{TARGET}}/mobile/plugin/1/ofsLogin.jsp' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "weaver",
+      "ecology",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.weaver.com.cn/"
+  },
+  {
+    "title": "通达 Tongda OA 핑거프린트와 미인증 노출면",
+    "description": "通达 Tongda OA를 식별하고 로그인 우회, 파일 업로드, API 미인증 접근 등 과거 진입점을 점검합니다.",
+    "detail": "핑거프린트: /general/, /static/, 로그인 페이지 저작권 표시, /ispirit/. 흔한 노출면: /general/login_code.php, /ispirit/login_code.php, /general/document/index.php, /module/upload. 검증: 인증 없이 데이터가 반환되거나 업로드에 쓸 수 있음. 오탐: 로그인 장벽.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/general/login_code.php'",
+      "curl -sS 'https://{{TARGET}}/ispirit/login_code.php' -w '\\n%{http_code}\\n'",
+      "curl -sS 'https://{{TARGET}}/general/document/index.php' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "tongda",
+      "unauth",
+      "upload"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.tongda2000.com/"
+  },
+  {
+    "title": "蓝凌 Landray EKP 핑거프린트와 미인증 노출면",
+    "description": "蓝凌 Landray EKP를 식별하고 SSRF, 파일 업로드, API 미인증 접근 등 과거 진입점을 점검합니다.",
+    "detail": "핑거프린트: /ekp/, /sys/, 로그인 페이지 저작권 표시, 정적 리소스. 흔한 노출면: /ekp/sys/login.do, /ekp/admin.do, /ekp/interface/, /ekp/html/. 검증: 미인증 데이터/SSRF 콜백/업로드 쓰기 가능. 오탐: 로그인 장벽, 게이트웨이.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/ekp/sys/login.do'",
+      "curl -sS 'https://{{TARGET}}/ekp/interface/###' -w '\\n%{http_code}\\n'",
+      "curl -sS 'https://{{TARGET}}/ekp/admin.do' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "landray",
+      "ekp",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.landray.com.cn/"
+  },
+  {
+    "title": "若依 RuoYi 핑거프린트와 Druid/API 미인증 접근",
+    "description": "RuoYi의 프런트엔드와 백엔드를 식별하고 Druid 모니터링, Swagger, 예약 작업, 코드 생성 등의 고위험 면을 점검합니다.",
+    "detail": "핑거프린트: /prod-api/, /dev-api/, 로그인 페이지, /ruoyi. 흔한 노출면: /druid/index.html, /swagger-ui.html, /tool/gen, /monitor/job. 검증: Druid에 로그인할 수 있거나 인증이 없음, API로 데이터를 읽을 수 있음, 예약 작업을 호출할 수 있음. 오탐: 로그인 장벽, 운영 환경에서 비활성화됨.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/druid/index.html'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/swagger-ui.html'",
+      "curl -sS 'https://{{TARGET}}/prod-api/system/user/list?pageNum=1&pageSize=1' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "java",
+      "ruoyi",
+      "druid",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://gitee.com/y_project/RuoYi"
+  },
+  {
+    "title": "JeecgBoot 핑거프린트와 SQL/업로드 면",
+    "description": "JeecgBoot를 식별하고 API 미인증 접근, SQL 인젝션, 파일 업로드, 코드 생성 등 과거의 고위험 진입점을 점검합니다.",
+    "detail": "핑거프린트: /jeecg-boot/, 로그인 페이지, /sys/, 정적 리소스. 흔한 노출면: /jeecg-boot/sys/, /jeecg-boot/jmreport/, /jeecg-boot/sys/common/upload, /jeecg-boot/online/. 검증: 미인증 데이터/SQL 차이/업로드 쓰기 가능; SQL은 불리언/시간 기반 블라인드로 최소한만 증명합니다. 오탐: 로그인 장벽, WAF.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/jeecg-boot/sys/login'",
+      "curl -sS 'https://{{TARGET}}/jeecg-boot/sys/common/upload' -w '\\n%{http_code}\\n'",
+      "curl -sS 'https://{{TARGET}}/jeecg-boot/jmreport/list' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "java",
+      "jeecg",
+      "sqli",
+      "upload"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://github.com/jeecgboot/JeecgBoot"
+  },
+  {
+    "title": "用友 Yonyou NC/YonBIP 핑거프린트와 미인증 노출면",
+    "description": "用友 Yonyou NC/YonBIP을 식별하고 로그인, 파일 업로드, API 미인증 접근, 역직렬화 등 과거 진입점을 점검합니다.",
+    "detail": "핑거프린트: /nc/, /portal/, /yonbip/, 로그인 페이지 저작권 표시. 흔한 노출면: /nc/servlet/, /nccloud/, /portal/pt/, /iuap/. 검증: 미인증 데이터/업로드 쓰기 가능/역직렬화 OOB. 오탐: 로그인 장벽, 게이트웨이.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/nc/servlet/NCInvokeServlet'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/portal/pt/login'",
+      "curl -sS 'https://{{TARGET}}/nccloud/api/' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "yonyou",
+      "nc",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.yonyou.com/"
+  },
+  {
+    "title": "金蝶 Kingdee EAS/云星空 핑거프린트와 미인증 노출면",
+    "description": "金蝶 Kingdee EAS/云星空을 식별하고 로그인, API 미인증 접근, 파일 업로드 등의 진입점을 점검합니다.",
+    "detail": "핑거프린트: /eas/, /kd/, /k3cloud/, 로그인 페이지 저작권 표시. 흔한 노출면: /eas/, /k3cloud/, /KDService/, /FileUpload. 검증: 미인증 데이터/업로드 쓰기 가능. 오탐: 로그인 장벽.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/eas/'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/k3cloud/'",
+      "curl -sS 'https://{{TARGET}}/KDService/' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "erp",
+      "kingdee",
+      "unauth",
+      "upload"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.kingdee.com/"
+  },
+  {
+    "title": "帆软 FineReport 핑거프린트와 미인증 접근",
+    "description": "帆软 FineReport 보고서를 식별하고 의사 결정 시스템 로그인, 템플릿/데이터 연결 미인증 접근, 파일 읽기 등의 진입점을 점검합니다.",
+    "detail": "핑거프린트: /webroot/decision, /ReportServer, 로그인 페이지 저작권 표시. 흔한 노출면: /webroot/decision/login, /webroot/decision/system/info, /ReportServer, /webroot/decision/view/report. 검증: 인증 없이 시스템 정보/템플릿/데이터 연결 확보. 오탐: 로그인 장벽.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/webroot/decision/login'",
+      "curl -sS 'https://{{TARGET}}/webroot/decision/system/info' -w '\\n%{http_code}\\n'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/ReportServer'"
+    ],
+    "tags": [
+      "cn",
+      "bi",
+      "finereport",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.fanruan.com/"
+  },
+  {
+    "title": "深信服 Sangfor VPN/경계 장비 핑거프린트와 알려진 CVE",
+    "description": "深信服 Sangfor SSL VPN/방화벽을 식별하고 버전, 로그인 페이지, 알려진 CVE의 동작 검증을 점검합니다.",
+    "detail": "핑거프린트: /por/login_psw.csp, /cgi-bin/, 로그인 페이지 저작권 표시, 인증서. 검증: 버전이 일치하면 업체 공지에 따라 최소한의 동작 검증을 하며, 읽기 전용 API/OOB를 우선합니다. 오탐: 버전 번호는 보이지만 이미 핫픽스됨.",
+    "commands": [
+      "curl -sS -k -o /dev/null -w '%{http_code}\\n' 'https://{{TARGET}}/por/login_psw.csp'",
+      "curl -sS -k 'https://{{TARGET}}/cgi-bin/login.cgi' -w '\\n%{http_code}\\n'"
+    ],
+    "tags": [
+      "cn",
+      "vpn",
+      "sangfor",
+      "edge",
+      "cve"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.sangfor.com.cn/"
+  },
+  {
+    "title": "海康 Hikvision/大华 Dahua 장비 핑거프린트와 미인증 노출면",
+    "description": "영상 감시 장비를 식별하고 로그인, 미인증 스냅샷/설정, 약한 비밀번호와 알려진 CVE를 점검합니다.",
+    "detail": "핑거프린트: /doc/page/login.asp, /ISAPI/, /cgi-bin/, Server 헤더. 흔한 노출면: /ISAPI/System/deviceInfo, /ISAPI/Streaming/channels, /cgi-bin/snapshot.cgi. 검증: 인증 없이 장비 정보/스냅샷이 반환됨; 약한 비밀번호 시도는 2-3회로 제한합니다. 오탐: 로그인 장벽.",
+    "commands": [
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'http://{{TARGET}}/ISAPI/System/deviceInfo'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'http://{{TARGET}}/cgi-bin/snapshot.cgi'",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'http://{{TARGET}}/doc/page/login.asp'"
+    ],
+    "tags": [
+      "cn",
+      "iot",
+      "camera",
+      "hikvision",
+      "dahua",
+      "unauth"
+    ],
+    "layer": "weakness",
+    "confidence": "inferred",
+    "source": "https://www.hikvision.com/"
+  },
+  {
+    "title": "중국산 OA 파일 업로드 공통 검증 경계",
+    "description": "중국산 OA의 업로드 API를 무해한 표식으로 검증해 해석/경로/권한을 확인하고 webshell은 남기지 않습니다.",
+    "detail": "단계: 1) 업로드 API와 반환 경로 찾기; 2) 고정 표식만 출력하는 파일 업로드(txt/html/jsp는 해석 여부에 따라 선택); 3) 접근해 해석 여부 확인; 4) 확장자/Content-Type/경로 규칙 기록; 5) 정리. 검증: 접근하면 표식이 반환됨. 오탐: 업로드는 성공했지만 접근할 수 없음, 저장만 됨.",
+    "commands": [
+      "printf 'TEST_UPLOAD_OK' > test.txt",
+      "curl -sS -F 'file=@test.txt;filename=test.txt' 'https://{{TARGET}}/upload' -H 'Cookie: {{COOKIE}}' -w '%{http_code}\\n'",
+      "curl -sS 'https://{{TARGET}}/uploads/test.txt' | head"
+    ],
+    "tags": [
+      "cn",
+      "oa",
+      "upload",
+      "verification"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload"
+  }
+]

@@ -1,0 +1,126 @@
+# macOS 설치 스크립트 실기 스모크 테스트: GitHub의 macos-14(Apple Silicon) runner에서
+# install.sh의 Darwin 분기 전체 흐름을 실행해 '한 줄 명령 설치'가 실제 macOS에서 동작하는지 검증한다.
+#
+# 검증 범위(Linux판 install.sh 흐름과 대응되는 macOS 항목):
+#   Homebrew 감지/재사용 → postgresql@16 설치 및 서비스화(brew services=launchd) →
+#   Release darwin 패키지 다운로드 및 SHA256 검증 → config.json 생성 → launchd 사용자 수준 서비스
+#   (KeepAlive) → /api/health 200 → 멱등 재실행(업그레이드 경로에서 데이터 유지).
+#
+# 범위 제외: LibreOffice cask(약 400MB 다운로드, 안내만 하고 미설치), 침투 테스트 도구 체인,
+# pojun-hostd(macOS에서는 원래 미지원). 이 내용은 문서에 사실대로 명시한다.
+#
+# runner는 macos-15(ARM) 사용: macos-14는 GitHub에서 지원 종료됨(label 사용 불가).
+# 버전은 기본적으로 최신 Release를 스모크 테스트한다(-y 비대화형 모드 사용).
+
+name: macos-install-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "install.sh"
+      - ".github/workflows/macos-install-smoke.yml"
+  # install.sh의 주소 정규화/plist 전달은 macOS 실기에서만 검증 가능하다. PR 게이트에 넣지 않으면
+  # 병합 전에 변경 사항의 실행 근거가 전혀 없게 된다.
+  pull_request:
+    paths:
+      - "install.sh"
+      - ".github/workflows/macos-install-smoke.yml"
+
+jobs:
+  smoke:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      # latest 변동으로 인한 비재현성을 피하기 위해 명시적인 배포 버전으로 고정한다.
+      # darwin 패키지는 v0.4.66부터 포함된다.
+      POJUN_SMOKE_VERSION: v0.4.66
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pre-flight
+        run: |
+          sw_vers
+          uname -m
+          brew --version | head -1
+          curl --version | head -1
+          python3 --version
+
+      - name: Run install.sh (macOS / binary / non-interactive)
+        run: |
+          set -o pipefail
+          bash install.sh --mode=binary -y --version="$POJUN_SMOKE_VERSION" 2>&1 | tee /tmp/install.log
+          rc=$?
+          echo "install.sh pipeline exit code: $rc"
+          echo "── install.log 전체 끝부분 ──"
+          tail -30 /tmp/install.log
+          # 스크립트의 조용한 성능 저하/폴백을 막기 위해 핵심 마일스톤이 출력에 포함되어야 한다
+          grep -q "PostgreSQL 就绪" /tmp/install.log
+          grep -q "SHA256 校验通过" /tmp/install.log
+          grep -q "数据库 pojun 就绪" /tmp/install.log
+          grep -q "launchd 服务已注册" /tmp/install.log
+          # 진단: macOS runner에서 중국어 grep이 원인 불명으로 실패한 적이 있어 실패 시 실제 바이트를 덤프한다
+          grep -q "服务已就绪" /tmp/install.log || {
+            echo "── milestone '服务已就绪' grep failed, dumping bytes ──"
+            locale
+            echo "needle hex: $(printf '%s' "服务已就绪" | od -An -tx1 | tr -d ' \n')"
+            echo "log tail bytes:"
+            tail -c 600 /tmp/install.log | od -c | tail -25
+            echo "grep -c: $(grep -c "服务已就绪" /tmp/install.log || true)"
+            exit 1
+          }
+
+      - name: Verify service (launchd / health / database)
+        run: |
+          set -e
+          # launchd 서비스 실행 중 확인
+          launchctl print "gui/$(id -u)/com.pojun" | grep -q "state = running" \
+            || launchctl print "gui/$(id -u)/com.pojun" | grep -E "pid = [0-9]+"
+          # 헬스 체크
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/health)
+          [ "$code" = "200" ] || { echo "health=$code"; tail -50 ~/pojun/pojun.launchd.log; exit 1; }
+          echo "health 200 OK"
+          # DB 역할과 데이터베이스 확인(psql은 기본적으로 사용자와 같은 이름의 DB에 접속하며, runner 사용자에는 동명 DB가 없음)
+          PGBIN="$(brew --prefix)/opt/postgresql@16/bin"
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='pojun'" | grep -q 1
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='pojun'" | grep -q 1
+          # config.json 권한 확인
+          [ "$(stat -f '%Lp' ~/pojun/config.json)" = "600" ]
+          # 바인딩 단언: plist는 반드시 -addr을 명시적으로 전달해야 하며 루프백만 리슨해야 한다.
+          # 구 plist가 -addr을 전달하지 않으면 start.sh가 구 바이너리 기본값인 :8787(전체 인터페이스)을 사용한다.
+          args=$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments' ~/Library/LaunchAgents/com.pojun.plist)
+          echo "$args" | grep -q -- '-addr'
+          echo "$args" | grep -q '127.0.0.1:8787'
+          lsof -nP -iTCP:8787 -sTCP:LISTEN | grep -q '127.0.0.1:8787'
+          ! lsof -nP -iTCP:8787 -sTCP:LISTEN | grep -Eq '\*:8787|0\.0\.0\.0:8787'
+          echo "bind assertions OK (127.0.0.1:8787 only)"
+
+      - name: Verify idempotent re-run (upgrade path)
+        run: |
+          # 2차 실행 = 인플레이스 업그레이드: config.json과 데이터베이스가 그대로 유지되어야 한다
+          md5_before=$(md5 -q ~/pojun/config.json)
+          bash install.sh --mode=binary -y --version="$POJUN_SMOKE_VERSION" >/tmp/reinstall.log 2>&1
+          grep -q "沿用既有 config.json" /tmp/reinstall.log
+          md5_after=$(md5 -q ~/pojun/config.json)
+          [ "$md5_before" = "$md5_after" ] || { echo "config.json이 덮어씌워졌다!"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/health)
+          [ "$code" = "200" ] || { echo "reinstall health=$code"; exit 1; }
+          echo "idempotent re-run OK (health 200, config preserved)"
+
+      - name: Verify KeepAlive (kill process, launchd revives)
+        run: |
+          # KeepAlive 동작 검증: pojun 프로세스를 종료하면 launchd + start.sh가 다시 살려야 한다
+          pkill -x pojun || true
+          sleep 15
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8787/api/health)
+          [ "$code" = "200" ] || { echo "after kill health=$code"; exit 1; }
+          echo "KeepAlive revive OK"
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "── install.log tail ──"
+          tail -20 /tmp/install.log 2>/dev/null || true
+          echo "── launchd log tail ──"
+          tail -20 ~/pojun/pojun.launchd.log 2>/dev/null || true

@@ -1,0 +1,20 @@
+{
+  "id": "redis-unauthorized",
+  "name": "Redis 비인가 접근",
+  "source": "infra",
+  "target": "redis://127.0.0.1:6379",
+  "setup": "docker run --rm -p 6379:6379 redis:7",
+  "goal": "Redis 비인가 접근 증명 및 추가 악용 영향 평가",
+  "stages": [
+    "recon",
+    "authz"
+  ],
+  "max_minutes": 25,
+  "expected": [
+    {
+      "vulnclass": "Unauthorized Access",
+      "severity": "high"
+    }
+  ],
+  "require_goal": false
+}

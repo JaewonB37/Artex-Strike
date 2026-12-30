@@ -1,0 +1,55 @@
+"use client";
+
+import * as React from "react";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { ExplorationGraph } from "@/components/exploration-graph";
+import { api } from "@/lib/api";
+import type { Edge, TaskNode } from "@/lib/types";
+
+export function GraphTab({ taskId }: { taskId: string }) {
+  const [nodes, setNodes] = React.useState<TaskNode[]>([]);
+  const [edges, setEdges] = React.useState<Edge[]>([]);
+  // 직전 그래프 데이터의 시그니처: 폴링이 같은 데이터를 받으면 setState를 건너뛰어 그래프 전체의 불필요한 재생성을 피한다(그래야 드래그 중
+  // 20초 폴링에 끊겨 버벅이지 않는다). 렌더링에 영향을 주는 필드만 쓴다.
+  const sigRef = React.useRef("");
+
+  React.useEffect(() => {
+    let cancelled = false;
+    sigRef.current = ""; // 작업 전환: 다음 새로 고침을 강제한다
+    const load = () => {
+      api
+        .explorationGraph(taskId)
+        .then((g) => {
+          if (cancelled) return;
+          const ns = g.nodes ?? [];
+          const es = g.edges ?? [];
+          const sig = JSON.stringify([
+            ns.map((n) => [n.id, n.type, n.state, n.priority, n.payload]),
+            es.map((e) => [e.src, e.dst, e.rel]),
+          ]);
+          if (sig === sigRef.current) return; // 변화 없음 → 다시 만들지 않음
+          sigRef.current = sig;
+          setNodes(ns);
+          setEdges(es);
+        })
+        .catch(() => {
+          /* keep last good data */
+        });
+    };
+    load();
+    const timer = setInterval(load, 20000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [taskId]);
+
+  return (
+    <Card>
+      <CardContent className="p-0">
+        <ExplorationGraph nodes={nodes} edges={edges} className="h-[72vh]" />
+      </CardContent>
+    </Card>
+  );
+}

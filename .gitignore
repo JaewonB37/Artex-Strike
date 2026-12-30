@@ -1,0 +1,68 @@
+# 빌드 산출물
+/pojun
+/pojun.exe
+/pojun-*
+/artex
+/artex.exe
+/artex-*
+/dist/
+*.zip
+SHA256SUMS
+
+# 프런트엔드 개발 산출물
+/web/node_modules/
+/web/.next/
+/web/src/.next/
+/web/out/
+/web/.turbo/
+/web/.vercel/
+
+# Go embed 빌드 산출물(빌드 시 생성, 커밋 제외)
+/server/webui/dist/
+/server/web/
+
+# 환경 및 민감 설정
+.env
+*.pem
+*.key
+*.crt
+config.json
+*.sqlite
+*.db
+
+# 데이터 디렉터리
+/data/
+/pgdata/
+*.sqlite
+*.db
+
+# IDE/편집기
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS 생성 파일
+.DS_Store
+Thumbs.db
+
+# 테스트 산출물
+*-events.csv
+/bench/
+/Dockerfile.bench
+/Dockerfile.bench.v2
+
+# Python 캐시
+__pycache__/
+*.pyc
+.build-tmp/
+peers/
+
+# 도구 런타임 파일
+.v2c/
+.video_agent/
+agent/http/untrusted/
+web/screenshots/
+
+.next/

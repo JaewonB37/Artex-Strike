@@ -1,0 +1,65 @@
+# Domain suffixes always allowed for the POJUN container (a suffix covers all subdomains).
+# Resolved IPs are added to the allowlist automatically.
+# 작업 범위 연동: lists/scope-domains.txt는 scripts/egress_guard_sync.sh가 PostgreSQL
+# task_scope 테이블에서 자동 생성한다. 본 파일에는 「주요 도구 사이트 + Pojun 플랫폼 자체 의존성」만 두며 각 항목에 용도를 주석으로 기재한다.
+# 리로드: scripts/egress_guard_sync.sh(SIGUSR1 핫 리로드) 또는 docker compose restart egress-guard
+
+# --- LLM providers(실제 사용하는 공급자에 따라 가감) ---
+api.deepseek.com         # DeepSeek 공식 API
+api.anthropic.com        # Anthropic Claude API
+api.openai.com           # OpenAI API
+
+# --- Pojun 업데이트 경로(selfupdate: 버전 확인 + 전체 패키지 다운로드 + hostd 연동 업그레이드) ---
+github.com               # GitHub 메인/release 리다이렉트, nuclei-templates의 git clone 소스
+api.github.com           # release 메타데이터(pojun / nuclei / sing-box 버전 조회에 사용)
+objects.githubusercontent.com   # GitHub release 아티팩트 실제 다운로드 CDN
+raw.githubusercontent.com       # raw 파일 다운로드(설치기, 템플릿 등)
+codeload.github.com            # git clone용 codeload 엔드포인트
+gist.githubusercontent.com      # GitHub gist raw(주의: gist는 잠재적 데이터 유출 경로이기도 함, README 알려진 한계 참조)
+# 업데이트 미러 가속(selfupdate 기본 후보 + sing-box 설치 소스 기본 미러; selfupdate/mirror.go 및
+# singbox/install_sources.go의 DefaultMirrors 참조):
+# gh-proxy.com
+# ghfast.top
+# ghproxy.net
+# ghproxy.homeboyc.cn
+
+# --- 취약점 인텔리전스(vulnintel: NVD/CISA KEV/EPSS/OSV/GHSA 동기화) ---
+services.nvd.nist.gov   # NVD 취약점 API(vulnintel/nvd.go 기본 소스)
+www.cisa.gov            # CISA KEV 목록
+epss.empiricalsecurity.com   # EPSS 점수 CSV(vulnintel/epss.go)
+api.osv.dev             # OSV.dev 취약점 데이터
+
+# --- 알림 채널(notify: DingTalk/WeCom/Feishu/Lark/Telegram/범용 webhook 기본 도메인) ---
+oapi.dingtalk.com       # DingTalk 봇 webhook
+qyapi.weixin.qq.com     # WeCom 봇 webhook
+open.feishu.cn          # Feishu 봇 webhook
+open.larksuite.com      # Lark(Feishu 글로벌 버전) 봇 webhook
+api.telegram.org        # Telegram Bot API
+# 범용 webhook / 자체 구축 채널 도메인은 직접 추가한다(DestinationKeys에 설정된 URL 도메인 기준)
+
+# --- Passive recon sources seen in past runs ---
+crt.sh                   # 인증서 투명성(CT) 로그 조회
+rapiddns.io              # 서브도메인 수동 수집
+api.certspotter.com      # Cert Spotter API
+api.hackertarget.com     # hackertarget 수동 인텔리전스
+api.threatminer.org      # ThreatMiner API
+web.archive.org          # Wayback Machine
+archive.org              # archive.org 메인 사이트
+otx.alienvault.com       # AlienVault OTX
+urlscan.io               # urlscan.io 수동 인텔리전스
+
+# --- Package registries(도구 설치: pip/npm/go; 설치는 승인 규칙으로 통제됨) ---
+pypi.org                 # pip 인덱스(mcp-servers/도구 의존성 설치)
+files.pythonhosted.org   # pip 패키지 파일 CDN
+registry.npmjs.org       # npm 인덱스(npx/playwright 계열 의존성)
+proxy.golang.org         # Go module 프록시
+deb.debian.org           # Debian apt 저장소(컨테이너 내 도구 보완)
+
+# --- Nuclei / Interactsh out-of-band testing (OAST). OAST 검사를 사용하지 않으면 삭제한다:
+#     이 서버들은 임의 데이터를 수신하므로 잠재적 데이터 유출 경로이기도 하다. ---
+oast.pro
+oast.live
+oast.site
+oast.online
+oast.fun
+oast.me

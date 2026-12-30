@@ -1,0 +1,14 @@
+{
+  "id": "kb-web-api",
+  "name": "Web과 API 실전 항목",
+  "version": "1.0.0",
+  "schema": 2,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://owasp.org/www-project-web-security-testing-guide/",
+    "https://portswigger.net/web-security"
+  ],
+  "entry_count": 19,
+  "sha256": "0818602ffefefd8e3cd2ec60a1514068685f45e08432a649aedd46acab867b63"
+}

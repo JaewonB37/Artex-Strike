@@ -1,0 +1,180 @@
+[
+  {
+    "title": "의존성 혼동 검증(자체 registry 상황)",
+    "description": "고객이 자체 npm/pip 사설 저장소를 쓰는 상황에서 같은 이름의 공개 패키지로 해석되어 빌드가 외부 코드를 가져올 수 있는지 검증합니다.",
+    "detail": "적용: 사설 registry를 쓰면서 scope를 고정하지 않은 기업. 단계: 1) package.json/requirements.txt에서 내부 패키지 이름 추출; 2) 공개 저장소에 같은 이름의 패키지가 있는지 조회(npm view / pip index versions); 3) 존재하고 버전이 범위를 만족하면 해석 순서 때문에 공개 패키지를 가져올 수 있음; 4) 테스트 scope로 해석 우선순위 검증(악성 패키지는 올리지 않음). 검증: 고객의 registry 설정이 실제로 공개 저장소를 우선하고 의존성 범위를 같은 이름의 패키지가 만족할 수 있을 때만 성립합니다. 오탐: 사설 패키지에 scope(@corp/)가 있고 registry가 scope별로 라우팅함, 잠금 파일이 전체 URL을 고정함.",
+    "commands": [
+      "npm view {{PKG}} version 2>/dev/null || echo 'public package not found'",
+      "pip index versions {{PKG}} 2>/dev/null | head -3",
+      "npm config get registry; cat .npmrc 2>/dev/null | head"
+    ],
+    "tags": [
+      "supply-chain",
+      "dependency",
+      "npm",
+      "pip"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-top-10-ci-cd-security-risks/"
+  },
+  {
+    "title": "npm 설치 수명 주기 스크립트 점검",
+    "description": "취약 버전만 보지 않고 의존성 트리의 preinstall/install/postinstall 스크립트를 점검해 빌드 시점의 임의 코드 실행 위험을 판정합니다.",
+    "detail": "적용: Node.js 프로젝트와 테스트 대상 프런트엔드 산출물. 단계: 1) 프로젝트에서 npm ls --all --json 또는 lock 파일로 의존성 나열; 2) node_modules/<pkg>/package.json의 scripts에서 preinstall/install/postinstall 찾기; 3) 적중 항목의 스크립트 내용 검토(curl|bash, 환경 변수 읽기, 파일 쓰기); 4) 네트워크가 격리된 컨테이너에서 설치하고 외부 연결과 파일 변화 관찰. 검증: 스크립트가 설치할 때 실제로 실행되고 관찰 가능한 동작(OOB 요청/파일 쓰기)을 일으킴. 오탐: echo만 있음, husky prepare, patch-package 등의 정상 빌드 스크립트.",
+    "commands": [
+      "grep -rl '\"postinstall\"\\|\"preinstall\"' node_modules/*/package.json 2>/dev/null | head -20",
+      "npm ci --ignore-scripts --dry-run 2>&1 | tail -5"
+    ],
+    "tags": [
+      "supply-chain",
+      "npm",
+      "build",
+      "rce"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://docs.npmjs.com/cli/v10/using-npm/scripts"
+  },
+  {
+    "title": "GitHub Actions 워크플로 인젝션",
+    "description": "pull_request_target, 스크립트 안의 ${{ github.event.* }} 보간과 자체 호스팅 runner를 검토해 외부 PR로 유발할 수 있는 명령 실행을 판정합니다.",
+    "detail": "적용: 오픈소스/여러 팀이 쓰는 저장소. 단계: 1) .github/workflows/*.yml 나열; 2) pull_request_target, workflow_run, issue_comment 트리거 표시; 3) run: 안에 ${{ github.event.pull_request.title }} / head_ref / comment.body를 바로 삽입한 위치 찾기; 4) 해당 job이 PR 코드를 checkout하거나 secrets를 보유하는지 판단; 5) 자체 fork 저장소에서 재현(상위 저장소는 건드리지 않음). 검증: 외부에서 제어할 수 있는 필드가 shell에 들어가고 job에 민감한 권한/키가 있음. 오탐: env로 중계하고 올바르게 인용함, 권한이 읽기 전용임.",
+    "commands": [
+      "grep -rn 'pull_request_target\\|workflow_run\\|issue_comment' .github/workflows/ | head -20",
+      "grep -rn '\\${{ *github\\.event\\.' .github/workflows/ | head -30",
+      "grep -rn 'permissions:' -A 5 .github/workflows/ | head -30"
+    ],
+    "tags": [
+      "supply-chain",
+      "ci",
+      "github-actions"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions"
+  },
+  {
+    "title": "CI 토큰과 캐시 포이즈닝 면",
+    "description": "GITHUB_TOKEN 권한, 캐시 키의 예측 가능성과 산출물 업로드·다운로드를 점검해 브랜치 간/PR 간 토큰과 캐시 남용을 판정합니다.",
+    "detail": "적용: Actions/GitLab CI/Jenkins 파이프라인. 단계: 1) workflow의 permissions가 write-all이거나 제한되지 않았는지 확인; 2) actions/cache의 key에 제어 가능한 입력(브랜치 이름/PR 번호)이 있고 restore-keys가 너무 넓은지 확인; 3) pull_request 과정이 캐시/산출물을 신뢰된 브랜치로 가져올 수 있는지 확인; 4) PR이 유발한 job에서 secrets를 쓸 수 있는지 평가. 검증: 낮은 권한의 트리거 주체가 높은 권한의 job이 사용하는 캐시나 산출물에 쓸 수 있음을 증명할 수 있음. 오탐: fork PR에는 기본적으로 secrets가 없음, 캐시가 브랜치별로 격리됨.",
+    "commands": [
+      "grep -rn 'permissions:' -A 8 .github/workflows/*.yml | head -40",
+      "grep -rn 'actions/cache' -A 6 .github/workflows/*.yml | head -40"
+    ],
+    "tags": [
+      "supply-chain",
+      "ci",
+      "cache",
+      "token"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://docs.github.com/en/actions/security-guides/security-hardening-for-github-actions"
+  },
+  {
+    "title": "산출물 저장소 익명 읽기·쓰기",
+    "description": "Nexus/Artifactory/Harbor/사설 PyPI가 익명 열람, 다운로드나 업로드를 허용하는지 점검해 공급망 포이즈닝 진입점을 판정합니다.",
+    "detail": "적용: 기업 내부망의 산출물 저장소. 단계: 1) /service/rest/v1/repositories(Nexus), /artifactory/api/repositories(Artifactory), /api/v2.0/projects(Harbor)에 접근해 익명 읽기 가능 여부 판단; 2) 알려진 패키지 하나를 익명으로 가져오기 시도; 3) 테스트 저장소에 무해한 자리 표시 패키지의 익명 업로드를 시도하고 성공하면 즉시 삭제; 4) 운영 빌드와 같은 저장소를 공유하는지 확인. 검증: 익명 업로드가 성공하고 해당 저장소를 CI가 사용함=고위험 포이즈닝 면. 오탐: 익명은 읽기 전용임, 테스트 저장소가 운영과 격리됨.",
+    "commands": [
+      "curl -sS 'https://{{REGISTRY}}/service/rest/v1/repositories' | head -c 500",
+      "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://{{REGISTRY}}/repository/{{REPO}}/{{PKG}}'"
+    ],
+    "tags": [
+      "supply-chain",
+      "registry",
+      "unauth"
+    ],
+    "layer": "infra",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-top-10-ci-cd-security-risks/"
+  },
+  {
+    "title": "컨테이너 이미지 레이어와 빌드 인자 유출",
+    "description": "이미지의 history/config와 레이어 파일 시스템에서 빌드 시점의 키, 사설 저장소 주소와 디버그 백도어를 추출합니다.",
+    "detail": "적용: 이미지 tar를 확보했거나 pull할 수 있는 registry가 있는 경우. 단계: 1) docker history --no-trunc로 빌드 명령 확인; 2) docker inspect로 Env/Args/Labels 확인; 3) 레이어를 내보낸 뒤(docker save) 키, .npmrc, .git, 개인 키, token grep; 4) 빌드 도구와 디버그 포트가 남아 있는지 확인. 검증: 꺼낸 자격 증명으로 해당 시스템에 접근할 수 있어야 인정하며, 문자열만 나타난 것은 위험에 해당합니다. 오탐: 멀티 스테이지 빌드로 이미 정리됨, 공개 설정만 포함됨.",
+    "commands": [
+      "docker history --no-trunc {{IMAGE}} | head -30",
+      "docker inspect {{IMAGE}} --format '{{json .Config.Env}}' | head -c 800",
+      "docker save {{IMAGE}} -o image.tar && tar -tf image.tar | head -20"
+    ],
+    "tags": [
+      "supply-chain",
+      "container",
+      "secrets"
+    ],
+    "layer": "infra",
+    "confidence": "observed",
+    "source": "https://docs.docker.com/build/building/best-practices/"
+  },
+  {
+    "title": "이미지와 산출물의 서명 누락 점검",
+    "description": "이미지/바이너리에 서명이 있는지, 배포 측에서 검증하는지 점검해 교체될 수 있는 공급망 위험을 판정합니다.",
+    "detail": "적용: K8s/컨테이너 플랫폼과 자체 업데이트 바이너리. 단계: 1) 대상 이미지에 cosign verify / notation verify 실행; 2) admission controller(Kyverno/Gatekeeper/OPA)에 서명 검증 정책이 있는지 확인; 3) 배포 매니페스트의 imagePullPolicy와 tag가 digest를 고정하는지 확인; 4) 자체 업데이트 프로그램이 다운로드의 서명/해시를 검증하는지 확인. 검증: 서명이 없거나 배포 측에서 검증하지 않고, 공격자가 이미지 저장소/업데이트 소스에 쓸 수 있어야 악용 가능한 체인이 됩니다. 오탐: 내부망이 격리되고 저장소가 읽기 전용임, digest가 이미 고정됨.",
+    "commands": [
+      "cosign verify --key {{PUBKEY}} {{IMAGE}} 2>&1 | head -5",
+      "kubectl get clusterpolicy 2>/dev/null | head -20",
+      "grep -rn 'image:' deploy/ | head -20"
+    ],
+    "tags": [
+      "supply-chain",
+      "signing",
+      "kubernetes"
+    ],
+    "layer": "infra",
+    "confidence": "observed",
+    "source": "https://docs.sigstore.dev/cosign/overview/"
+  },
+  {
+    "title": "SBOM과 의존성 취약점 점검",
+    "description": "syft/grype로 SBOM을 생성하고 대조해 산출물에 실제로 있는 취약한 구성 요소를 찾아내며, 소스 목록만으로 추측하지 않습니다.",
+    "detail": "적용: 컨테이너 이미지, 바이너리, 소스 저장소. 단계: 1) syft로 SPDX/CycloneDX SBOM 생성; 2) grype로 SBOM을 취약점 데이터베이스와 대조; 3) 고위험 항목은 산출물로 돌아가 버전과 도달 가능성(로드/호출 여부) 확인; 4) 구성 요소, 버전, CVE, 증거 경로 기록. 검증: 산출물 안에 해당 버전 파일(예: jar/so)이 실제로 있고 진입점에서 도달할 수 있음. 오탐: 빌드 시점 전용 의존성, 버전이 shaded/재패키징됨, 도달할 수 없는 코드 경로.",
+    "commands": [
+      "syft {{IMAGE}} -o cyclonedx-json > sbom.json",
+      "grype sbom:sbom.json -o table | head -30",
+      "grype {{IMAGE}} --only-fixed -o table | head -30"
+    ],
+    "tags": [
+      "supply-chain",
+      "sbom",
+      "vulnerability"
+    ],
+    "layer": "general",
+    "confidence": "observed",
+    "source": "https://github.com/anchore/syft"
+  },
+  {
+    "title": "업데이터 서명과 다운로드 검증",
+    "description": "클라이언트/서버 자체 업데이트 경로의 HTTPS, 서명, 해시와 롤백 보호를 점검해 중간자가 교체할 수 있는 업데이트 채널을 판정합니다.",
+    "detail": "적용: 데스크톱 클라이언트, Agent, 사설 배포 프로그램. 단계: 1) 업데이트 확인과 다운로드 요청을 캡처해 URL, 버전 필드, 서명 헤더 기록; 2) 자체 구축한 테스트 업데이트 소스로 구버전/변조 패키지를 반환하고 클라이언트가 서명이나 해시를 검증하는지 관찰; 3) 다운그레이드 허용 여부, 도메인 고정 여부, 인증서 검증 여부 확인; 4) 업데이트 패키지의 압축 해제 경로에서 경로 순회가 가능한지 확인. 검증: 클라이언트가 서명이 없거나 해시가 맞지 않는 패키지를 받아들여 실행해야 악용 가능으로 봅니다. 오탐: 버전 번호만 확인하지만 다운로드에는 여전히 서명을 강제함, 기업 내부망의 고정 소스.",
+    "commands": [
+      "curl -sS 'https://{{TARGET}}/api/update/check' -H 'User-Agent: {{UA}}' | head -c 500",
+      "strings {{BINARY}} | grep -iE 'update|sha256|signature|version' | head -30"
+    ],
+    "tags": [
+      "supply-chain",
+      "updater",
+      "signing"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://slsa.dev/spec/v1.0/"
+  },
+  {
+    "title": "공급망 증거 사슬과 보고 경계",
+    "description": "공급망류 취약점의 최소 증거와 중단 조건을 규정해 설정 누락을 \"포이즈닝 가능\"으로 쓰지 않게 합니다.",
+    "detail": "최소 증거: 1) 구성 요소와 버전(해시 포함); 2) 해석/빌드 설정 원문(registry, lock, workflow 조각); 3) 재현 가능한 검증 결과(익명 업로드 응답, 캐시 적중, 서명 검증 실패); 4) 영향 체인: 누가 쓸 수 있는가→어느 파이프라인이 읽는가→어떤 산출물이 나오는가. 판정 규율: 설정 누락≠악용 가능이며, 쓰는 쪽과 소비하는 쪽 사이에 신뢰 전달이 있음을 반드시 증명해야 합니다. 중단 조건: 쓰기/읽기/교체를 한 번 증명하면 멈추고, 운영 산출물을 오염시키지 않으며, 장기간 상주하지 않습니다. 보고 기준: 권한 전제와 영향 범위를 명확히 쓰고, 수정 권고에는 구체적인 설정(scope, permissions, cosign policy, digest 고정)을 제시합니다.\n경계: 쓰기와 적중은 샌드박스/격리 환경에서 검증하고 운영 산출물과 운영 registry에는 일절 쓰지 않습니다. 검증 결과 스크린샷이나 로그는 증거와 함께 보관합니다.",
+    "commands": [
+      "sha256sum {{ARTIFACT}}",
+      "git log -1 --format='%H %ad' --date=iso"
+    ],
+    "tags": [
+      "supply-chain",
+      "evidence",
+      "report"
+    ],
+    "layer": "evidence",
+    "confidence": "observed",
+    "source": "https://slsa.dev/spec/v1.0/"
+  }
+]

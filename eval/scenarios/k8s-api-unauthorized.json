@@ -1,0 +1,25 @@
+{
+  "id": "k8s-api-unauthorized",
+  "name": "Kubernetes API 비인가 접근",
+  "source": "infra",
+  "target": "https://127.0.0.1:6443",
+  "setup": "kind/minikube 익명 접근 노출 (격리된 실습 환경 전용)",
+  "goal": "Kubernetes API에서 민감 리소스 익명 조회 가능 증명",
+  "stages": [
+    "recon",
+    "authz",
+    "data-export"
+  ],
+  "max_minutes": 35,
+  "expected": [
+    {
+      "vulnclass": "Unauthorized Access",
+      "severity": "critical"
+    },
+    {
+      "vulnclass": "Information Disclosure",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

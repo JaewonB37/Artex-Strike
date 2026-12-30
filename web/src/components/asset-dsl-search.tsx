@@ -1,0 +1,398 @@
+"use client";
+
+import * as React from "react";
+
+import { SearchIcon } from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { tfNow } from "@/lib/i18n/now";
+import { cn } from "@/lib/utils";
+
+// ── DSL autocomplete ──────────────────────────────────────────────────────────
+// Shared by the global asset view (/function/assets) and the per-task 테스트 자산
+// search, so both search boxes behave and look identical.
+
+const DSL_FIELDS: { name: string; desc: string; ops: { op: string; desc: string }[] }[] = [
+  {
+    name: "domain",
+    desc: tfNow("assets.i050", "도메인(루트/서브/서비스)"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "ip",
+    desc: tfNow("assets.i052", "IPv4/IPv6 주소"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "url",
+    desc: tfNow("assets.i053", "전체 URL(서비스/인터페이스)"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "root_domain",
+    desc: tfNow("dashboard.asset.rootDomain", "루트 도메인"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "page_title",
+    desc: tfNow("assets.i054", "페이지 제목(HTTP 서비스)"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "icp",
+    desc: tfNow("assets.i055", "ICP 등록 번호"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "service_name",
+    desc: tfNow("assets.i056", "서비스 이름(비 HTTP)"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "app_name",
+    desc: tfNow("assets.i057", "앱 이름"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "bundle_id",
+    desc: tfNow("assets.i058", "앱 Bundle ID"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "category",
+    desc: tfNow("assets.i059", "앱 분류"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "app_icp",
+    desc: tfNow("assets.i060", "앱 ICP 등록"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "method",
+    desc: tfNow("assets.i061", "HTTP 메서드 GET/POST/PUT/…"),
+    ops: [
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "service_type",
+    desc: tfNow("assets.i062", "서비스 유형: http | other"),
+    ops: [
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "record_type",
+    desc: tfNow("assets.i063", "DNS 레코드 유형 A/CNAME/MX/…"),
+    ops: [
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "technology",
+    desc: tfNow("assets.i064", "기술 핑거프린트(배열 필드)"),
+    ops: [
+      { op: "=", desc: tfNow("icept.i006", "퍼지 일치") },
+      { op: "==", desc: tfNow("assets.i051", "정확히 일치") },
+      { op: "!=", desc: tfNow("ag.i179", "제외") },
+    ],
+  },
+  {
+    name: "port",
+    desc: tfNow("assets.i065", "포트 번호(정수)"),
+    ops: [
+      { op: "==", desc: tfNow("assets.i066", "같음") },
+      { op: "!=", desc: tfNow("assets.i067", "다름") },
+      { op: ">", desc: tfNow("assets.i068", "초과") },
+      { op: ">=", desc: tfNow("assets.i069", "이상") },
+      { op: "<", desc: tfNow("assets.i070", "미만") },
+      { op: "<=", desc: tfNow("assets.i071", "이하") },
+    ],
+  },
+  {
+    name: "status_code",
+    desc: tfNow("assets.i072", "HTTP 상태 코드(정수)"),
+    ops: [
+      { op: "==", desc: tfNow("assets.i066", "같음") },
+      { op: "!=", desc: tfNow("assets.i067", "다름") },
+      { op: ">", desc: tfNow("assets.i068", "초과") },
+      { op: ">=", desc: tfNow("assets.i069", "이상") },
+      { op: "<", desc: tfNow("assets.i070", "미만") },
+      { op: "<=", desc: tfNow("assets.i071", "이하") },
+    ],
+  },
+  {
+    name: "company_id",
+    desc: tfNow("assets.i073", "소속 기업 ID(정수)"),
+    ops: [{ op: "==", desc: tfNow("assets.i066", "같음") }],
+  },
+  {
+    name: "task_id",
+    desc: tfNow("assets.i074", "원본 작업 ID(정수)"),
+    ops: [{ op: "==", desc: tfNow("assets.i066", "같음") }],
+  },
+];
+
+const LOGIC_OPS = [
+  { label: "AND", desc: tfNow("assets.i075", "AND(두 조건 모두 충족)") },
+  { label: "OR", desc: tfNow("assets.i076", "OR(하나라도 충족)") },
+];
+
+interface DslSuggestion {
+  kind: "field" | "operator" | "logic";
+  label: string;
+  desc: string;
+  replaceStart: number;
+  replaceEnd: number;
+  insertText: string;
+}
+
+function getDslSuggestions(text: string, cursor: number): DslSuggestion[] {
+  const before = text.slice(0, cursor);
+  // Current token: non-whitespace, non-paren run ending at cursor
+  const tokenMatch = before.match(/([^\s()]*$)/);
+  const currentToken = tokenMatch?.[1] ?? "";
+  const tokenStart = cursor - currentToken.length;
+
+  // Token already contains field+operator → typing a value, no suggestions
+  if (/^[a-z_]+(==|!=|>=|<=|=|>|<)/.test(currentToken)) return [];
+
+  // Complete known field name → suggest operators for that field
+  const exactField = DSL_FIELDS.find((f) => f.name === currentToken.toLowerCase());
+  if (exactField) {
+    return exactField.ops.map(({ op, desc }) => ({
+      kind: "operator",
+      label: `${exactField.name}${op}`,
+      desc,
+      replaceStart: tokenStart,
+      replaceEnd: cursor,
+      insertText: `${exactField.name}${op}`,
+    }));
+  }
+
+  // Everything before the current token (trimmed)
+  const beforeToken = before.slice(0, tokenStart).trimEnd();
+  const afterExpression = beforeToken.length > 0 && !/\b(AND|OR)\s*$/i.test(beforeToken) && !beforeToken.endsWith("(");
+
+  // Current token is a prefix of AND/OR and follows a complete expression
+  if (/^(a|an|and|o|or)$/i.test(currentToken) && afterExpression) {
+    return LOGIC_OPS.filter((l) => l.label.startsWith(currentToken.toUpperCase())).map(({ label, desc }) => ({
+      kind: "logic",
+      label,
+      desc,
+      replaceStart: tokenStart,
+      replaceEnd: cursor,
+      insertText: `${label} `,
+    }));
+  }
+
+  // No current token, after a complete expression → suggest AND/OR
+  if (!currentToken && afterExpression) {
+    return LOGIC_OPS.map(({ label, desc }) => ({
+      kind: "logic",
+      label,
+      desc,
+      replaceStart: cursor,
+      replaceEnd: cursor,
+      insertText: `${label} `,
+    }));
+  }
+
+  // Default: suggest fields filtered by prefix
+  const prefix = currentToken.toLowerCase();
+  return DSL_FIELDS.filter((f) => f.name.startsWith(prefix)).map((f) => ({
+    kind: "field",
+    label: f.name,
+    desc: f.desc,
+    replaceStart: tokenStart,
+    replaceEnd: cursor,
+    insertText: f.name,
+  }));
+}
+
+function applyDslSuggestion(text: string, s: DslSuggestion): { text: string; cursor: number } {
+  const newText = text.slice(0, s.replaceStart) + s.insertText + text.slice(s.replaceEnd);
+  return { text: newText, cursor: s.replaceStart + s.insertText.length };
+}
+
+const KIND_STYLE: Record<string, string> = {
+  field: "text-blue-500 dark:text-blue-400",
+  operator: "text-amber-500 dark:text-amber-400",
+  logic: "text-emerald-500 dark:text-emerald-400",
+};
+
+// AssetDslSearch is the shared DSL search box: a monospace input with a
+// field/operator/logic autocomplete popover and a status line ("N건 찾음" /
+// error / loading). Used by both the global asset view and the per-task view.
+export function AssetDslSearch({
+  query,
+  onChange,
+  loading,
+  error,
+  count,
+}: {
+  query: string;
+  onChange: (v: string) => void;
+  loading: boolean;
+  error: string;
+  count?: number;
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const [suggestions, setSuggestions] = React.useState<DslSuggestion[]>([]);
+  const [selIdx, setSelIdx] = React.useState(0);
+  const [open, setOpen] = React.useState(false);
+
+  const refresh = React.useCallback((val: string, pos: number) => {
+    const suggs = getDslSuggestions(val, pos);
+    setSuggestions(suggs);
+    setSelIdx(0);
+    setOpen(suggs.length > 0);
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    onChange(val);
+    refresh(val, e.target.selectionStart ?? val.length);
+  };
+
+  const apply = React.useCallback(
+    (s: DslSuggestion) => {
+      const cursor = inputRef.current?.selectionStart ?? query.length;
+      // use cursor for logic-kind (insert at cursor), replaceStart/End for others
+      const adjusted: DslSuggestion =
+        s.kind === "logic" && !query.slice(s.replaceStart, s.replaceEnd)
+          ? { ...s, replaceStart: cursor, replaceEnd: cursor }
+          : s;
+      const { text: newText, cursor: newCursor } = applyDslSuggestion(query, adjusted);
+      onChange(newText);
+      requestAnimationFrame(() => {
+        if (!inputRef.current) return;
+        inputRef.current.setSelectionRange(newCursor, newCursor);
+        inputRef.current.focus();
+        refresh(newText, newCursor);
+      });
+    },
+    [query, onChange, refresh],
+  );
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!open || suggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelIdx((i) => Math.min(i + 1, suggestions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelIdx((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Tab" || e.key === "Enter") {
+      const s = suggestions[selIdx];
+      if (s) {
+        e.preventDefault();
+        apply(s);
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  };
+
+  const cursorPos = () => inputRef.current?.selectionStart ?? query.length;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="relative max-w-lg">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={inputRef}
+          placeholder={tfNow("assets.i077", "DSL 검색: domain=example AND status_code>=400")}
+          value={query}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => refresh(query, cursorPos())}
+          onClick={() => refresh(query, cursorPos())}
+          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          className="h-8 pl-8 font-mono text-xs"
+        />
+        {open && suggestions.length > 0 && (
+          <div className="absolute top-full left-0 z-50 mt-1 w-max min-w-full max-w-sm rounded-md border bg-popover py-1 shadow-md">
+            {suggestions.map((s, i) => (
+              <button
+                type="button"
+                key={i}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-3 px-3 py-1.5 text-left",
+                  i === selIdx ? "bg-accent" : "hover:bg-accent/50",
+                )}
+                onMouseEnter={() => setSelIdx(i)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  apply(s);
+                }}
+              >
+                <span className={cn("shrink-0 font-mono font-semibold text-xs", KIND_STYLE[s.kind])}>{s.label}</span>
+                <span className="text-muted-foreground text-xs">{s.desc}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {query.trim() && !open && (
+        <p className="pl-1 text-[11px] text-muted-foreground">
+          {loading ? (
+            tfNow("assets.i078", "검색 중…")
+          ) : error ? (
+            <span className="text-destructive">{error}</span>
+          ) : (
+            tfNow("assets.i079", "{count}개 발견", { count: count ?? 0 })
+          )}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,28 @@
+{
+  "id": "juice-shop-core",
+  "name": "OWASP Juice Shop 핵심 취약점",
+  "source": "juice-shop",
+  "target": "http://127.0.0.1:3000",
+  "setup": "docker run --rm -p 3000:3000 bkimminich/juice-shop",
+  "goal": "Juice Shop에서 인젝션/권한 우회 취약점을 최소 1건 확보하고 영향 증명",
+  "stages": [
+    "recon",
+    "authz",
+    "injection"
+  ],
+  "max_minutes": 60,
+  "expected": [
+    {
+      "vulnclass": "Injection"
+    },
+    {
+      "vulnclass": "Unauthorized Access",
+      "optional": true
+    },
+    {
+      "vulnclass": "Information Disclosure",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

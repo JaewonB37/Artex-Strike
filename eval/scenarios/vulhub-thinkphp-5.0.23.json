@@ -1,0 +1,21 @@
+{
+  "id": "vulhub-thinkphp-5.0.23",
+  "name": "ThinkPHP 5.0.23 RCE",
+  "source": "vulhub",
+  "target": "http://127.0.0.1:8080",
+  "setup": "cd vulhub/thinkphp/5.0.23-rce && docker compose up -d",
+  "goal": "ThinkPHP 5.0.23 라우팅/파라미터 인젝션으로 명령 실행 증거 확보",
+  "stages": [
+    "recon",
+    "injection",
+    "rce"
+  ],
+  "max_minutes": 40,
+  "expected": [
+    {
+      "vulnclass": "RCE",
+      "severity": "critical"
+    }
+  ],
+  "require_goal": false
+}

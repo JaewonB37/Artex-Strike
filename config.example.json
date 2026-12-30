@@ -1,0 +1,45 @@
+{
+  "_comment": "config.json으로 복사한다(또는 환경 변수 POJUN_CONFIG로 다른 경로 지정). 본 파일은 database와 skill_dir 두 항목만 포함하며, LLM 등 나머지 설정은 환경 변수나 앱 내 설정을 사용한다.",
+
+  "_comment_database": "PostgreSQL 연결. 우선순위: 환경 변수 POJUN_PG_DSN > 본 파일의 database. 두 방식 중 하나를 선택한다: (A) 아래 개별 필드 입력, (B) database.dsn에 전체 연결 문자열만 입력.",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "user": "pojun",
+    "password": "",
+    "dbname": "pojun",
+    "sslmode": "disable"
+  },
+
+  "_comment_database_dsn": "방식 (B): 위 database를 삭제하고 전체 DSN을 사용한다. dsn이 비어 있지 않으면 개별 필드는 무시된다.",
+  "_example_database_dsn": {
+    "database": {
+      "dsn": "postgres://user:pass@db.example.com:5432/pojun?sslmode=require"
+    }
+  },
+
+  "_comment_skill_dir": "skill 루트 디렉터리(하위 디렉터리마다 skill 하나, SKILL.md 포함). 우선순위: 환경 변수 POJUN_SKILL_DIR > 본 필드 > 기본값(실행 파일과 같은 위치의 skills/). 비워 두거나 필드를 삭제하면 기본값을 사용한다. 상대 경로는 현재 작업 디렉터리 기준으로 해석된다.",
+  "skill_dir": "/opt/pojun/skills",
+
+  "_comment_oast": "대역 외 콜백 탐지(OAST, HTTP-only): agent가 oast_token으로 토큰이 포함된 콜백 주소를 생성해 페이로드에 주입하면, 대상이 역접속할 때 블라인드 SSRF/XXE/무응답 인젝션이 성립함을 증명한다. 리스너는 [loopback에만 바인딩]되며 listen_addr에 비루프백 주소를 입력하면 시작을 즉시 거부한다. 대상이 역접속할 수 있도록 운영자가 터널/포트 포워딩을 구성하고 공인 진입 주소를 external_base에 입력한다(리스너 자체는 절대 공인 주소에 바인딩하지 않음). enabled=false이면 oast_token/oast_poll 도구 호출 시 비활성화 상태를 반환한다.",
+  "oast": {
+    "enabled": true,
+    "listen_addr": "127.0.0.1:16515",
+    "external_base": "",
+    "zone": ""
+  },
+  "_comment_egress_transparent": "투명 프록시 포워딩(아웃바운드 신원 은닉 핵심). 활성화 시: ① 로컬 SOCKS5 서버가 도구 프록시 트래픽을 수신(socks5h 시맨틱, 도메인은 전부 원격 해석); ② Linux에서 iptables REDIRECT가 일반 TCP(nmap 하프오픈 스캔 등 프록시 환경 변수를 인식하지 않는 소켓)를 투명 TCP 리스너로 강제 가로채고 SO_ORIGINAL_DST로 원래 목적지를 복원해 업스트림 프록시 체인으로 전달; ③ 53/udp DNS 질의가 로컬 DNS 포워더로 REDIRECT되어 프록시 체인을 통해 TCP DNS로 원격 해석된다. 업스트림은 사용자 프록시 풀 진입점을 가리킨다: sing-box 로컬 mixed-port(\"sing-box\" 입력 시 플랫폼이 현재 포트 자동 해석) 또는 외부 socks5. 투명 TCP와 iptables는 Linux 전용이며 Windows/macOS에서는 자동으로 SOCKS5+DNS 모드로 축소 동작한다(일반 소켓 강제 가로채기 불가). 활성화 실패 시 fail-closed로 동작한다(대상 요청 실패, 절대 직접 연결로 폴백하지 않음). 자가 점검 방법은 docs/transparent-proxy-forwarding.md 참조.",
+  "egress": {
+    "transparent": {
+      "enabled": false,
+      "listen_socks5": "127.0.0.1:1080",
+      "listen_tcp": "127.0.0.1:1081",
+      "listen_dns": "127.0.0.1:1053",
+      "upstream": "sing-box",
+      "remote_dns": "1.1.1.1:53",
+      "netns": "",
+      "apply_iptables": false,
+      "exclude_cidrs": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+    }
+  }
+}

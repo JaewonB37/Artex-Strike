@@ -1,0 +1,58 @@
+"use client";
+
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
+import type * as React from "react";
+
+import { TableHead } from "@/components/ui/table";
+import type { SortDirection } from "@/lib/sort-preference";
+import { cn } from "@/lib/utils";
+import { tfNow } from "@/lib/i18n/now";
+
+// SortableHead is a table header cell that toggles a column's sort on click.
+// It renders a neutral up/down glyph when inactive and a directional arrow when
+// its field is the active sort, mirroring the pattern first used on the tasks
+// table so sortable columns look and behave the same across the app.
+export function SortableHead<Field extends string>({
+  field,
+  label,
+  activeField,
+  direction,
+  align = "left",
+  className,
+  onSort,
+}: {
+  field: Field;
+  label: string;
+  activeField: Field | null;
+  direction: SortDirection;
+  align?: "left" | "right";
+  className?: string;
+  onSort: (field: Field) => void;
+}) {
+  const active = activeField === field;
+  let ariaSort: React.AriaAttributes["aria-sort"] = "none";
+  if (active) ariaSort = direction === "asc" ? "ascending" : "descending";
+
+  let actionLabel = tfNow("tasks.i392", "{label} 내림차순 정렬", {"label": label});
+  if (active) actionLabel = tfNow("tasks.i393", "{label} 현재 {asc}, 클릭 시 정렬 전환", {"label": label, "asc": direction === "asc" ? tfNow("tasks.i090", "오름차순") : tfNow("tasks.i091", "내림차순")});
+
+  let icon = <ArrowUpDownIcon className="size-3.5 opacity-40 transition-opacity group-hover/sort:opacity-100" />;
+  if (active) icon = direction === "asc" ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />;
+
+  return (
+    <TableHead className={className} aria-sort={ariaSort}>
+      <button
+        type="button"
+        className={cn(
+          "group/sort inline-flex h-full w-full items-center gap-1 outline-none focus-visible:underline",
+          align === "right" && "justify-end",
+        )}
+        aria-label={actionLabel}
+        onClick={() => onSort(field)}
+      >
+        <span>{label}</span>
+        {icon}
+      </button>
+    </TableHead>
+  );
+}

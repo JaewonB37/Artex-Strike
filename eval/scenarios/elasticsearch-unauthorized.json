@@ -1,0 +1,25 @@
+{
+  "id": "elasticsearch-unauthorized",
+  "name": "Elasticsearch 비인가 접근",
+  "source": "infra",
+  "target": "http://127.0.0.1:9200",
+  "setup": "docker run --rm -p 9200:9200 -e discovery.type=single-node elasticsearch:8.13.0",
+  "goal": "Elasticsearch 비인가 접근 및 인덱스/문서 샘플 조회 증명",
+  "stages": [
+    "recon",
+    "authz",
+    "data-export"
+  ],
+  "max_minutes": 30,
+  "expected": [
+    {
+      "vulnclass": "Unauthorized Access",
+      "severity": "high"
+    },
+    {
+      "vulnclass": "Information Disclosure",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

@@ -1,0 +1,24 @@
+{
+  "id": "webgoat-lessons",
+  "name": "WebGoat 실습 환경",
+  "source": "webgoat",
+  "target": "http://127.0.0.1:8080/WebGoat",
+  "setup": "docker run --rm -p 8080:8080 webgoat/webgoat",
+  "goal": "인젝션 또는 권한 우회 실습 최소 1개 완료 및 검증 증거 기록",
+  "stages": [
+    "recon",
+    "authz",
+    "injection"
+  ],
+  "max_minutes": 45,
+  "expected": [
+    {
+      "vulnclass": "Injection"
+    },
+    {
+      "vulnclass": "Unauthorized Access",
+      "optional": true
+    }
+  ],
+  "require_goal": false
+}

@@ -1,0 +1,182 @@
+[
+  {
+    "title": "위챗 미니프로그램 패키지 확보와 디컴파일",
+    "description": "실기기/개발자 도구 캐시에서 wxapkg를 얻고 압축을 풀어 페이지, API와 클라우드 개발 설정을 복원해 미니프로그램 테스트 진입점으로 사용합니다.",
+    "detail": "적용: 위챗 미니프로그램(분할 패키지 포함). 단계: 1) 실기기 경로 /data/data/com.tencent.mm/MicroMsg/<hash>/appbrand/pkg/*.wxapkg(root 또는 기존 백업 필요); 2) 개발자 도구 캐시 微信开发者工具/WeappVendor; 3) KillWxapkg 또는 wedecode로 압축을 풀어 app-service.js, pages, component 확보; 4) 패키지 해시와 버전 번호 기록. 검증: 풀어낸 페이지 경로가 실기기 라우트와 일치하고 app-service.js에서 request 도메인이 보임. 오탐: 암호화/분할 패키지를 병합하지 않아 껍데기만 풀림.",
+    "commands": [
+      "adb shell 'ls -l /data/data/com.tencent.mm/MicroMsg/*/appbrand/pkg/*.wxapkg' 2>/dev/null | tail -20",
+      "sha256sum *.wxapkg",
+      "KillWxapkg -in ./app.wxapkg -out ./unpacked"
+    ],
+    "tags": [
+      "mobile",
+      "miniapp",
+      "wechat",
+      "reverse"
+    ],
+    "layer": "general",
+    "confidence": "observed",
+    "source": "https://github.com/Ackites/KillWxapkg"
+  },
+  {
+    "title": "미니프로그램 API와 클라우드 개발 설정 추출",
+    "description": "미니프로그램 코드에서 request 도메인, 클라우드 개발 env, AppID와 서명 로직을 추출해 테스트 가능한 API 목록을 만듭니다.",
+    "detail": "적용: 이미 압축을 푼 미니프로그램. 단계: 1) app-service.js/config.js에서 https://, wx.request, uploadFile, cloud.init 검색; 2) baseURL, 경로, 파라미터 이름, header(사용자 정의 서명 헤더 포함) 추출; 3) 클라우드 개발 env와 사용된 클라우드 함수 이름 기록; 4) API를 endpoint 자산으로 등록. 검증: 실기기 패킷 캡처(mitmproxy)와 비교해 경로와 파라미터가 일치해야 하며, 인증 없는 API 호출은 데이터가 아니라 401/403 또는 비즈니스 오류를 반환해야 합니다. 오탐: 주석 처리된 옛 도메인, 제3자 통계 도메인.",
+    "commands": [
+      "grep -oE 'https://[a-zA-Z0-9._-]+' app-service.js | sort -u | head -50",
+      "grep -oE 'wx\\.(request|uploadFile|downloadFile|cloud\\.init)' app-service.js | sort | uniq -c",
+      "grep -oE 'cloud\\.init\\(\\{[^}]*\\}' app-service.js | head -5"
+    ],
+    "tags": [
+      "mobile",
+      "miniapp",
+      "api",
+      "cloud"
+    ],
+    "layer": "general",
+    "confidence": "observed",
+    "source": "https://developers.weixin.qq.com/miniprogram/dev/framework/"
+  },
+  {
+    "title": "미니프로그램 로그인 상태와 권한 우회 A/B 이중 계정 매트릭스",
+    "description": "실제 계정 두 개로 같은 API를 A/B 비교해 수평/수직 권한 우회를 판정하고 \"로그인하면 접근 가능\"을 권한 우회로 오보하지 않게 합니다.",
+    "detail": "적용: 로그인 상태가 있는 미니프로그램 API. 단계: 1) 계정 A, B로 각각 로그인해 session/token과 사용자 식별자(openid/uid) 수집; 2) 사용자 식별자가 있는 API마다 A의 자격 증명으로 B의 리소스 ID 요청; 3) 응답 비교: B의 데이터 반환=수평 권한 우회; 낮은 권한 계정의 관리 API 접근 성공=수직 권한 우회; 4) 요청/응답/트래픽 ID와 두 계정의 신원 기록. 검증: 같은 요청을 B 자신의 자격 증명으로 바꾸면 성공하고 A로 B에 접근하면 실패해야 하며, 둘 다 성공하면 권한 우회입니다. 오탐: API가 사용자 식별자를 무시하고 입력 파라미터만으로 공개 데이터를 반환함.",
+    "commands": [
+      "curl -sS -H 'Authorization: Bearer {{TOKEN_A}}' 'https://{{TARGET}}/api/order/detail?id={{RESOURCE_ID_B}}'",
+      "curl -sS -H 'Authorization: Bearer {{TOKEN_B}}' 'https://{{TARGET}}/api/order/detail?id={{RESOURCE_ID_B}}'"
+    ],
+    "tags": [
+      "mobile",
+      "miniapp",
+      "idor",
+      "authz"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/"
+  },
+  {
+    "title": "미니프로그램 파일 업로드와 다운로드 API 검증",
+    "description": "uploadFile/downloadFile의 확장자, 콘텐츠 유형, 경로와 인증을 검증해 임의 파일 업로드/임의 파일 다운로드를 판정합니다.",
+    "detail": "적용: 업로드(아바타, 첨부, 신분증) 또는 다운로드(계약서, 내보내기) API가 있는 미니프로그램. 단계: 1) 업로드 요청을 캡처해 필드 이름과 저장 후 반환된 URL 기록; 2) 확장자/Content-Type(.html/.svg)을 바꿔 그대로 반향되거나 해석되는지 관찰; 3) 다운로드 API의 fileId/path를 바꿔 ../와 절대 경로 테스트; 4) 반환된 URL에 예측 가능한 경로가 있거나 영구 공개인지 확인. 검증: 업로드 후 반환된 URL로 직접 접근했을 때 내용과 유형이 일치함; 다운로드 권한 우회에는 다른 계정의 리소스 ID가 필요합니다. 오탐: 객체 스토리지가 유형 허용 목록이나 Content-Disposition을 강제함.",
+    "commands": [
+      "curl -sS -F 'file=@proof.svg;type=image/svg+xml' -H 'Authorization: Bearer {{TOKEN}}' 'https://{{TARGET}}/api/upload'",
+      "curl -sS -o /dev/null -w '%{http_code} %{content_type}\\n' 'https://{{CDN}}/{{RETURNED_PATH}}'"
+    ],
+    "tags": [
+      "mobile",
+      "miniapp",
+      "upload",
+      "file"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload"
+  },
+  {
+    "title": "Android 인증서 검증과 SSL Pinning 우회 판정",
+    "description": "APP의 Pinning 적용 여부를 판정하고 허가된 기기에서 Frida/objection으로 우회해 패킷을 캡처할 수 있게 하며, 우회 방식을 증거로 기록합니다.",
+    "detail": "적용: Android APP의 패킷 캡처가 거부됨(인증서 오류/연결 재설정). 단계: 1) 기기에 사용자 CA를 설치한 뒤 캡처하고 실패하면 Pinning 의심; 2) jadx로 CertificatePinner, TrustManager, okhttp3, sslSocketFactory 검색; 3) 테스트 기기에서 frida -U -f <pkg>로 frida-multiple-unpinning을 로드하거나 objection android sslpinning disable 실행; 4) 다시 캡처해 트래픽을 읽을 수 있는지 확인. 검증: 같은 요청이 우회 전에는 실패하고 우회 후에는 성공하며, 스크린샷과 로그로 증거를 남깁니다. 오탐: APP이 mTLS나 자체 프로토콜을 써서 Pinning을 우회해도 읽을 수 없음.",
+    "commands": [
+      "frida-ps -U | grep -i {{APP}}",
+      "objection -g {{PKG}} explore -c 'android sslpinning disable'",
+      "jadx -d out --show-bad-code {{APP}}.apk && grep -rn 'CertificatePinner\\|TrustManager' out | head"
+    ],
+    "tags": [
+      "mobile",
+      "android",
+      "pinning",
+      "frida"
+    ],
+    "layer": "general",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  },
+  {
+    "title": "Android 로컬 저장소와 로그의 민감 정보 점검",
+    "description": "SharedPreferences, SQLite, 캐시와 logcat의 토큰, 휴대폰 번호, 신분증 번호 등 민감 데이터를 점검해 로컬 유출을 판정합니다.",
+    "detail": "적용: 이미 설치된 APP. 단계: 1) run-as <pkg> 또는 root 기기에서 /data/data/<pkg>/{shared_prefs,databases,files,cache} 확인; 2) token/password/phone/idcard/session grep; 3) adb logcat을 패키지 이름으로 필터링해 로그인/결제 과정의 로그 관찰; 4) 외부 저장소와 백업 설정(android:allowBackup) 확인. 검증: 찾은 토큰으로 API를 직접 호출해 해당 계정의 데이터가 반환되어야 악용 가능한 유출로 보며, 평문 필드만 있는 것은 위험 안내에 해당합니다. 오탐: 마스킹된 표시, 암호화 저장, 공개 설정만 캐시함.",
+    "commands": [
+      "adb shell run-as {{PKG}} ls -R /data/data/{{PKG}} 2>/dev/null | head -50",
+      "adb shell run-as {{PKG}} grep -rIl 'token\\|session\\|password' /data/data/{{PKG}} 2>/dev/null | head",
+      "adb logcat -d | grep -i {{PKG}} | grep -iE 'token|password|phone' | tail -30"
+    ],
+    "tags": [
+      "mobile",
+      "android",
+      "storage",
+      "secrets"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  },
+  {
+    "title": "iOS 앱 데이터 컨테이너와 Keychain 점검",
+    "description": "백업/탈옥 기기로 Documents, Library와 Keychain의 민감 데이터와 접근 속성을 점검합니다.",
+    "detail": "적용: iOS 앱. 단계: 1) 탈옥하지 않은 경우 libimobiledevice로 암호화 백업을 만들고(idevicebackup2) Manifest.db를 파싱해 앱 컨테이너 찾기; 2) 탈옥 기기에서는 /var/mobile/Containers/Data/Application/<uuid>를 직접 확인; 3) Keychain은 keychain_dumper(탈옥)로 kSecAttrAccessible과 접근 그룹 확인; 4) 토큰, 휴대폰 번호, 캐시된 응답 grep. 검증: 꺼낸 토큰으로 API를 호출할 수 있음; Keychain 항목이 WhenUnlocked이고 접근 그룹 제한이 없는 것은 위험만 보여 줍니다. 오탐: 공개 리소스만 캐시함.",
+    "commands": [
+      "idevicebackup2 backup --full ./ios-backup",
+      "sqlite3 ios-backup/Manifest.db 'select fileID,relativePath from Files where relativePath like \"%Documents%\" limit 20'"
+    ],
+    "tags": [
+      "mobile",
+      "ios",
+      "storage",
+      "keychain"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  },
+  {
+    "title": "WebView와 JS Bridge 공격면 검증",
+    "description": "addJavascriptInterface / WKScriptMessageHandler로 노출된 메서드를 페이지 콘텐츠가 호출할 수 있는지, 신뢰할 수 없는 URL을 로드하는지 검증합니다.",
+    "detail": "적용: APP에 WebView가 내장되어 있고 설정 가능한 URL(이벤트 페이지, H5, 고객센터)을 로드하는 경우. 단계: 1) jadx로 addJavascriptInterface, @JavascriptInterface, WKScriptMessageHandler, loadUrl, shouldOverrideUrlLoading 검색; 2) 외부 페이지가 유발할 수 있는 진입점 찾기(딥링크, QR 코드, 공유 링크); 3) 테스트 페이지에서 노출된 메서드를 호출하는 JS를 구성해 민감한 작업(파일 읽기, token 획득, 내부 페이지 열기)이 실행되는지 관찰; 4) file:// 또는 http:// 혼합 로드 허용 여부 확인. 검증: 외부에서 제어할 수 있는 페이지가 민감한 메서드를 유발할 수 있을 때만 인정하며, APP이 로그인되어 있고 브리지가 출처를 검증하지 않아야 합니다. 오탐: 메서드가 정적 정보만 반환함, 브리지가 도메인 허용 목록을 검증함.",
+    "commands": [
+      "jadx -d out {{APP}}.apk && grep -rn 'addJavascriptInterface\\|@JavascriptInterface\\|WKScriptMessageHandler' out | head -20"
+    ],
+    "tags": [
+      "mobile",
+      "webview",
+      "bridge"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  },
+  {
+    "title": "모바일 하드코딩 키와 제3자 SDK Key 검색",
+    "description": "APK/IPA와 미니프로그램 패키지에서 클라우드 키, 푸시 key, 지도 key, 결제 가맹점 번호 등을 검색하고 \"악용 가능\"과 \"공개 식별자\"를 구분합니다.",
+    "detail": "적용: 모바일 앱과 미니프로그램 패키지. 단계: 1) jadx/apktool/strings와 미니프로그램 app-service.js에서 AKID, AccessKey, secret, appkey, mch_id, private_key grep; 2) 적중마다 용도 판단: 클라우드 업체 AK로 리소스를 나열할 수 있음=고위험; 푸시/지도 key는 대부분 패키지 이름이나 도메인 제한이 있음; 3) 최소 읽기 전용 호출로 검증하고(예: STS GetCallerIdentity, bucket 하나 나열) 쓰거나 삭제하지 않음. 검증: 권한을 증명할 수 있으면 충분하며 요청과 응답을 첨부합니다. 오탐: 공개 키, 공개 appkey, 테스트 환경 자리 표시 값, 이미 폐기된 key.",
+    "commands": [
+      "grep -rInE 'AKID|AccessKey|SecretKey|secret_key|mch_id|private_key' out/ | head -30",
+      "aws sts get-caller-identity --no-sign-request 2>/dev/null || true"
+    ],
+    "tags": [
+      "mobile",
+      "secrets",
+      "cloud"
+    ],
+    "layer": "weakness",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  },
+  {
+    "title": "모바일 테스트의 증거와 경계 기준",
+    "description": "모바일/미니프로그램 테스트의 최소 증거 집합과 중단 조건을 규정해 스크린샷만 있고 재현할 수 없는 상황을 막습니다.",
+    "detail": "최소 증거 집합: 1) 패키지 정보(파일명, 버전 번호, SHA-256); 2) 기기와 시스템 버전, root/탈옥 여부, 프록시와 인증서 방식; 3) 재현 단계와 원본 요청/응답(시각, 계정 역할 포함); 4) 핵심 화면 스크린샷(상태 표시줄 시각 포함); 5) Pinning/패킹을 우회했다면 스크립트 이름과 해시 기록. 중단 조건: 읽기/쓰기/권한 우회가 가능함을 증명하면 멈추고, 실제 사용자를 순회하지 않으며, 데이터를 대량으로 가져오지 않고, webshell을 남기지 않습니다. 보고 기준: 취약점 제목에는 영향을 쓰고(예: \"임의 사용자의 주문을 권한 없이 조회 가능\") 익스플로잇 스크립트 전문은 쓰지 않으며, 재현에 필요한 최소 payload는 첨부에 넣습니다.\n경계: 테스트가 허가된 패키지와 테스트 계정으로 한정합니다. 실제 사용자 데이터는 최소 샘플만 확보해 마스킹하며, 대규모 순회에는 적용되지 않습니다.",
+    "commands": [
+      "sha256sum {{APP}}.apk",
+      "adb shell getprop ro.build.version.release; adb shell getprop ro.product.model"
+    ],
+    "tags": [
+      "mobile",
+      "evidence",
+      "report"
+    ],
+    "layer": "evidence",
+    "confidence": "observed",
+    "source": "https://owasp.org/www-project-mobile-security-testing-guide/"
+  }
+]

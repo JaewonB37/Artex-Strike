@@ -1,0 +1,33 @@
+# macOS(Docker Desktop / OrbStack) 전용 오버라이드 설정.
+#
+# 사용법(메인 compose와 함께 적용):
+#   docker compose -f docker-compose.yml -f docker-compose.macos.yml up -d
+#
+# Windows 오버라이드(docker-compose.windows.yml)와 같은 유형의 문제를 해결하지만,
+# macOS에는 세 가지 차이점이 있다:
+#
+# 1. data 볼륨에 named volume 사용: macOS의 bind mount는 VirtioFS/gRPC-FUSE를
+#    거치므로 소형 파일 I/O가 컨테이너 레이어보다 한 자릿수 느리다(트래픽 기록/증거
+#    첨부 파일은 소형 파일 집중형) — 원리는 Windows의 NTFS bind mount와 같다.
+# 2. 콜백 리시버: 컨테이너 내부 direct 모드로 해석되는 LHOST는 컨테이너 대역 IP여서
+#    macOS 호스트 외부의 대상은 연결할 수 없다. 외부 대상 테스트 시: 출구 형태를
+#    manual로 설정하고 주소에 `ipconfig getifaddr en0`의 호스트 LAN IP를 입력하며,
+#    수신 포트는 아래 매핑 포트와 1:1로 대응시킨다. Windows 방화벽에 해당하는 개념은
+#    macOS에 없지만, 라우터/NAT 게이트웨이에서 해당 포트 포워딩을 허용해야 한다.
+# 3. macOS에서는 Docker Desktop/OrbStack 모두 host 네트워크 모드 지원이 제한적이므로,
+#    메인 이미지의 8787 매핑은 그대로 유지한다.
+#
+# skills/는 bind mount를 유지한다(소량의 읽기 전용 파일이라 손실이 허용 가능하며,
+# skill 수정 시 이미지를 다시 빌드할 필요가 없다).
+
+services:
+  pojun:
+    volumes:
+      # 메인 compose의 ./data:/app/data 덮어쓰기 — 동일 target일 때 본 파일이 우선한다
+      - pojun-data-macos:/app/data
+    ports:
+      # 콜백 포트 범위 매핑(필요에 따라 증감; manual 모드에서 LHOST에는 호스트 LAN IP 입력):
+      - "4444-4450:4444-4450"
+
+volumes:
+  pojun-data-macos:

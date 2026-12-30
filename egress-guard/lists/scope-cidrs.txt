@@ -1,0 +1,5 @@
+# 평가 범위: 대상 IP / CIDR(DNS를 거치지 않는 직접 연결 대상). 한 줄에 하나.
+# ⚠ 본 파일은 scripts/egress_guard_sync.sh가 PostgreSQL task_scope 테이블에서 자동 생성한다.
+#    수동 수정은 다음 동기화 시 덮어쓰이므로, 수동으로 추가해야 할 때는 데이터베이스 작업 범위(add_task_scope)를 함께 갱신한다.
+#    동기화/핫 리로드: ./scripts/egress_guard_sync.sh
+# 203.0.113.0/24

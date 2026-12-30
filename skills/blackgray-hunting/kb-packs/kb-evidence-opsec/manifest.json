@@ -1,0 +1,13 @@
+{
+  "id": "kb-evidence-opsec",
+  "name": "증거, 보고서와 OPSEC 실전 항목",
+  "version": "1.0.1",
+  "schema": 1,
+  "license": "CC0-1.0(직접 작성한 항목; 참고 출처는 링크만 제공)",
+  "review_status": "approved",
+  "sources": [
+    "https://www.nist.gov/cyberframework",
+    "https://owasp.org/www-project-web-security-testing-guide/"
+  ],
+  "entry_count": 8
+}

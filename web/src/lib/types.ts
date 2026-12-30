@@ -2420,7 +2420,6 @@ export interface HostTool {
   category: "network" | "dns" | "web" | "cred" | "code" | "pivot" | "oob" | "exploit" | "mobile" | "material" | "runtime" | "middleware" | "";
 }
 
-// 중국 미러 (원본): export type InstallSourcePreset = "" | "tencent" | "tuna";
 export type InstallSourcePreset = "" | "kakao";
 
 export interface HostInstallSources {

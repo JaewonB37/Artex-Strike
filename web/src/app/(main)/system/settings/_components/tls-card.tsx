@@ -493,7 +493,7 @@ export function TLSCard() {
                           ? tfNow("settings.i105", "(활성)")
                           : tfNow("settings.i106", "(비활성)"),
                       })
-                    : info?.firewall?.error || tfNow("settings.i107", "호스트 어시스턴트 사용 불가")}
+                    : info?.firewall?.error || tfNow("settings.i107", "호스트 도우미 사용 불가")}
                   {info?.firewall?.hint ? ` · ${info.firewall.hint}` : ""}
                 </div>
               </div>

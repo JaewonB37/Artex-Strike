@@ -27,12 +27,8 @@ const mirrorProbeTimeout = 5 * time.Second
 
 // builtinMirrorCandidates는 내장 탐지 표(2026-05 실측에서 비교적 안정적인 커뮤니티 리버스 프록시).
 // 실행 시에는 사용자가 설정한 update_mirrors가 우선이며 여기는 설정이 없을 때의 대비 후보다.
-var builtinMirrorCandidates = []string{
-	// 중국 커뮤니티 프록시 (원본). 미국/한국에서는 GitHub에 직접 접속한다.
-	// "https://gh-proxy.com",
-	// "https://ghproxy.net",
-	// "https://ghproxy.homeboyc.cn",
-}
+// 기본값은 빈 슬라이스이며 미국/한국에서는 GitHub에 직접 접속한다.
+var builtinMirrorCandidates = []string{}
 
 // BuiltinMirrors는 내장 미러 후보 표를 반환(설정 화면 표시와 업데이트 경로 대비용).
 func BuiltinMirrors() []string {

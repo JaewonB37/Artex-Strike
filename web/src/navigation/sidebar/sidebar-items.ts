@@ -79,7 +79,7 @@ export interface NavGroup {
 export const sidebarItems: NavGroup[] = [
   {
     id: 1,
-    label: "상황",
+    label: "현황",
     icon: LayoutDashboard,
     items: [
       { id: "dashboard", title: "개요", url: "/dashboard", icon: LayoutDashboard },
@@ -88,18 +88,18 @@ export const sidebarItems: NavGroup[] = [
   },
   {
     id: 2,
-    label: "표적",
+    label: "대상",
     icon: Crosshair,
     items: [
       { id: "tasks", title: "작업", url: "/function/tasks", icon: Target },
       { id: "assets", title: "자산", url: "/function/assets", icon: Network },
       { id: "sync", title: "자산 동기화", url: "/function/sync", icon: FolderSync },
-      { id: "vulnintel", title: "취약성 인텔", url: "/system/vulnintel", icon: ShieldCheck },
+      { id: "vulnintel", title: "취약점 인텔", url: "/system/vulnintel", icon: ShieldCheck },
     ],
   },
   {
     id: 3,
-    label: "성과",
+    label: "결과",
     icon: Bug,
     items: [
       { id: "findings", title: "탐지 결과", url: "/function/findings", icon: Bug },
@@ -109,17 +109,17 @@ export const sidebarItems: NavGroup[] = [
   },
   {
     id: 4,
-    label: "작전",
+    label: "실행",
     icon: Terminal,
     items: [
       { id: "c2", title: "리스너 / C2", url: "/system/c2", icon: RadioTower },
-      { id: "webshells", title: "웹셸 대장", url: "/system/webshells", icon: TerminalSquare },
+      { id: "webshells", title: "웹셸 관리", url: "/system/webshells", icon: TerminalSquare },
       { id: "payload-lab", title: "페이로드 실험실", url: "/system/payload-lab", icon: Target },
       { id: "egress", title: "SSH 피벗", url: "/system/egress", icon: Cable },
       { id: "commands", title: "도구 실행", url: "/function/commands", icon: Terminal },
       { id: "hostenv", title: "호스트 환경", url: "/system/hostenv", icon: MonitorCog },
       { id: "proxypool", title: "프록시 풀", url: "/system/proxypool", icon: Network },
-      { id: "clash-nodes", title: "Clash 노드", url: "/system/proxypool/singbox", icon: Network, badge: "new" },
+      { id: "clash-nodes", title: "프록시 노드", url: "/system/proxypool/singbox", icon: Network, badge: "new" },
       { id: "intercept", title: "차단 규칙", url: "/system/intercept", icon: ShieldAlert },
       { id: "asset-intercept", title: "자산 차단", url: "/system/intercept/assets", icon: Ban },
       { id: "approvals", title: "차단 승인", url: "/system/intercept/approvals", icon: ClipboardList },

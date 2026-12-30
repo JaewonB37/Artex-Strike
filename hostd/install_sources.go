@@ -27,18 +27,12 @@ func (s InstallSources) Validate() error {
 }
 
 func validSource(id string) bool {
-	// 중국 미러 (원본): return id == "" || id == "tencent" || id == "tuna"
 	// tencent/tuna는 예전에 저장된 설정을 위해 받아들이되 카카오 미러로 처리한다.
 	return id == "" || id == "kakao" || id == "tencent" || id == "tuna"
 }
 
 func pypiIndex(id string) string {
 	switch id {
-	// 중국 미러 (원본):
-	// case "tencent":
-	//	return "https://mirrors.cloud.tencent.com/pypi/simple/"
-	// case "tuna":
-	//	return "https://pypi.tuna.tsinghua.edu.cn/simple/"
 	case "kakao", "tencent", "tuna":
 		return "https://mirror.kakao.com/pypi/simple/"
 	default:
@@ -53,11 +47,6 @@ func aptSourceArgs(aptDir, preset string) (args []string, cleanup func(), err er
 	if preset == "" {
 		return nil, func() {}, nil
 	}
-	// 중국 미러 (원본):
-	// host := "mirrors.cloud.tencent.com"
-	// if preset == "tuna" {
-	//	host = "mirrors.tuna.tsinghua.edu.cn"
-	// }
 	host := "mirror.kakao.com"
 	dir, err := os.MkdirTemp("", "pojun-apt-sources-")
 	if err != nil {

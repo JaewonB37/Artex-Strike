@@ -368,7 +368,7 @@ export default function HostEnvPage() {
                     <span className="text-muted-foreground text-xs">
                       {installerReady
                         ? tfNow("he.i049", "도구 설치 및 프로그램 업데이트에 사용")
-                        : tfNow("he.i050", "도구 설치에는 호스트 어시스턴트가 필요하지만 프로그램 업데이트는 이 프록시를 사용할 수 있습니다")}
+                        : tfNow("he.i050", "도구 설치에는 호스트 도우미가 필요하지만 프로그램 업데이트는 이 프록시를 사용할 수 있습니다")}
                     </span>
                   </div>
                 </div>

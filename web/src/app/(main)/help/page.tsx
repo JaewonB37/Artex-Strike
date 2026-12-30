@@ -51,7 +51,7 @@ const MAP = [
   },
   {
     name: tfNow("shell.i048", " egress 및 프록시"),
-    desc: tfNow("shell.i049", "프록시 풀, Clash 노드, SSH 점프, 엄격한 egress"),
+    desc: tfNow("shell.i049", "프록시 풀, 프록시 노드, SSH 피벗, 아웃바운드 제한"),
     href: "/system/proxypool",
   },
   {

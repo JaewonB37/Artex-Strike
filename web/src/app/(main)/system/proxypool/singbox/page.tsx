@@ -455,7 +455,7 @@ export default function ClashNodesPage() {
               {tfNow("prox.i173", "프록시 풀로 돌아가기")}
             </Button>
           </Link>
-          <h1 className="text-lg font-semibold">{tfNow("prox.i037", "Clash 노드 관리")}</h1>
+          <h1 className="text-lg font-semibold">{tfNow("prox.i037", "프록시 노드 관리")}</h1>
           {status?.running ? (
             <Badge>
               {tfNow("prox.i174", "실행 중 · 포트")} {status.port}

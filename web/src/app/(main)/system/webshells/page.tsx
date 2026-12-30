@@ -246,7 +246,7 @@ export default function WebShellsPage() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       <PageHeader
-        title={tfNow("nav.webshells", "웹셸 대장")}
+        title={tfNow("nav.webshells", "웹셸 관리")}
         description={tfNow(
           "wsh.i012",
           "WebShell 통합 장부: 관리자가 수동으로 등록·실행하며, 작업 바인딩과 권한 확인이 필수입니다. 요청 템플릿은 볼트에 암호화 저장되고 매 실행 시 감사를 기록합니다. 생존 여부는 「랜덤 마커 에코」 기준이며, 마커 없는 200은 연결 끊김으로 처리합니다.",

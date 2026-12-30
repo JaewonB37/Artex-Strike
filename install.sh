@@ -632,12 +632,10 @@ apt_mirror_failover_offer(){
   [ "$switched" = "1" ] || {
     warn "수동 전환 명령 (참고용):"
     warn "  sudo cp -r /etc/apt/sources.list.d /tmp/apt-backup-d 2>/dev/null; sudo cp /etc/apt/sources.list /etc/apt/sources.list.pojun-backup"
-    # 중국 미러 (원본): https://mirrors.tuna.tsinghua.edu.cn
     warn "  sudo sed -i -E 's#https?://(archive|security|cn)\.ubuntu\.com#https://mirror.kakao.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null"
     warn "  sudo apt-get update && 이 설치 스크립트를 다시 실행"
     return 1
   }
-  # 중국 미러 (원본): local ts="https://mirrors.tuna.tsinghua.edu.cn/ubuntu/"
   local ts="https://mirror.kakao.com/ubuntu/"
   if [ -f /etc/apt/sources.list ]; then
     cp /etc/apt/sources.list /etc/apt/sources.list.pojun-backup 2>/dev/null || true
@@ -1124,7 +1122,6 @@ find /var/tmp -maxdepth 1 -name 'pojun-install-*' -mtime +7 -exec rm -rf {} \; 2
 # mirror_candidates: MIRROR(쉼표/세미콜론 구분) + 내장 후보를 줄바꿈 구분 목록으로 정리합니다.
 mirror_candidates(){
   printf '%s' "$MIRROR" | tr ';,,' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;/^$/d'
-  # 중국 커뮤니티 프록시 (원본): printf '%s\n' "https://gh-proxy.com" "https://ghproxy.net"
 }
 
 # fetch_asset: 정상 미러 우선 + 공식 소스 폴백으로 Release 자산을 $TMP/<name>에 다운로드합니다.

@@ -14,9 +14,6 @@ import type { HostInstallSources, InstallSourcePreset } from "@/lib/types";
 
 const sourceNames: { id: InstallSourcePreset; label: string }[] = [
   { id: "", label: tfNow("he.i006", "시스템 기본") },
-  // 중국 미러 (원본):
-  // { id: "tencent", label: tfNow("he.i007", "Tencent Cloud 미러") },
-  // { id: "tuna", label: tfNow("he.i008", "칭화대 TUNA 미러") },
   { id: "kakao", label: tfNow("he.i007", "카카오 미러") },
 ];
 
@@ -45,7 +42,6 @@ export function InstallSources({
 
   const repo = repoInput.trim().replace(/\/$/, "");
   const repoName = publicRepoPattern.exec(repo)?.[1];
-  // 중국 프록시 (원본): const gitPrefix = gitSource === "gh-proxy" ? "https://gh-proxy.cn/github/" : "";
   const gitPrefix = "";
   const cloneURL =
     repoName && repoName !== "." && repoName !== ".."
@@ -104,7 +100,7 @@ export function InstallSources({
       </div>
       {!supported && (
         <p className="text-muted-foreground text-xs">
-          {tfNow("he.i013", "APT 또는 PyPI 미러를 선택하려면 설치 소스 옵션을 지원하는 온라인 호스트 어시스턴트가 필요합니다.")}
+          {tfNow("he.i013", "APT 또는 PyPI 미러를 선택하려면 설치 소스 옵션을 지원하는 온라인 호스트 도우미가 필요합니다.")}
         </p>
       )}
       <div className="flex flex-col gap-2 border-t pt-3">
@@ -118,7 +114,6 @@ export function InstallSources({
             onChange={(event) => setGitSource(event.target.value)}
           >
             <NativeSelectOption value="github">{tfNow("he.i015", "GitHub 원본")}</NativeSelectOption>
-            {/* 중국 프록시 (원본): <NativeSelectOption value="gh-proxy">gh-proxy.cn</NativeSelectOption> */}
           </NativeSelect>
         </div>
         <Input

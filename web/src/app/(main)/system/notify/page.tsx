@@ -290,7 +290,7 @@ export default function NotifyPage() {
           </div>
           <h1 className="font-semibold text-xl tracking-tight">{tfNow("shell.notifications", "알림")}</h1>
           <p className="text-muted-foreground text-sm">
-            {tfNow("ntf.i105", "취약점 발견 시 slack/teams/Business WeChat 및 기타 채널로 푸시 · 각 채널은 독립적으로 푸시 타이밍 및 필터링 규칙 설정 가능")}
+            {tfNow("ntf.i105", "취약점 탐지 시 Slack/Discord/Teams/Telegram/이메일 등 알림 채널로 전송 · 채널별 전송 시점 및 필터링 규칙을 독립적으로 설정할 수 있습니다.")}
           </p>
         </div>
         {meta && (

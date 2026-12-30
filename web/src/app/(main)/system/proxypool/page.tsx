@@ -1045,7 +1045,7 @@ export default function ProxyPoolPage() {
             <Link href="/system/proxypool/singbox">
               <Button variant="secondary" size="sm">
                 <WifiIcon className="mr-1 size-4" />
-                {tfNow("prox.i037", "Clash 노드 관리")}
+                {tfNow("prox.i037", "프록시 노드 관리")}
               </Button>
             </Link>
             <Button

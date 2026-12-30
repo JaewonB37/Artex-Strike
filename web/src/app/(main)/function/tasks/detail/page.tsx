@@ -79,7 +79,7 @@ const TABS = [
 
 // 평평하게 늘어놓은 Tab 10개는 처음 쓰는 사람에게 인지 부담이다. 1차 그룹 3개로 모으고 2차에는 기존 Tab을 유지한다.
 const TAB_GROUPS: { key: string; label: string; tabs: string[] }[] = [
-  { key: "ops", label: tfNow("tasks.i310", "작전 데스크"), tabs: ["sessions", "access", "broadcast"] },
+  { key: "ops", label: tfNow("tasks.i310", "작업 콘솔"), tabs: ["sessions", "access", "broadcast"] },
   {
     key: "situation",
     label: tfNow("nav.domain.situation", "상황"),

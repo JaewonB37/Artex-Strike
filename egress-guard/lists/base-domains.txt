@@ -16,12 +16,6 @@ objects.githubusercontent.com   # GitHub release 아티팩트 실제 다운로�
 raw.githubusercontent.com       # raw 파일 다운로드(설치기, 템플릿 등)
 codeload.github.com            # git clone용 codeload 엔드포인트
 gist.githubusercontent.com      # GitHub gist raw(주의: gist는 잠재적 데이터 유출 경로이기도 함, README 알려진 한계 참조)
-# 업데이트 미러 가속(selfupdate 기본 후보 + sing-box 설치 소스 기본 미러; selfupdate/mirror.go 및
-# singbox/install_sources.go의 DefaultMirrors 참조):
-# gh-proxy.com
-# ghfast.top
-# ghproxy.net
-# ghproxy.homeboyc.cn
 
 # --- 취약점 인텔리전스(vulnintel: NVD/CISA KEV/EPSS/OSV/GHSA 동기화) ---
 services.nvd.nist.gov   # NVD 취약점 API(vulnintel/nvd.go 기본 소스)

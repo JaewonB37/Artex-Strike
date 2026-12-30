@@ -1,22 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { AlertTriangle, ShieldHalf } from "lucide-react";
+import { ShieldHalf } from "lucide-react";
 
 import { LanguageSwitcher } from "@/components/console/language-switcher";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { withBase } from "@/lib/base-path";
 import { useT } from "@/lib/i18n/i18n-provider";
-import { tfNow } from "@/lib/i18n/now";
 
 // 인증 페이지 핑거프린트 방지 규약(공용망 배포 시나리오):
 //   1. 문구와 구조에 제품명을 노출하지 않고 /logo.png를 참조하지 않는다(이미지 해시는 자산 스캔에 가장 쉽게 잡힌다).
@@ -35,24 +32,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [agreed, setAgreed] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
-  const [readToEnd, setReadToEnd] = useState(false);
   const [focused, setFocused] = useState(false);
-  const termsBodyRef = useRef<HTMLDivElement>(null);
-
-  function handleTermsScroll() {
-    const el = termsBodyRef.current;
-    if (!el) return;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReadToEnd(true);
-  }
-
-  useEffect(() => {
-    if (!termsOpen) return;
-    setReadToEnd(false);
-    const el = termsBodyRef.current;
-    if (el && el.scrollHeight <= el.clientHeight + 8) setReadToEnd(true);
-  }, [termsOpen]);
 
   useEffect(() => {
     const token = auth.getToken();
@@ -104,10 +84,6 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (stage === "password") {
-      if (!agreed) {
-        setError(tf("auth.login.mustAgree", "먼저 '보안·컴플라이언스 성명'에 동의하세요"));
-        return;
-      }
       setLoading(true);
       setError("");
       try {
@@ -265,24 +241,6 @@ export default function LoginPage() {
                     />
                   </div>
                 </div>
-                <div className="flex items-start gap-2">
-                  <Checkbox
-                    id="agree-terms"
-                    checked={agreed}
-                    onCheckedChange={(v) => setAgreed(v === true)}
-                    className="mt-0.5"
-                  />
-                  <Label htmlFor="agree-terms" className="font-normal text-muted-foreground text-sm leading-relaxed">
-                    {t("auth.login.agree")}
-                    <button
-                      type="button"
-                      onClick={() => setTermsOpen(true)}
-                      className="mx-0.5 font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      {t("auth.login.termsLink")}
-                    </button>
-                  </Label>
-                </div>
               </>
             ) : (
               <>
@@ -350,7 +308,7 @@ export default function LoginPage() {
               disabled={
                 loading ||
                 (stage === "password"
-                  ? !password || !agreed
+                  ? !password
                   : recoveryMode
                     ? !recoveryCode.trim()
                     : !/^\d{6}$/.test(code))
@@ -372,67 +330,6 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-muted-foreground/60 text-xs">{t("auth.login.restricted")}</p>
       </div>
-
-      <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
-        <DialogContent className="gap-0 p-0 sm:max-w-xl">
-          <DialogHeader className="flex-row items-center gap-3 border-b px-6 py-4">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-              <AlertTriangle className="size-5" />
-            </div>
-            <DialogTitle className="text-base">{t("auth.login.terms")}</DialogTitle>
-          </DialogHeader>
-          <div
-            ref={termsBodyRef}
-            onScroll={handleTermsScroll}
-            className="max-h-[55vh] space-y-4 overflow-y-auto px-6 py-5 text-muted-foreground text-sm leading-relaxed"
-          >
-            <p>
-              {tfNow(
-                "shell.i150",
-                "이 시스템은 인가된 인원이 합법적 승인 범위 내에서 보안 평가를 수행하기 위한 것입니다. 로그인 시 다음 제약을 이해하고 수락한 것으로 간주합니다:",
-              )}
-            </p>
-            <ul className="ml-5 list-disc space-y-2">
-              <li>
-                {tfNow(
-                  "shell.i151",
-                  "**명시적 서면 승인**을 받은 대상만 테스트 가능; 무인가 시스템에 대한 스캔·탐색·익스플로잇은 위반이며 불법일 수 있습니다;",
-                )}
-              </li>
-              <li>
-                {tfNow(
-                  "shell.i152",
-                  "이 시스템은 서버에서 명령을 실행할 수 있습니다 — 접근 자격 증명을 잘 보관하세요. 유출은 서버 제어권 유출과 같습니다;",
-                )}
-              </li>
-              <li>
-                {tfNow(
-                  "shell.i153",
-                  "내장 인터셉트·승인 메커니즘은 오용 위험을 줄이지만 사용의 적법성을 보장하지 않습니다. 모든 법적 책임은 사용자에게 있습니다;",
-                )}
-              </li>
-              <li>{tfNow("shell.i002", "본 시스템을 거주 국가 또는 지역의 법규를 위반하는 활동에 이용하는 것은 엄격히 금지됩니다.")}</li>
-            </ul>
-          </div>
-          <DialogFooter className="mx-0 mb-0 flex-col items-stretch gap-2 rounded-b-xl px-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted-foreground text-xs">
-              {readToEnd ? tfNow("shell.i003", "모든 약관을 확인했습니다") : tfNow("shell.i004", "약관을 끝까지 스크롤한 후 확인해 주세요")}
-            </p>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                disabled={!readToEnd}
-                onClick={() => {
-                  setAgreed(true);
-                  setError("");
-                }}
-              >
-                {t("auth.login.agree")}
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

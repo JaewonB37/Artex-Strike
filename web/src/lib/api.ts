@@ -1423,26 +1423,26 @@ export const api = {
     if (!r.ok) throw new Error(`report: ${r.status}`);
     return r.text();
   },
-  // 작업 전체 보고서 Word 내보내기(브라우저 쪽에서 다운로드 실행, JWT 필요)
-  downloadTaskDocx: async (task: string, format: "docx" | "hwpx" = "docx") => {
+  // 작업 전체 보고서 내보내기(기본값: 한글 HWPX, JWT 필요)
+  downloadTaskDocx: async (task: string, format: "docx" | "hwpx" = "hwpx") => {
     const token = getToken();
     const q = tq(task);
     const r = await fetch(withBase(`/api/report/export${q}${q ? "&" : "?"}format=${format}`), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (!r.ok) throw new Error(`docx: ${r.status}`);
+    if (!r.ok) throw new Error(`report: ${r.status}`);
     const blob = await r.blob();
-    triggerBlobDownload(blob, `pojun-report-${task || "active"}-${new Date().toISOString().slice(0, 10)}.${format}`);
+    triggerBlobDownload(blob, `artex-strike-report-${task || "active"}-${new Date().toISOString().slice(0, 10)}.${format}`);
   },
-  // 단일 취약점 Word 내보내기
-  downloadFindingDocx: async (id: number | string, format: "docx" | "hwpx" = "docx") => {
+  // 단일 취약점 보고서 내보내기(기본값: 한글 HWPX)
+  downloadFindingDocx: async (id: number | string, format: "docx" | "hwpx" = "hwpx") => {
     const token = getToken();
     const r = await fetch(withBase(`/api/findings/${id}/export?format=${format}`), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (!r.ok) throw new Error(`docx: ${r.status}`);
+    if (!r.ok) throw new Error(`report: ${r.status}`);
     const blob = await r.blob();
-    triggerBlobDownload(blob, `pojun-finding-${id}-${new Date().toISOString().slice(0, 10)}.${format}`);
+    triggerBlobDownload(blob, `artex-strike-finding-${id}-${new Date().toISOString().slice(0, 10)}.${format}`);
   },
   chatMentions: (kind: string, query: string, signal?: AbortSignal, cursor = "") =>
     http<{ items: ChatMention[]; next_cursor?: string }>(

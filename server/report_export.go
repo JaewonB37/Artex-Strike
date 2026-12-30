@@ -132,11 +132,11 @@ func (s *Server) reportRetests(findings []*db.DBFinding) map[int64][]*db.Finding
 	return out
 }
 
-// writeReportDownload 는 format 쿼리(docx 기본 / hwpx)에 맞춰 보고서를 내려보낸다.
-// docxName 은 .docx 로 끝나는 이름이며 hwpx 일 때는 확장자만 바꾼다.
+// writeReportDownload 는 format 쿼리(hwpx 기본 / docx)에 맞춰 보고서를 내려보낸다.
+// format=hwp 요청도 OWPML 표준인 .hwpx 로 안전하게 응답한다.
 func writeReportDownload(w http.ResponseWriter, format, docxName string, doc *report.Docx) {
 	name, contentType, encode := docxName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc.Encode
-	if format == "hwpx" {
+	if format == "" || format == "hwpx" || format == "hwp" {
 		name = strings.TrimSuffix(docxName, ".docx") + ".hwpx"
 		contentType, encode = report.HWPXContentType, doc.EncodeHWPX
 	}

@@ -220,25 +220,39 @@ func (d *Docx) Table(header []string, rows [][]string) {
 }
 
 // TableFills 행 배경색이 있는 표: fills[i]는 i번째 데이터 행의 배경색 hex(빈 문자열 또는 범위 밖 = 배경 없음).
-// 심각도 분포표의 심각도 색칠용(A2).
+// 네이비(#1B365D) 헤더 + 흰색 굵은 텍스트 + 넉넉한 셀 여백 + 줄바꿈(\n) 다중 문단 지원.
 func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 	var b strings.Builder
-	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>`)
+	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
+		`<w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:left w:w="130" w:type="dxa"/><w:right w:w="130" w:type="dxa"/></w:tblCellMar>` +
+		`</w:tblPr><w:tblGrid>`)
 	for range header {
 		b.WriteString(`<w:gridCol w:w="1800"/>`)
 	}
 	b.WriteString(`</w:tblGrid>`)
-	// 셀 글자 10pt: 본문 크기를 3호로 올린 뒤 표가 상속하면 크게 망가진다
-	cell := func(text, fill string) {
+	cell := func(text, fill string, isHeader bool) {
 		sty := ""
 		if fill != "" {
 			sty = fmt.Sprintf(`<w:shd w:val="clear" w:fill="%s"/>`, fill)
 		}
-		fmt.Fprintf(&b, `<w:tc><w:tcPr>%s</w:tcPr><w:p><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p></w:tc>`, sty, esc(text))
+		rpr := `<w:sz w:val="20"/><w:szCs w:val="20"/>`
+		if isHeader {
+			rpr += `<w:b/><w:color w:val="FFFFFF"/>`
+		}
+		lines := strings.Split(text, "\n")
+		fmt.Fprintf(&b, `<w:tc><w:tcPr>%s</w:tcPr>`, sty)
+		for _, ln := range lines {
+			jc := ""
+			if isHeader {
+				jc = `<w:jc w:val="center"/>`
+			}
+			fmt.Fprintf(&b, `<w:p><w:pPr><w:spacing w:line="260" w:lineRule="auto"/><w:ind w:firstLine="0"/>%s</w:pPr><w:r><w:rPr>%s</w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, jc, rpr, esc(ln))
+		}
+		b.WriteString(`</w:tc>`)
 	}
 	b.WriteString(`<w:tr>`)
 	for _, h := range header {
-		cell(h, "DEEAF6")
+		cell(h, "1B365D", true)
 	}
 	b.WriteString(`</w:tr>`)
 	for ri, r := range rows {
@@ -247,12 +261,15 @@ func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 		if ri < len(fills) {
 			fill = fills[ri]
 		}
+		if fill == "" && ri%2 == 1 {
+			fill = "F8FAFC"
+		}
 		for i := range header {
 			v := ""
 			if i < len(r) {
 				v = r[i]
 			}
-			cell(v, fill)
+			cell(v, fill, false)
 		}
 		b.WriteString(`</w:tr>`)
 	}
@@ -292,9 +309,7 @@ func (d *Docx) CoverLine(text string, sz int, bold bool) {
 	}
 	rpr := "<w:rPr>"
 	if bold {
-		// 공문 문서 제목: 2호, 굵게 아님(GB/T 9704 7.3.3 제목 확정판). 원본 글꼴은 方正小标宋이었으나
-		// 현재는 맑은 고딕을 쓴다.
-		rpr += `<w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕" w:cs="맑은 고딕"/><w:b w:val="0"/>`
+		rpr += `<w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕" w:cs="맑은 고딕"/><w:b/>`
 	}
 	if sz > 0 {
 		rpr += fmt.Sprintf(`<w:sz w:val="%d"/><w:szCs w:val="%d"/>`, sz, sz)

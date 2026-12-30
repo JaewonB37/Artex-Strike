@@ -127,9 +127,13 @@ func TestBuildTaskDocxAndFindingDocx(t *testing.T) {
 		"영향 자산:10.0.0.5, admin.example.com", // A8 읽을 수 있는 이름
 		"최근 재테스트:" + retestVerdictCN("reproduced"),                         // A9 재시험 절
 		"<w:color w:val=\"C00000\"/>",      // A2 critical 제목 색칠
-		"경영진 및 비전공자 요약 (Executive Summary)",
-		"심각도 등급 안내 (비전공자용)",
-		"핵심 취약점 한눈에 보기",
+		"Confidential Agreements",
+		"Ⅰ. 개요",
+		"Ⅱ. 모의해킹 수행 결과",
+		"Ⅲ. 발견 취약점 및 대응방안",
+		"취약점 설명",
+		"발생 위치",
+		"대응 방안",
 		"Artex Strike",
 	} {
 		if !strings.Contains(doc, frag) {
@@ -285,10 +289,11 @@ func TestTaskDocxAggregation(t *testing.T) {
 	if doc == "" {
 		t.Fatal("no document.xml")
 	}
-	// 알려진 취약점 그룹(3건, 변형 접힘)이 첫 그룹. 주입 그룹(2건)이 다음
+	// 새 한국 컨설팅 양식: Ⅱ. 모의해킹 수행 결과에 유형 분포표 + Ⅲ. 발견 취약점 및 대응방안
 	for _, frag := range []string{
-		"3.1 " + vulnClassKO("已知漏洞") + "(총 3건)", "3.2 " + vulnClassKO("注入") + "(총 2건)", "3.3 " + vulnClassKO("未授权访问") + "(총 1건)",
+		vulnClassKO("已知漏洞"), vulnClassKO("注入"), vulnClassKO("未授权访问"),
 		"취약점 유형 분포", "관련 자산 수",
+		"Ⅱ. 모의해킹 수행 결과", "Ⅲ. 발견 취약점 및 대응방안",
 	} {
 		if !strings.Contains(doc, frag) {
 			t.Errorf("document.xml missing %q", frag)

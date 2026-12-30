@@ -827,8 +827,8 @@ export default function SkillsPage() {
   const selectedSkill = selected ? (skills.find((s) => s.name === selected.skill) ?? null) : null;
 
   return (
-    <div data-content-padding="false" className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center gap-3 border-b px-4 py-2.5 lg:px-6">
+    <div className="flex flex-1 flex-col gap-4 md:gap-6 overflow-hidden">
+      <div className="flex items-center gap-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-semibold text-sm leading-tight">Skill</h1>
           <p className="text-muted-foreground text-xs">{t("sk.subtitle")}</p>

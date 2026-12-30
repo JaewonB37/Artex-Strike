@@ -346,8 +346,8 @@ export default function TrafficPage() {
   const rangeEnd = page * size + exchanges.length;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 md:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <div className="min-w-0">
           <h1 className="font-semibold text-xl tracking-tight">{t("traffic.title")}</h1>
           <p className="text-muted-foreground text-sm">{t("traffic.subtitle")}</p>

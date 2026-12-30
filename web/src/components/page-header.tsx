@@ -22,7 +22,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({ eyebrow, title, description, actions, tabs, className }: PageHeaderProps) {
   return (
-    <div className={cn("shrink-0 space-y-3", className)}>
+    <div className={cn("shrink-0 space-y-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs", className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {eyebrow ? (

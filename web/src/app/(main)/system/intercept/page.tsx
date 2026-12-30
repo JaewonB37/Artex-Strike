@@ -642,9 +642,9 @@ export default function InterceptPage() {
   // ---- render ----
 
   return (
-    <div className="flex flex-1 flex-col gap-5 p-6">
+    <div className="flex flex-1 flex-col gap-4 md:gap-6">
       {/* ---- header ---- */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <ShieldAlertIcon className="h-5 w-5 shrink-0" />
         <div>
           <h1 className="font-semibold text-lg leading-tight">{tfNow("icept.i082", "명령 차단")}</h1>

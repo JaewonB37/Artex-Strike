@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	pgdb "github.com/chu0119/pojun/db"
@@ -318,25 +319,49 @@ func (s *Server) vulnintelProbe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
+	ghToken := ""
+	if v, ok, _ := pg.GetSetting("vulnintel_github_token"); ok {
+		ghToken = strings.TrimSpace(v)
+	}
 	// 하트비트는 전체 feed보다 훨씬 빠름. 연결만 되면 되고 전체 다운로드 불필요.
-	checks := []struct{ source, target string }{
-		{"nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1"},
-		{"kev", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"},
-		{"github", "https://api.github.com/rate_limit"},
+	checks := []struct {
+		source string
+		target string
+		dbSrc  string
+		token  string
+	}{
+		{"nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1", "nvd", ""},
+		{"kev", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "kev", ""},
+		{"github", "https://api.github.com/rate_limit", "poc", ghToken},
 		// GHSA의 실제 엔드포인트: advisories API는 익명 읽기 가능. api.github.com 루트 경로가 아닌
 		// 이것을 탐지 — 루트가 된다고 advisory를 가져올 수 있다는 뜻은 아님.
-		{"ghsa", "https://api.github.com/advisories?per_page=1"},
+		{"ghsa", "https://api.github.com/advisories?per_page=1", "ghsa", ghToken},
 		// EPSS 일일 점수(gz, 약 2.8MB): probeURL은 앞 4KB만 읽고 끊으며 전체 다운로드 안 함.
 		// 이를 탐지하는 것은 「EPSS를 켰는데 동기화 실패」가 네트워크 문제인지 소스 문제인지 구분하기 위해.
-		{"epss", defaultEPSSProbeURL},
+		{"epss", defaultEPSSProbeURL, "epss", ""},
+		// 템플릿 트리: 로컬에서 fetch를 바로 한 번 재 보는 것이 단순 ls-remote보다 실제 갱신 경로에 가깝다.
+		{"nuclei_templates", "https://github.com/projectdiscovery/nuclei-templates.git/info/refs?service=git-upload-pack", "nuclei_templates", ""},
 	}
-	results := make([]probeResult, 0, len(checks)+1)
-	for _, c := range checks {
-		results = append(results, probeURL(r.Context(), client.HTTP, c.source, c.target, proxy))
+	results := make([]probeResult, len(checks))
+	var wg sync.WaitGroup
+	for i, c := range checks {
+		wg.Add(1)
+		go func(idx int, chk struct {
+			source string
+			target string
+			dbSrc  string
+			token  string
+		}) {
+			defer wg.Done()
+			res := probeURL(r.Context(), client.HTTP, chk.source, chk.target, proxy, chk.token)
+			results[idx] = res
+			if res.OK && chk.dbSrc != "" {
+				// 연결성 정상 확인 시 이전 일시 오류(last_error)가 상태표에 계속 남아 오해시키지 않도록 정리.
+				_, _ = pg.ExecContext(r.Context(), `UPDATE vuln_sync_state SET last_error='' WHERE source=$1 AND last_error <> ''`, chk.dbSrc)
+			}
+		}(i, c)
 	}
-	// 템플릿 트리: 로컬에서 fetch를 바로 한 번 재 보는 것이 단순 ls-remote보다 실제 갱신 경로에 가깝다.
-	tplTarget := "https://github.com/projectdiscovery/nuclei-templates.git/info/refs?service=git-upload-pack"
-	results = append(results, probeURL(r.Context(), client.HTTP, "nuclei_templates", tplTarget, proxy))
+	wg.Wait()
 
 	writeJSON(w, 200, map[string]any{
 		"proxy":     proxy,
@@ -349,31 +374,51 @@ func (s *Server) vulnintelProbe(w http.ResponseWriter, r *http.Request) {
 // vulnintel 패키지 내장 기본값과 일치 유지. server에 해석 구현을 노출하지 않으려 독립 상수.
 const defaultEPSSProbeURL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 
-func probeURL(ctx context.Context, hc *http.Client, source, target, proxy string) probeResult {
+func probeURL(ctx context.Context, hc *http.Client, source, target, proxy, token string) probeResult {
 	res := probeResult{Source: source, Target: target, ProxyUsed: proxy}
 	if hc == nil {
-		hc = &http.Client{Timeout: 10 * time.Second}
+		hc = &http.Client{Timeout: 20 * time.Second}
 	}
-	qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(qctx, http.MethodGet, target, nil)
-	if err != nil {
-		res.Error = err.Error()
-		res.Hint = vulnIntelErrorHint(res.Error)
-		return res
-	}
+	var resp *http.Response
+	var err error
 	start := time.Now()
-	resp, err := hc.Do(req)
+	for attempt := 0; attempt < 2; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				break
+			case <-time.After(time.Second):
+			}
+		}
+		qctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		req, rerr := http.NewRequestWithContext(qctx, http.MethodGet, target, nil)
+		if rerr != nil {
+			cancel()
+			res.Error = rerr.Error()
+			res.Hint = vulnIntelErrorHint(res.Error)
+			return res
+		}
+		req.Header.Set("User-Agent", "Artex-Strike/0.1")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp, err = hc.Do(req)
+		if err == nil {
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+			_ = resp.Body.Close()
+			cancel()
+			break
+		}
+		cancel()
+	}
 	res.LatencyMS = time.Since(start).Milliseconds()
 	if err != nil {
 		res.Error = err.Error()
 		res.Hint = vulnIntelErrorHint(res.Error)
 		return res
 	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	res.Status = resp.StatusCode
-	res.OK = resp.StatusCode == http.StatusOK
+	res.OK = resp.StatusCode >= 200 && resp.StatusCode < 300
 	if !res.OK {
 		res.Error = fmt.Sprintf("HTTP %d", resp.StatusCode)
 	}

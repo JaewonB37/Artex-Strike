@@ -17,7 +17,7 @@ export function LanguageCard() {
   const t = (zh: string, en: string, ko: string) => (locale === "ko" ? ko : locale === "zh-CN" ? zh : en);
 
   return (
-    <Card data-content-padding={false}>
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <LanguagesIcon className="size-4" />

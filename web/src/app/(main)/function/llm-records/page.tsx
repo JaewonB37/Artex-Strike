@@ -299,7 +299,7 @@ export default function LLMRecordsPage() {
       <div className="mb-1 font-mono text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
         SYSTEM / LLM RECORDS
       </div>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <div className="flex items-center gap-2">
           <RadioIcon className="h-5 w-5 text-muted-foreground" />
           <h1 className="font-semibold text-xl tracking-tight">{tfNow("nav.llmRecords", "LLM 기록")}</h1>

@@ -712,7 +712,7 @@ export default function MCPPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 md:gap-6">
-      <div>
+      <div className="rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <h1 className="font-semibold text-xl tracking-tight">MCP</h1>
         <p className="text-muted-foreground text-sm">{t("mcp.subtitle")}</p>
       </div>

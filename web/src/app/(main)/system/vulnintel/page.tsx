@@ -154,6 +154,7 @@ export default function VulnintelPage() {
       const bad = (res.results ?? []).filter((r) => !r.ok).length;
       if (bad === 0) toast.success(tfNow("vi.i011", "모든 데이터 소스 연결 정상"));
       else toast.warning(tfNow("vi.i012", "{bad}개 데이터 소스 사용 불가 — 펼쳐서 해결 방법 확인", { bad: bad }));
+      void load();
     } catch (e) {
       toast.error(tfNow("vi.i013", "검사 실패: ") + e);
     } finally {
@@ -175,7 +176,7 @@ export default function VulnintelPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 md:gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <div className="flex items-center gap-2">
           <ShieldAlertIcon className="size-5" />
           <h1 className="text-lg font-semibold">{t("vi.title")}</h1>

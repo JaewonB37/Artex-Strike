@@ -179,8 +179,8 @@ export default function LogsPage() {
   }, [lines]);
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <div>
+    <div className="flex flex-1 flex-col gap-4 md:gap-6">
+      <div className="rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <h1 className="font-semibold text-xl tracking-tight">{tfNow("logs.i005", "시스템 로그")}</h1>
         <p className="text-muted-foreground text-sm">
           {tfNow("logs.i006", "백엔드 실시간 로그 스트림(planner / worker / 데이터베이스 / 트래픽 …)")}

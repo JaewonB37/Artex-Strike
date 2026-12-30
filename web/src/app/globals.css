@@ -75,7 +75,7 @@ v0.13 · 브랜드를 「작전 지휘 데스크 / Operations Deck」로 고정:
   /* Artex Strike · Low-Glare Liquid Glass (Light) */
   --background: #eef3f9;
   --foreground: #0f172a;
-  --card: rgba(255, 255, 255, 0.84);
+  --card: rgba(255, 255, 255, 0.96);
   --card-foreground: #0f172a;
   --popover: rgba(255, 255, 255, 0.94);
   --popover-foreground: #0f172a;
@@ -125,7 +125,7 @@ v0.13 · 브랜드를 「작전 지휘 데스크 / Operations Deck」로 고정:
   /* Artex Strike · Low-Glare Liquid Glass (Dark) */
   --background: #080c12;
   --foreground: #f1f5f9;
-  --card: rgba(17, 24, 36, 0.78);
+  --card: rgba(17, 24, 36, 0.92);
   --card-foreground: #f1f5f9;
   --popover: rgba(14, 21, 33, 0.93);
   --popover-foreground: #f1f5f9;

@@ -542,8 +542,8 @@ export default function ProxyPoolPage() {
   const localListening = localCandidates.filter((c) => c.listening).length;
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-1 flex-col gap-4 md:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold">{tfNow("shell.egress.source.pool", "프록시 풀")}</h1>
           <div className="flex items-center gap-1.5">

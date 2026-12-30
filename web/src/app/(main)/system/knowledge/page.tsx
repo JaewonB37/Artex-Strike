@@ -363,7 +363,7 @@ export default function KnowledgePage() {
         <div className="mb-1 font-mono text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
           SYSTEM / KNOWLEDGE
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-4 ring-1 ring-foreground/10 shadow-xs">
           <div className="flex items-center gap-2">
             <BookOpenIcon className="h-5 w-5 text-muted-foreground" />
             <h1 className="font-semibold text-xl tracking-tight">{tfNow("nav.knowledge", "지식 베이스")}</h1>

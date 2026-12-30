@@ -8,8 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf16"
 
 	"github.com/chu0119/pojun/db"
@@ -25,10 +28,13 @@ const (
 	oleFreeSect  uint32 = 0xFFFFFFFF
 	oleEndOfChn  uint32 = 0xFFFFFFFE
 	oleFatSect   uint32 = 0xFFFFFFFD
-	oleDirEntSz  int    = 128
-	hwpTagParaH  uint32 = 66
-	hwpTagParaT  uint32 = 67
-	hwpTagLineSg uint32 = 69
+	oleDirEntSz     int    = 128
+	hwpTagParaH     uint32 = 66
+	hwpTagParaT     uint32 = 67
+	hwpTagCharShape uint32 = 68
+	hwpTagLineSg    uint32 = 69
+	hwpTagListHdr   uint32 = 72
+	hwpTagTable     uint32 = 77
 )
 
 // BuildTaskHWP fills the embedded 템플릿.hwp binary directly by patching only
@@ -52,14 +58,72 @@ func BuildTaskHWP(in TaskDocxInput, w io.Writer) error {
 	return err
 }
 
+var dateTokenRe = regexp.MustCompile(`(\d{4}|\d{2})[-./](\d{1,2})[-./](\d{1,2})`)
+
+func cleanCoverSystemName(title string) string {
+	s := strings.TrimSpace(title)
+	suffixes := []string{
+		"모의해킹 결과보고서",
+		"모의해킹 결과 보고서",
+		"취약점 진단 결과보고서",
+		"침투 테스트 결과보고서",
+		"침투 테스트 보고서",
+		"결과보고서",
+		"결과 보고서",
+	}
+	for {
+		trimmed := strings.TrimSpace(s)
+		removed := false
+		for _, suf := range suffixes {
+			if strings.HasSuffix(trimmed, suf) {
+				trimmed = strings.TrimSpace(strings.TrimSuffix(trimmed, suf))
+				removed = true
+				break
+			}
+		}
+		s = trimmed
+		if !removed {
+			break
+		}
+	}
+	if s == "" {
+		return "대상 시스템"
+	}
+	return s
+}
+
+func formatShortDate(t time.Time) string {
+	return fmt.Sprintf("‘%02d.%02d.%02d", t.Year()%100, int(t.Month()), t.Day())
+}
+
+func formatShortDateRange(window string, fallback time.Time) string {
+	matches := dateTokenRe.FindAllStringSubmatch(strings.TrimSpace(window), -1)
+	if len(matches) >= 2 {
+		y1, _ := strconv.Atoi(matches[0][1])
+		m1, _ := strconv.Atoi(matches[0][2])
+		d1, _ := strconv.Atoi(matches[0][3])
+		y2, _ := strconv.Atoi(matches[1][1])
+		m2, _ := strconv.Atoi(matches[1][2])
+		d2, _ := strconv.Atoi(matches[1][3])
+		return fmt.Sprintf("‘%02d.%02d.%02d ~ %02d.%02d.%02d", y1%100, m1, d1, y2%100, m2, d2)
+	}
+	if len(matches) == 1 {
+		y1, _ := strconv.Atoi(matches[0][1])
+		m1, _ := strconv.Atoi(matches[0][2])
+		d1, _ := strconv.Atoi(matches[0][3])
+		return fmt.Sprintf("‘%02d.%02d.%02d", y1%100, m1, d1)
+	}
+	return formatShortDate(fallback)
+}
+
 func buildHWPReplacements(in TaskDocxInput) func(string) string {
 	customer := nz(in.Customer, "고객사")
-	systemName := nz(in.Title, "대상 시스템")
+	systemName := cleanCoverSystemName(in.Title)
 	yearStr := fmt.Sprintf("%d년", in.GeneratedAt.Year())
 	monthStr := in.GeneratedAt.Format("2006. 01.")
 	dateFullStr := in.GeneratedAt.Format("2006년 01월 02일")
-	testWin := nz(in.TestWindow, in.GeneratedAt.Format("2006-01-02"))
-	repDate := in.GeneratedAt.Format("2006-01-02")
+	testWin := formatShortDateRange(in.TestWindow, in.GeneratedAt)
+	repDate := formatShortDate(in.GeneratedAt)
 
 	sorted := append([]*db.DBFinding(nil), in.Findings...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sevRankKey(sorted[i]) < sevRankKey(sorted[j]) })
@@ -188,18 +252,107 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 
 	lastParaHeaderIdx := -1
 	paraModified := false
+	inScheduleTbl := false
+	schedTblLevel := uint32(0)
+	schedCellListIdx := -1
+	schedCellParaIdx := -1
+	schedDropPara := false
+	schedNormalizeCS := false
+	schedWidths := [4]uint32{7902, 15524, 12239, 9510}
+
 	var outRecs []hwpRec
-	for _, r := range recs {
+	for i := 0; i < len(recs); i++ {
+		r := recs[i]
+
+		// Detect the "진단 일정 및 수행 인력" 3x4 table (col 0 width == 7902).
+		if r.tag == hwpTagTable && len(r.body) >= 8 {
+			rows := binary.LittleEndian.Uint16(r.body[4:6])
+			cols := binary.LittleEndian.Uint16(r.body[6:8])
+			if rows == 3 && cols == 4 && i+1 < len(recs) && recs[i+1].tag == hwpTagListHdr && len(recs[i+1].body) >= 34 {
+				w0 := binary.LittleEndian.Uint32(recs[i+1].body[16:20])
+				if w0 == 7902 {
+					inScheduleTbl = true
+					schedTblLevel = r.level
+					schedCellListIdx = -1
+					schedCellParaIdx = -1
+					schedDropPara = false
+					schedNormalizeCS = false
+				}
+			}
+			outRecs = append(outRecs, r)
+			continue
+		}
+
+		// Exit the schedule table once we step back up to or above the table level.
+		if inScheduleTbl && r.level < schedTblLevel {
+			inScheduleTbl = false
+			schedCellListIdx = -1
+			schedCellParaIdx = -1
+			schedDropPara = false
+			schedNormalizeCS = false
+		}
+
+		if inScheduleTbl && r.tag == hwpTagListHdr && r.level == schedTblLevel && len(r.body) >= 34 {
+			col := binary.LittleEndian.Uint16(r.body[8:10])
+			row := binary.LittleEndian.Uint16(r.body[10:12])
+			pc := binary.LittleEndian.Uint16(r.body[0:2])
+			if col < 4 {
+				binary.LittleEndian.PutUint32(r.body[16:20], schedWidths[col])
+			}
+			if col == 2 || col == 3 {
+				binary.LittleEndian.PutUint16(r.body[24:26], 85)
+				binary.LittleEndian.PutUint16(r.body[26:28], 85)
+			}
+			schedDropPara = false
+			schedNormalizeCS = false
+			schedCellParaIdx = -1
+			if col == 3 && (row == 1 || row == 2) && pc == 2 {
+				binary.LittleEndian.PutUint16(r.body[0:2], 1)
+				schedNormalizeCS = true
+			}
+			schedCellListIdx = len(outRecs)
+			outRecs = append(outRecs, r)
+			continue
+		}
+
 		if r.tag == hwpTagParaH {
+			if inScheduleTbl && r.level == schedTblLevel && schedCellListIdx >= 0 {
+				schedCellParaIdx++
+				if schedNormalizeCS && schedCellParaIdx == 1 {
+					// Drop the entire second paragraph ("XXX 선임") inside col 3 data cells.
+					schedDropPara = true
+					continue
+				}
+				schedDropPara = false
+				if schedNormalizeCS && schedCellParaIdx == 0 && len(r.body) >= 4 {
+					orig := binary.LittleEndian.Uint32(r.body[0:4])
+					binary.LittleEndian.PutUint32(r.body[0:4], orig|0x80000000)
+				}
+			}
 			paraModified = false
 			lastParaHeaderIdx = len(outRecs)
 			outRecs = append(outRecs, r)
 			continue
 		}
-		if r.tag == hwpTagLineSg && paraModified {
+
+		if inScheduleTbl && schedDropPara && r.level > schedTblLevel {
+			continue
+		}
+
+		if r.tag == hwpTagLineSg && (paraModified || inScheduleTbl) {
 			// Drop stale line-segment cache so Hangul recalculates wrapping cleanly.
 			continue
 		}
+
+		if r.tag == hwpTagCharShape && inScheduleTbl && schedNormalizeCS && schedCellParaIdx == 0 && len(r.body) > 8 {
+			// Normalize multi-run CHAR_SHAPE on the merged single line to a single run (0, firstCharShapeID).
+			csID := binary.LittleEndian.Uint32(r.body[4:8])
+			single := make([]byte, 8)
+			binary.LittleEndian.PutUint32(single[0:4], 0)
+			binary.LittleEndian.PutUint32(single[4:8], csID)
+			r.body = single
+		}
+
 		if r.tag == hwpTagParaT && len(r.body) >= 2 {
 			newBody, nchars, changed := replaceParaText(r.body, replacer)
 			if changed {

@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"compress/flate"
+	"encoding/binary"
 	"io"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ import (
 func TestBuildTaskHWP(t *testing.T) {
 	in := TaskDocxInput{
 		TaskID:      1,
-		Title:       "테스트 포털",
+		Title:       "테스트 포털 모의해킹 결과보고서",
 		Goal:        "웹 서비스 및 API의 인증·권한 취약점을 점검하여 보고합니다.",
 		GeneratedAt: time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC),
 		Customer:    "(주)테스트기업",
@@ -80,14 +81,101 @@ func TestBuildTaskHWP(t *testing.T) {
 		pos += int(sz)
 	}
 	asStr := sb.String()
-	for _, want := range []string{"(주)테스트기업", "Artex Strike", "타 사용자 개인정보 조회 (IDOR)", "JWT 서명 검증 누락"} {
+	for _, want := range []string{"(주)테스트기업", "Artex Strike", "‘26.12.28 ~ 26.12.30", "‘26.12.30", "타 사용자 개인정보 조회 (IDOR)", "JWT 서명 검증 누락"} {
 		if !strings.Contains(asStr, want) {
 			t.Errorf("Section0 missing %q", want)
 		}
 	}
-	for _, forbid := range []string{"에스케이쉴더스(주)", "20XX년"} {
+	if strings.Contains(asStr, "테스트 포털 모의해킹 결과보고서") {
+		t.Error("Section0 cover title should strip trailing duplicate report suffix")
+	}
+	for _, forbid := range []string{"에스케이쉴더스(주)", "20XX년", "XXX 선임"} {
 		if strings.Contains(asStr, forbid) {
 			t.Errorf("Section0 still contains placeholder %q", forbid)
 		}
+	}
+	if got := strings.Count(asStr, "[이미지]"); got != 3 {
+		t.Errorf("Section0 [이미지] count = %d, want 3 (cover image should be replaced with logo)", got)
+	}
+
+	binData, err := readOLEStream(b, "BIN0001.png")
+	if err != nil {
+		t.Fatalf("readOLEStream BIN0001.png: %v", err)
+	}
+	pfr := flate.NewReader(bytes.NewReader(binData))
+	pngBytes, err := io.ReadAll(pfr)
+	_ = pfr.Close()
+	if err != nil {
+		t.Fatalf("inflate BIN0001.png: %v", err)
+	}
+	if !bytes.HasPrefix(pngBytes, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'}) {
+		t.Fatal("BIN0001.png did not inflate to a valid PNG")
+	}
+
+	// Verify the 3x4 schedule table widths and merged single-line personnel cells.
+	type rec struct {
+		tag, level uint32
+		body       []byte
+	}
+	var recs []rec
+	pos = 0
+	for pos+4 <= len(raw) {
+		hdr := binary.LittleEndian.Uint32(raw[pos : pos+4])
+		pos += 4
+		tag := hdr & 0x3FF
+		lvl := (hdr >> 10) & 0x3FF
+		sz := (hdr >> 20) & 0xFFF
+		if sz == 0xFFF {
+			sz = binary.LittleEndian.Uint32(raw[pos : pos+4])
+			pos += 4
+		}
+		if pos+int(sz) > len(raw) {
+			break
+		}
+		recs = append(recs, rec{tag: tag, level: lvl, body: raw[pos : pos+int(sz)]})
+		pos += int(sz)
+	}
+	foundTbl := false
+	for i := 0; i < len(recs); i++ {
+		if recs[i].tag == hwpTagTable && len(recs[i].body) >= 8 {
+			rows := binary.LittleEndian.Uint16(recs[i].body[4:6])
+			cols := binary.LittleEndian.Uint16(recs[i].body[6:8])
+			if rows == 3 && cols == 4 && i+1 < len(recs) && recs[i+1].tag == hwpTagListHdr && len(recs[i+1].body) >= 34 {
+				if binary.LittleEndian.Uint32(recs[i+1].body[16:20]) == 7902 {
+					foundTbl = true
+					tblLvl := recs[i].level
+					for j := i + 1; j < len(recs) && recs[j].level >= tblLvl; j++ {
+						if recs[j].tag != hwpTagListHdr || recs[j].level != tblLvl || len(recs[j].body) < 34 {
+							continue
+						}
+						pc := binary.LittleEndian.Uint16(recs[j].body[0:2])
+						col := binary.LittleEndian.Uint16(recs[j].body[8:10])
+						row := binary.LittleEndian.Uint16(recs[j].body[10:12])
+						w := binary.LittleEndian.Uint32(recs[j].body[16:20])
+						switch col {
+						case 1:
+							if w != 15524 {
+								t.Errorf("schedule table col1 width = %d, want 15524", w)
+							}
+						case 2:
+							if w != 12239 {
+								t.Errorf("schedule table col2 width = %d, want 12239", w)
+							}
+						case 3:
+							if w != 9510 {
+								t.Errorf("schedule table col3 width = %d, want 9510", w)
+							}
+							if (row == 1 || row == 2) && pc != 1 {
+								t.Errorf("schedule table row=%d col=3 paraCount = %d, want 1", row, pc)
+							}
+						}
+					}
+					break
+				}
+			}
+		}
+	}
+	if !foundTbl {
+		t.Fatal("schedule 3x4 table not found in output Section0")
 	}
 }

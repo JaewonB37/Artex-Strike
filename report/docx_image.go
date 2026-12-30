@@ -32,8 +32,15 @@ const (
 // Go 표준 라이브러리가 크기를 해석할 수 있는 형식(png/jpeg/gif)만 받고, 실패하면 false를 반환해
 // 호출 측이 글 설명으로 강등할지 정한다(나쁜 이미지 하나로 보고서 전체를 실패시키지 않음).
 func (d *Docx) Image(data []byte, caption string) bool {
+	return d.ImageSized(data, caption, maxImageWidthEMU)
+}
+
+func (d *Docx) ImageSized(data []byte, caption string, maxWidthEMU int64) bool {
 	if len(data) == 0 {
 		return false
+	}
+	if maxWidthEMU <= 0 {
+		maxWidthEMU = maxImageWidthEMU
 	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
@@ -48,9 +55,9 @@ func (d *Docx) Image(data []byte, caption string) bool {
 	}
 	w := int64(cfg.Width) * pxToEMU
 	h := int64(cfg.Height) * pxToEMU
-	if w > maxImageWidthEMU {
-		h = h * maxImageWidthEMU / w
-		w = maxImageWidthEMU
+	if w > maxWidthEMU {
+		h = h * maxWidthEMU / w
+		w = maxWidthEMU
 	}
 	if h > maxImageHeightEMU {
 		w = w * maxImageHeightEMU / h

@@ -5,6 +5,7 @@ package report
 // 여기서는 조판만 한다. 내장 템플릿의 두 판식은 BuildTaskDocx / BuildFindingDocx 참조.
 
 import (
+	_ "embed"
 	"fmt"
 	"regexp"
 	"sort"
@@ -14,6 +15,9 @@ import (
 
 	"github.com/chu0119/pojun/db"
 )
+
+//go:embed artex_logo.png
+var artexLogoPNG []byte
 
 // TaskDocxInput은 총보고서의 입력.
 type TaskDocxInput struct {
@@ -225,7 +229,7 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	for i := 0; i < 3; i++ {
 		d.P("")
 	}
-	d.StyledP(in.Title, "함초롬바탕", 20, false, "000000", "center")
+	d.StyledP(cleanCoverSystemName(in.Title), "HY헤드라인M", 50, false, "000000", "center")
 	d.StyledP("모의해킹 결과보고서", "HY헤드라인M", 50, false, "000000", "center")
 	d.P("")
 	d.StyledP(in.GeneratedAt.Format("2006. 01."), "함초롬바탕", 20, false, "000000", "center")
@@ -235,7 +239,9 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	if in.Customer != "" {
 		d.StyledP("의뢰처:"+in.Customer, "함초롬바탕", 20, false, "000000", "center")
 	}
-	d.StyledP("Artex Strike", "함초롬바탕", 20, false, "000000", "center")
+	if !d.ImageSized(artexLogoPNG, "", 2_300_000) {
+		d.StyledP("Artex Strike", "함초롬바탕", 20, false, "000000", "center")
+	}
 	d.PageBreak()
 
 	// ── Page 2: Confidential Agreements ──
@@ -274,14 +280,14 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	d.P("")
 
 	d.BannerTable("2", "진단 일정 및 수행 인력", "HY헤드라인M", 30, false, "4987CC")
-	window := nz(in.TestWindow, FormatTimeUTC(in.GeneratedAt))
+	window := formatShortDateRange(in.TestWindow, in.GeneratedAt)
 	d.TemplateTable(
 		[]string{"구분", "항목", "수행 기간", "수행 인력"},
 		[][]string{
 			{"모의해킹 진단", "침투 테스트 등 모의해킹", window, "Artex Strike"},
-			{"보고서 작성", "결과분석 및 보고서 작성", in.GeneratedAt.Format("2006-01-02"), "Artex Strike"},
+			{"보고서 작성", "결과분석 및 보고서 작성", formatShortDate(in.GeneratedAt), "Artex Strike"},
 		},
-		[]int{1800, 2700, 2250, 2250},
+		[]int{1600, 3100, 2400, 1900},
 	)
 
 	d.BannerTable("3", "진단 대상", "HY헤드라인M", 30, false, "4987CC")

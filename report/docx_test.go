@@ -289,11 +289,10 @@ func TestTaskDocxAggregation(t *testing.T) {
 	if doc == "" {
 		t.Fatal("no document.xml")
 	}
-	// 새 한국 컨설팅 양식: Ⅱ. 모의해킹 수행 결과에 유형 분포표 + Ⅲ. 발견 취약점 및 대응방안
+	// 템플릿.hwp 1:1 구조 검증: Ⅰ. 개요 / Ⅱ. 모의해킹 수행 결과 / Ⅲ. 발견 취약점 및 대응방안
 	for _, frag := range []string{
-		vulnClassKO("已知漏洞"), vulnClassKO("注入"), vulnClassKO("未授权访问"),
-		"취약점 유형 분포", "관련 자산 수",
-		"Ⅱ. 모의해킹 수행 결과", "Ⅲ. 발견 취약점 및 대응방안",
+		"Ⅰ. 개요", "Ⅱ. 모의해킹 수행 결과", "Ⅲ. 발견 취약점 및 대응방안",
+		"취약점 설명", "발생 위치", "대응 방안",
 	} {
 		if !strings.Contains(doc, frag) {
 			t.Errorf("document.xml missing %q", frag)

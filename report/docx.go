@@ -220,11 +220,11 @@ func (d *Docx) Table(header []string, rows [][]string) {
 }
 
 // TableFills 행 배경색이 있는 표: fills[i]는 i번째 데이터 행의 배경색 hex(빈 문자열 또는 범위 밖 = 배경 없음).
-// 네이비(#1B365D) 헤더 + 흰색 굵은 텍스트 + 넉넉한 셀 여백 + 줄바꿈(\n) 다중 문단 지원.
+// 맑은 고딕 유지 + 연한 헤더(#DEEAF6) + 줄바꿈(\n) 다중 문단 지원.
 func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 	var b strings.Builder
 	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
-		`<w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:left w:w="130" w:type="dxa"/><w:right w:w="130" w:type="dxa"/></w:tblCellMar>` +
+		`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar>` +
 		`</w:tblPr><w:tblGrid>`)
 	for range header {
 		b.WriteString(`<w:gridCol w:w="1800"/>`)
@@ -237,7 +237,7 @@ func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 		}
 		rpr := `<w:sz w:val="20"/><w:szCs w:val="20"/>`
 		if isHeader {
-			rpr += `<w:b/><w:color w:val="FFFFFF"/>`
+			rpr += `<w:b/><w:color w:val="000000"/>`
 		}
 		lines := strings.Split(text, "\n")
 		fmt.Fprintf(&b, `<w:tc><w:tcPr>%s</w:tcPr>`, sty)
@@ -252,7 +252,7 @@ func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 	}
 	b.WriteString(`<w:tr>`)
 	for _, h := range header {
-		cell(h, "1B365D", true)
+		cell(h, "DEEAF6", true)
 	}
 	b.WriteString(`</w:tr>`)
 	for ri, r := range rows {
@@ -260,9 +260,6 @@ func (d *Docx) TableFills(header []string, rows [][]string, fills []string) {
 		fill := ""
 		if ri < len(fills) {
 			fill = fills[ri]
-		}
-		if fill == "" && ri%2 == 1 {
-			fill = "F8FAFC"
 		}
 		for i := range header {
 			v := ""

@@ -139,14 +139,12 @@ func sevRankKey(f *db.DBFinding) int {
 // 二、테스트 범위와 방법론 → 三、취약점 상세(유형별 접기 그룹+색상+재검증+트래픽 증거) →
 func riskGradeKR(sev string) string {
 	switch strings.ToLower(strings.TrimSpace(sev)) {
-	case "critical":
-		return "상 (심각)"
-	case "high":
-		return "상 (높음)"
+	case "critical", "high":
+		return "상"
 	case "medium":
-		return "중 (중간)"
+		return "중"
 	case "low":
-		return "하 (낮음)"
+		return "하"
 	default:
 		return "참고"
 	}
@@ -201,9 +199,8 @@ func extractRemediationBullets(reportText, sev string) string {
 	}
 }
 
-// BuildTaskDocx는 한국 보안 컨설팅 표준 양식(표지 → Confidential Agreements → 차례 →
-// Ⅰ. 개요 → Ⅱ. 모의해킹 수행 결과 → Ⅲ. 발견 취약점 및 대응방안 → Ⅳ. 별첨)과
-// 현대 레드팀 리포팅(SpecterOps Attack Narrative + MITRE ATT&CK)을 결합해 보고서를 생성한다.
+// BuildTaskDocx는 업로드된 템플릿.hwp 구조(표지 → Confidential Agreements → 차례 →
+// Ⅰ. 개요 → Ⅱ. 모의해킹 수행 결과 → Ⅲ. 발견 취약점 및 대응방안 → Ⅳ. 별첨)를 그대로 따른다.
 func BuildTaskDocx(in TaskDocxInput) *Docx {
 	d := NewDocx()
 	d.SetArtifactImageResolver(in.ArtifactImage)
@@ -211,16 +208,8 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 		d.SetHeaderText(in.PageHeader)
 	}
 
-	grade, riskSummary := overallRiskRating(in.Findings)
-	critCnt := countSev(in.Findings, "critical")
-	highCnt := countSev(in.Findings, "high")
-	medCnt := countSev(in.Findings, "medium")
-	lowCnt := countSev(in.Findings, "low")
+	_, riskSummary := overallRiskRating(in.Findings)
 	customerLabel := nz(in.Customer, "고객사")
-	classification := in.Classification
-	if classification == "" {
-		classification = "내부 자료 · 인가된 대상에 한함"
-	}
 
 	// ── Page 1: 표지 ──
 	for i := 0; i < 4; i++ {
@@ -229,26 +218,23 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	d.CoverLine(fmt.Sprintf("%d년 %s 정보시스템 보안 진단", in.GeneratedAt.Year(), customerLabel), 24, false)
 	d.CoverLine("", 0, false)
 	d.CoverLine(in.Title, 32, true)
-	d.CoverLineColored("모의해킹 결과보고서", 52, "1B365D", true)
+	d.CoverLineColored("모의해킹 결과보고서", 52, "315F97", true)
 	d.CoverLine("", 0, false)
 	d.CoverLine(in.GeneratedAt.Format("2006. 01."), 26, false)
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 4; i++ {
 		d.CoverLine("", 0, false)
 	}
 	if in.Customer != "" {
-		d.CoverLine("의뢰처:"+in.Customer, 26, false)
+		d.CoverLine("의뢰처:"+in.Customer, 24, false)
 	}
-	d.CoverLine(classification, 22, false)
-	d.CoverLine("종합 보안 등급: "+grade, 24, true)
-	d.CoverLine(fmt.Sprintf("발견 취약점 총 %d건 (심각 %d / 높음 %d / 중간 %d / 낮음 %d)", len(in.Findings), critCnt, highCnt, medCnt, lowCnt), 22, false)
 	d.CoverLine("Artex Strike", 24, true)
 	d.PageBreak()
 
 	// ── Page 2: Confidential Agreements ──
 	d.H1("Confidential Agreements")
-	d.P(fmt.Sprintf("Artex Strike는 최선의 노력과 성의를 다하여 수행한 %s IT 취약점 진단·모의해킹 평가의 결과물로서 본 보고서를 제출합니다.", customerLabel))
+	d.P(fmt.Sprintf("Artex Strike는 최선의 노력과 성의를 다하여 수행한 %s IT취약점 진단‧평가 컨설팅의 결과물로서 본 보고서를 제출합니다.", customerLabel))
 	d.P("본 보고서에는 고객사와 관련한 기밀사항이 포함되어 있으므로 내부의 정보보안 담당자 및 승인 받은 관련자에 한하여 열람이 가능하도록 관리하여 주시기 바랍니다.")
-	d.P("아울러 사업 수행을 위하여 적용한 고유한 점검 방법론과 기술에 대해서는 전체 또는 부분을 외부에 유출하거나 무단으로 사용할 수 없으므로 유의하여 주시기 바랍니다.")
+	d.P("아울러 사업 수행을 위하여 적용한 Artex Strike의 고유한 방법과 기술에 대해서는 전체 또는 부분을 외부에 유출하거나 무단으로 사용할 수 없으므로 유의하여 주시기 바랍니다.")
 	d.P("Artex Strike는 고객사의 동의 및 승인 없이 본 보고서의 내용을 보관 또는 활용하지 않을 것을 약속드립니다.")
 	d.P("")
 	d.Table(
@@ -257,31 +243,25 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			{"작성일자", in.GeneratedAt.Format("2006년 01월 02일")},
 			{"검 토 자", customerLabel},
 			{"작 성 자", "Artex Strike"},
-			{"문서 등급", classification},
 		},
 	)
 	d.PageBreak()
 
-	// ── Page 3: 차 례 ──
-	d.CoverLineColored("차  례", 36, "1B365D", true)
+	// ── Page 3: 차  례 ──
+	d.CoverLineColored("차  례", 36, "315F97", true)
 	d.P("")
-	d.Table(
-		[]string{"구분", "주요 내용"},
-		[][]string{
-			{"[ 요 약 ]", "종합 보안 등급 · 발견 취약점 총괄 현황 · 주요 공격 경로"},
-			{"Ⅰ. 개요", "목적 · 진단 일정 및 수행 인력 · 진단 대상 · 시나리오 및 방법론"},
-			{"Ⅱ. 모의해킹 수행 결과", "총평 · 공격 시나리오 요약 · 등급 기준 및 조치 우선순위 로드맵"},
-			{"Ⅲ. 발견 취약점 및 대응방안", "취약점별 요약 카드 · 비전공자 설명 · 상세 증적 · 대응 방안"},
-			{"Ⅳ. 별첨", "진단 대상 자산 전체 목록 및 부가 자료"},
-		},
-	)
+	d.P("[ 요 약 ]")
+	d.P("Ⅰ. 개요")
+	d.P("Ⅱ. 모의해킹 수행 결과")
+	d.P("Ⅲ. 발견 취약점 및 대응방안")
+	d.P("Ⅳ. 별첨")
 	d.TOC()
 	d.PageBreak()
 
 	// ── Ⅰ. 개요 ──
 	d.H1("Ⅰ. 개요")
 	d.H2("1. 목적")
-	d.P("□ 대상 정보시스템에 모의해킹 침투테스트를 수행하여 잠재적인 취약점 및 보안 대책의 미비점을 파악하고 대응 방안을 제시함으로써 정보시스템의 안정성과 신뢰성을 제고함.")
+	d.P("□ 대상 정보시스템에 모의해킹 침투테스트를 시도하여 잠재적인 취약점 및 보안 대책의 미비점을 파악하고 대응 방안을 제시하여 정보시스템에 대한 안정성과 신뢰성 제고")
 
 	d.H2("2. 진단 일정 및 수행 인력")
 	window := nz(in.TestWindow, FormatTimeUTC(in.GeneratedAt))
@@ -289,7 +269,7 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 		[]string{"구분", "항목", "수행 기간", "수행 인력"},
 		[][]string{
 			{"모의해킹 진단", "침투 테스트 등 모의해킹", window, "Artex Strike"},
-			{"보고서 작성", "결과 분석 및 보고서 작성", in.GeneratedAt.Format("2006-01-02"), "Artex Strike"},
+			{"보고서 작성", "결과분석 및 보고서 작성", in.GeneratedAt.Format("2006-01-02"), "Artex Strike"},
 		},
 	)
 
@@ -325,48 +305,14 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			idx++
 		}
 	}
-	if len(targetRows) > 0 {
-		d.Table([]string{"No", "구분", "URL / 도메인", "IP"}, targetRows)
+	if len(targetRows) == 0 {
+		targetRows = append(targetRows, []string{"1", "-", "-", "-"})
 	}
-	if len(in.AssetCounts) > 0 {
-		types := make([]string, 0, len(in.AssetCounts))
-		for k := range in.AssetCounts {
-			types = append(types, k)
-		}
-		sort.Strings(types)
-		parts := make([]string, 0, len(types))
-		total := 0
-		for _, ty := range types {
-			parts = append(parts, fmt.Sprintf("%s %d건", assetTypeCN(ty), in.AssetCounts[ty]))
-			total += in.AssetCounts[ty]
-		}
-		d.P(fmt.Sprintf("※ 범위 내 총 자산 %d건 (%s). 전체 목록은 Ⅳ. 별첨을 참조하십시오.", total, strings.Join(parts, ", ")))
-	}
+	d.Table([]string{"No", "진단 대상 명", "URL", "IP"}, targetRows)
 
-	d.H2("4. 모의해킹 시나리오 및 방법론")
+	d.H2("4. 모의해킹 시나리오")
 	if in.Goal != "" {
 		d.P("□ " + in.Goal)
-	}
-	d.P("본 진단은 OWASP WSTG, OWASP API Security Top 10, PTES, NIST SP 800-115 및 MITRE ATT&CK 기준에 따라 수행했습니다. " +
-		"AI 멀티 에이전트 자율 보안 진단 플랫폼 Artex Strike가 계획·정찰·검증·증거 수집 전 과정을 수행했으며, 모든 취약점은 재현 가능한 증거로 뒷받침됩니다.")
-	if len(in.Goals) > 0 {
-		met, total := GoalTally(in.Goals)
-		d.P(fmt.Sprintf("목표 달성 현황: 총 %d개 목표 중 %d개 달성 입증.", total, met))
-		gRows := make([][]string, 0, len(in.Goals))
-		for _, g := range in.Goals {
-			st := "미달성"
-			if g.Met() {
-				st = "달성"
-			}
-			gRows = append(gRows, []string{g.Text, st, nz(g.Criteria, "-")})
-		}
-		d.Table([]string{"목표", "상태", "검수 기준"}, gRows)
-	}
-	if c := in.Coverage; c != nil {
-		d.P(fmt.Sprintf("커버리지 현황: 범위 내 자산 %d개 중 접근 완료 %d개, 진행 중 %d개, 확인된 취약점 %d건.", c.Assets, c.Tested, c.InProgress, c.Findings))
-		if c.Note != "" {
-			d.P("제외 및 유의 사항: " + c.Note)
-		}
 	}
 	d.PageBreak()
 
@@ -391,91 +337,10 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			sFills = append(sFills, SeverityHexSoft(f.Severity))
 		}
 		d.TableFills([]string{"No", "취약점", "위험도", "점검 결과"}, sRows, sFills)
-		if critCnt > 0 || highCnt > 0 {
-			d.P("* 상기 취약점은 위험도를 고려하여 즉시 ~ 2주 내 이행 조치를 권고드립니다.")
-		} else {
-			d.P("* 상기 취약점은 정기 개발·운영 일정에 맞춰 단계적 조치를 권고드립니다.")
-		}
+		d.P("*상기 취약점은 위험도를 고려하여 2주 내 이행 조치 권고드립니다.")
 	} else {
 		d.P("※ 이번 진단 범위 내에서 확인된 취약점이 없습니다.")
 	}
-
-	if groups := groupByClass(in.Findings); len(groups) > 0 {
-		d.H2("취약점 유형 분포")
-		gRows := make([][]string, 0, len(groups))
-		for _, g := range groups {
-			gRows = append(gRows, []string{vulnClassKO(g.class), fmt.Sprint(len(g.items)), fmt.Sprint(len(g.assets))})
-		}
-		d.Table([]string{"취약점 유형", "건수", "관련 자산 수"}, gRows)
-	}
-
-	// 2. 주요 공격 시나리오 요약 (Attack Narrative — SpecterOps/Ghostwriter 스타일)
-	detCounts := map[string]int{"alerted": 0, "logged": 0, "blocked": 0, "missed": 0, "untested": 0}
-	techSet := map[string]bool{}
-	hasRedTeam := false
-	for _, m := range in.RedTeamMeta {
-		if len(m.MitreTechniques) > 0 || (m.DetectionStatus != "" && m.DetectionStatus != "untested") {
-			hasRedTeam = true
-		}
-		for _, tid := range m.MitreTechniques {
-			techSet[tid] = true
-		}
-		st := strings.ToLower(strings.TrimSpace(m.DetectionStatus))
-		if st == "" {
-			st = "untested"
-		}
-		detCounts[st]++
-	}
-	if ap := in.AttackPath; ap != nil {
-		for _, tid := range ap.MitreTechniques {
-			techSet[tid] = true
-			hasRedTeam = true
-		}
-		if len(ap.EntryAssets) > 0 || len(ap.VerifiedCredentials) > 0 {
-			d.H2("2. 주요 공격 시나리오 요약 (Attack Narrative)")
-			d.P("공격자의 관점에서 외부 진입부터 권한 확보 및 핵심 자산 영향까지의 흐름을 요약했습니다.")
-			apRows := [][]string{
-				{"1단계 · 외부 진입", fmt.Sprintf("진입 대상 자산 %d개 식별 (%s)", len(ap.EntryAssets), nz(strings.Join(limitStrings(ap.EntryAssets, 5), ", "), "-"))},
-				{"2단계 · 자격 증명", fmt.Sprintf("확인된 자격 증명 메타데이터 %d건 (평문 미저장, 마스킹 힌트 관리)", len(ap.VerifiedCredentials))},
-				{"3단계 · 취약점 악용", fmt.Sprintf("확인된 보안 취약점 %d건 연계 (심각 %d / 높음 %d / 중간 %d / 낮음 %d)", len(sorted), critCnt, highCnt, medCnt, lowCnt)},
-			}
-			d.Table([]string{"단계", "요약 내용"}, apRows)
-		}
-	}
-	if hasRedTeam {
-		d.H2("MITRE ATT&CK 및 블루팀 탐지 현황 (Purple Team)")
-		var tids []string
-		for tid := range techSet {
-			tids = append(tids, tid)
-		}
-		sort.Strings(tids)
-		if len(tids) > 0 {
-			d.P("식별된 공격 기법(ATT&CK ID): " + strings.Join(tids, ", "))
-		}
-		d.Table(
-			[]string{"탐지 상태", "건수", "설명"},
-			[][]string{
-				{"경보 탐지 (Alerted)", fmt.Sprint(detCounts["alerted"]), "보안 경보(SIEM/EDR/WAF) 정상 발생"},
-				{"로그 기록 (Logged)", fmt.Sprint(detCounts["logged"]), "로그는 기록됐으나 경보 규칙 보강 필요"},
-				{"사전 차단 (Blocked)", fmt.Sprint(detCounts["blocked"]), "보안 장비/정책에서 사전 차단됨"},
-				{"미탐 (Missed)", fmt.Sprint(detCounts["missed"]), "로그·경보 미확인 (탐지 공백 개선 권고)"},
-				{"미검증 (Untested)", fmt.Sprint(detCounts["untested"]), "블루팀과 탐지 여부 교차 확인 대기"},
-			},
-		)
-	}
-
-	d.H2("3. 심각도 등급 기준 및 조치 우선순위")
-	d.TableFills(
-		[]string{"위험도", "등급", "비즈니스 영향 (쉬운 설명)", "권장 조치 기한"},
-		[][]string{
-			{"상", "심각 (Critical)", "중요 정보 유출, 계정·시스템 장악, 서비스 중단 직결 위험", "즉시 ~ 72시간 이내"},
-			{"상", "높음 (High)", "비인가 접근·권한 상승 가능성이 높아 조기 차단 필요", "7일 ~ 2주 이내"},
-			{"중", "중간 (Medium)", "특정 조건에서 악용되거나 추가 공격의 발판이 될 수 있음", "30일 이내"},
-			{"하", "낮음 (Low)", "즉시 피해 가능성은 낮으나 전반적 보안 강화를 위한 권고", "정기 업데이트 반영"},
-		},
-		[]string{SeverityHexSoft("critical"), SeverityHexSoft("high"), SeverityHexSoft("medium"), SeverityHexSoft("low")},
-	)
-	writeRemediationRoadmap(d, in.Findings)
 	d.PageBreak()
 
 	// ── Ⅲ. 발견 취약점 및 대응방안 ──
@@ -487,29 +352,19 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 		} else {
 			d.H2(title)
 		}
-		rt := in.RedTeamMeta[f.ID]
 		affectedText := "-"
 		if len(f.AssetIDs) > 0 {
 			affectedText = assetNames(f.AssetIDs, in.AssetNames)
 		}
-		descLines := "• " + businessImpactBrief(f.Severity)
+		descText := "• -"
 		if s := strings.TrimSpace(f.Summary); s != "" {
-			descLines += "\n• " + s
-		}
-		locLines := "• 영향 자산: " + affectedText
-		if len(rt.MitreTechniques) > 0 {
-			locLines += "\n• MITRE ATT&CK: " + strings.Join(rt.MitreTechniques, ", ")
-		}
-		locLines += "\n• 블루팀 탐지: " + detectionStatusKO(rt.DetectionStatus)
-		if strings.TrimSpace(rt.DetectionNotes) != "" {
-			locLines += " (" + strings.TrimSpace(rt.DetectionNotes) + ")"
+			descText = "• " + s
 		}
 		d.Table(
 			[]string{"항목", "내용"},
 			[][]string{
-				{"위험도", fmt.Sprintf("%s  (권장 조치 기한: %s)", riskGradeKR(f.Severity), remediationSLA(f.Severity))},
-				{"취약점 설명", descLines},
-				{"발생 위치", locLines},
+				{"취약점 설명", descText},
+				{"발생 위치", "• url/자산: " + affectedText},
 				{"대응 방안", extractRemediationBullets(f.Report, f.Severity)},
 			},
 		)
@@ -517,11 +372,10 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			d.P(fmt.Sprintf("영향 자산:%s", affectedText))
 		}
 		if body := strings.TrimSpace(f.Report); body != "" {
-			d.H3("상세 검증 과정 및 기술 분석")
 			writeMarkdownish(d, body)
 		}
 		if ev := strings.TrimSpace(f.Evidence); ev != "" {
-			d.H3("[Request / 증적]")
+			d.P("[Request]")
 			d.Code(ev)
 		}
 		writeTrafficEvidenceDocx(d, f)

@@ -118,19 +118,28 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	// Query pool: KEV first (exploited in the wild → PoC most valuable), then
-	// the latest NVD window records, capped hard by the unauthenticated budget.
+	// Query pool: KEV and KVE/KNVD first, skipping entries that already have PoCs
+	// so every round expands coverage instead of re-scanning the same top items.
+	// Cap per-run batch size so unauthenticated runs finish cleanly within ~3 minutes.
+	batchLimit := 30
+	sleepDur := 6 * time.Second
+	if client.Token != "" {
+		batchLimit = 200
+		sleepDur = 1 * time.Second
+	}
 	rows, err := st.db.QueryContext(ctx, `SELECT cve_id FROM vuln_cves
-		WHERE kev = true
+		WHERE (kev = true
 		   OR source = 'knvd'
 		   OR cve_id LIKE 'KVE-%'
 		   OR description LIKE '[KISA KNVD]%'
-		   OR published_at > now() - interval '30 days'
+		   OR refs::text LIKE '%knvd.krcert.or.kr%'
+		   OR published_at > now() - interval '30 days')
+		  AND NOT EXISTS (SELECT 1 FROM vuln_pocs p WHERE p.cve_id = vuln_cves.cve_id)
 		ORDER BY kev DESC,
-		         (source = 'knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%') DESC,
+		         (source = 'knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%' OR refs::text LIKE '%knvd.krcert.or.kr%') DESC,
 		         GREATEST(COALESCE(cvss_score,0), 0) DESC,
 		         published_at DESC
-		LIMIT 400`)
+		LIMIT $1`, batchLimit)
 	if err != nil {
 		return err
 	}
@@ -142,6 +151,17 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 		}
 	}
 	rows.Close()
+	savePocProgress := func(fetched, failures int, errMsg string) error {
+		var totalPocs int64
+		if qerr := st.db.QueryRowContext(ctx, `SELECT count(*) FROM vuln_pocs`).Scan(&totalPocs); qerr != nil {
+			totalPocs = int64(fetched)
+		}
+		state.LastSyncAt = nowPtr()
+		state.TotalSynced = totalPocs
+		state.Enabled = true
+		state.LastError = errMsg
+		return st.SaveSyncState(ctx, state)
+	}
 	fetched := 0
 	failures := 0
 	for _, cveID := range targets {
@@ -176,26 +196,21 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 			}
 		}
 		fetched++
-		sleepDur := 6 * time.Second // stay safely under unauthenticated 10/min search cap
-		if client.Token != "" {
-			sleepDur = 2 * time.Second
+		if fetched%10 == 0 {
+			_ = savePocProgress(fetched, failures, "")
 		}
 		time.Sleep(sleepDur)
 	}
-	state.LastSyncAt = nowPtr()
-	state.TotalSynced = int64(fetched)
-	state.Enabled = true
+	errMsg := ""
 	if ctx.Err() != nil {
-		state.LastError = ctx.Err().Error()
-	} else if failures > 0 {
-		state.LastError = fmt.Sprintf("%d/%d lookups failed", failures, fetched+failures)
-	} else {
-		state.LastError = ""
+		errMsg = ctx.Err().Error()
+	} else if failures > 0 && fetched == 0 {
+		errMsg = fmt.Sprintf("%d/%d lookups failed", failures, fetched+failures)
 	}
-	if err := st.SaveSyncState(ctx, state); err != nil {
+	if err := savePocProgress(fetched, failures, errMsg); err != nil {
 		return err
 	}
-	log.Printf("[vulnintel] poc synced: %d CVE lookups", fetched)
+	log.Printf("[vulnintel] poc synced: %d CVE/KVE lookups (total pocs=%d)", fetched, state.TotalSynced)
 	return nil
 }
 

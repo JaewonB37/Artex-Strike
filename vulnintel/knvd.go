@@ -190,7 +190,11 @@ func syncKNVD(ctx context.Context, st *Store, cfg Config) error {
 				ON CONFLICT (cve_id) DO UPDATE SET
 				  title = CASE WHEN COALESCE(vuln_cves.title,'')='' THEN EXCLUDED.title ELSE vuln_cves.title END,
 				  description = CASE WHEN COALESCE(vuln_cves.description,'')='' THEN EXCLUDED.description ELSE vuln_cves.description END,
-				  refs = COALESCE(vuln_cves.refs, EXCLUDED.refs),
+				  refs = CASE
+				    WHEN vuln_cves.refs IS NULL THEN EXCLUDED.refs
+				    WHEN vuln_cves.refs::text LIKE '%knvd.krcert.or.kr%' THEN vuln_cves.refs
+				    ELSE vuln_cves.refs || EXCLUDED.refs
+				  END,
 				  synced_at = now()`,
 				id, it.Title, it.Description, pubPtr, pubPtr, string(refsRaw))
 			if qerr != nil {

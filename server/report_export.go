@@ -188,7 +188,7 @@ func (s *Server) exportTaskDocx(w http.ResponseWriter, r *http.Request) {
 	}
 	rtMeta, _ := s.m.pg.GetFindingsRedTeamMeta(fids)
 	attackPath, _ := s.m.pg.TaskAttackPath(taskID)
-	doc := report.BuildTaskDocx(report.TaskDocxInput{
+	taskInput := report.TaskDocxInput{
 		Title:          fmt.Sprintf("보안 진단 보고서 — %s", t.Description),
 		Goal:           t.Goal,
 		GeneratedAt:    time.Now(),
@@ -205,9 +205,21 @@ func (s *Server) exportTaskDocx(w http.ResponseWriter, r *http.Request) {
 		Coverage:       s.reportCoverage(t),
 		RedTeamMeta:    rtMeta,
 		AttackPath:     attackPath,
-	})
+	}
+	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
+	if format == "" || format == "hwp" {
+		name := fmt.Sprintf("artex-strike-report-task%s-%s.hwp", t.ID, time.Now().Format("20060102"))
+		w.Header().Set("Content-Type", report.HWPContentType)
+		w.Header().Set("Content-Disposition", attachmentDisposition(name))
+		w.WriteHeader(200)
+		if err := report.BuildTaskHWP(taskInput, w); err != nil {
+			log.Printf("[report] %s 생성 실패: %v", name, err)
+		}
+		return
+	}
+	doc := report.BuildTaskDocx(taskInput)
 	name := fmt.Sprintf("artex-strike-report-task%s-%s.docx", t.ID, time.Now().Format("20060102"))
-	writeReportDownload(w, r.URL.Query().Get("format"), name, doc)
+	writeReportDownload(w, format, name, doc)
 }
 
 // artifactImageResolver는 증거 첨부 이미지 해석기(v0.5.0): 이 작업의 이미지 첨부만 해석하며

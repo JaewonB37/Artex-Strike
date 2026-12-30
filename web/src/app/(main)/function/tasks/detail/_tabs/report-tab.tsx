@@ -114,7 +114,7 @@ export function ReportTab({ taskId }: { taskId: string }) {
               onClick={async () => {
                 setExporting(true);
                 try {
-                  await api.downloadTaskDocx(taskId, "hwpx");
+                  await api.downloadTaskDocx(taskId, "hwp");
                   toast.success(tfNow("findings.hwpxStarted", "HWPX 다운로드 시작(증거 첨부 포함, 파일이 크니 잠시 기다리세요)"));
                 } catch (e) {
                   toast.error(tfNow("findings.i031", "내보내기 실패: {message}", { message: (e as Error).message }));

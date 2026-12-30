@@ -281,6 +281,122 @@ func (d *Docx) PageBreak() {
 	d.buf.WriteString(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`)
 }
 
+// StyledP writes a paragraph with explicit font, half-point size, bold, hex color, and alignment.
+func (d *Docx) StyledP(text, font string, halfPt int, bold bool, color, align string) {
+	if align == "" {
+		align = "left"
+	}
+	rpr := fmt.Sprintf(`<w:rFonts w:ascii="%s" w:hAnsi="%s" w:eastAsia="%s" w:cs="%s"/>`, esc(font), esc(font), esc(font), esc(font))
+	if halfPt > 0 {
+		rpr += fmt.Sprintf(`<w:sz w:val="%d"/><w:szCs w:val="%d"/>`, halfPt, halfPt)
+	}
+	if bold {
+		rpr += `<w:b/>`
+	} else {
+		rpr += `<w:b w:val="0"/>`
+	}
+	if color != "" {
+		rpr += fmt.Sprintf(`<w:color w:val="%s"/>`, color)
+	}
+	fmt.Fprintf(&d.buf, `<w:p><w:pPr><w:spacing w:line="260" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="%s"/></w:pPr><w:r><w:rPr>%s</w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, align, rpr, esc(text))
+}
+
+func (d *Docx) writeCellLines(b *strings.Builder, text, font string, halfPt int, bold bool, color, fill, align string) {
+	sty := ""
+	if fill != "" {
+		sty = fmt.Sprintf(`<w:shd w:val="clear" w:fill="%s"/>`, fill)
+	}
+	rpr := fmt.Sprintf(`<w:rFonts w:ascii="%s" w:hAnsi="%s" w:eastAsia="%s" w:cs="%s"/><w:sz w:val="%d"/><w:szCs w:val="%d"/>`,
+		esc(font), esc(font), esc(font), esc(font), halfPt, halfPt)
+	if bold {
+		rpr += `<w:b/>`
+	}
+	if color != "" {
+		rpr += fmt.Sprintf(`<w:color w:val="%s"/>`, color)
+	}
+	fmt.Fprintf(b, `<w:tc><w:tcPr>%s</w:tcPr>`, sty)
+	for _, ln := range strings.Split(text, "\n") {
+		fmt.Fprintf(b, `<w:p><w:pPr><w:spacing w:line="260" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="%s"/></w:pPr><w:r><w:rPr>%s</w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, align, rpr, esc(ln))
+	}
+	b.WriteString(`</w:tc>`)
+}
+
+// BannerTable emits a 1x2 colored section banner table matching 템플릿.hwp (10% / 90%).
+func (d *Docx) BannerTable(num, title, font string, halfPt int, bold bool, bgHex string) {
+	var b strings.Builder
+	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
+		`<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar>` +
+		`</w:tblPr><w:tblGrid><w:gridCol w:w="900"/><w:gridCol w:w="8100"/></w:tblGrid><w:tr>`)
+	d.writeCellLines(&b, num, font, halfPt, true, "FFFFFF", bgHex, "center")
+	d.writeCellLines(&b, title, font, halfPt, bold, "FFFFFF", bgHex, "left")
+	b.WriteString(`</w:tr></w:tbl><w:p/>`)
+	d.buf.WriteString(b.String())
+}
+
+// KeyValueTable emits a headerless Nx2 table matching 템플릿.hwp (20% label / 80% value).
+func (d *Docx) KeyValueTable(rows [][2]string, labelFont, valFont, labelBg, valColor string) {
+	var b strings.Builder
+	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
+		`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar>` +
+		`</w:tblPr><w:tblGrid><w:gridCol w:w="1800"/><w:gridCol w:w="7200"/></w:tblGrid>`)
+	for _, r := range rows {
+		b.WriteString(`<w:tr>`)
+		d.writeCellLines(&b, r[0], labelFont, 20, false, "000000", labelBg, "center")
+		d.writeCellLines(&b, r[1], valFont, 20, false, valColor, "FFFFFF", "left")
+		b.WriteString(`</w:tr>`)
+	}
+	b.WriteString(`</w:tbl><w:p/>`)
+	d.buf.WriteString(b.String())
+}
+
+// BoxTable emits a 1x1 shaded box matching 템플릿.hwp ([Request] gray box #E5E5E5).
+func (d *Docx) BoxTable(text, font string, halfPt int, bgHex string) {
+	var b strings.Builder
+	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
+		`<w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar>` +
+		`</w:tblPr><w:tblGrid><w:gridCol w:w="9000"/></w:tblGrid><w:tr>`)
+	d.writeCellLines(&b, text, font, halfPt, false, "000000", bgHex, "left")
+	b.WriteString(`</w:tr></w:tbl><w:p/>`)
+	d.buf.WriteString(b.String())
+}
+
+// TemplateTable emits a multi-column table with exact column widths and #DEE5F6 header fill.
+func (d *Docx) TemplateTable(header []string, rows [][]string, colWidths []int) {
+	var b strings.Builder
+	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/>` +
+		`<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar>` +
+		`</w:tblPr><w:tblGrid>`)
+	for i := range header {
+		w := 1800
+		if i < len(colWidths) && colWidths[i] > 0 {
+			w = colWidths[i]
+		}
+		fmt.Fprintf(&b, `<w:gridCol w:w="%d"/>`, w)
+	}
+	b.WriteString(`</w:tblGrid><w:tr>`)
+	for _, h := range header {
+		d.writeCellLines(&b, h, "함초롬바탕", 20, true, "000000", "DEE5F6", "center")
+	}
+	b.WriteString(`</w:tr>`)
+	for _, r := range rows {
+		b.WriteString(`<w:tr>`)
+		for i := range header {
+			v := ""
+			if i < len(r) {
+				v = r[i]
+			}
+			align := "left"
+			if i == 0 || (len(header) == 4 && i == 2) {
+				align = "center"
+			}
+			d.writeCellLines(&b, v, "함초롬바탕", 20, false, "000000", "FFFFFF", align)
+		}
+		b.WriteString(`</w:tr>`)
+	}
+	b.WriteString(`</w:tbl><w:p/>`)
+	d.buf.WriteString(b.String())
+}
+
 // coverLineSpacing 표지 줄 간격: 2호 글자(≥20pt, 표지 문서 제목)는 35pt —
 // 28pt exact는 2호 글자를 담지 못해 Word/LibreOffice가 자형 위아래를 잘라낸다(사용자 실측
 // 「행간이 전부 틀림」의 주원인 중 하나, GB/T 9704 실무 확정: 제목 행간 35pt). 나머지는 28pt.

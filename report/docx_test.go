@@ -126,11 +126,14 @@ func TestBuildTaskDocxAndFindingDocx(t *testing.T) {
 	for _, frag := range []string{
 		"영향 자산:10.0.0.5, admin.example.com", // A8 읽을 수 있는 이름
 		"최근 재테스트:" + retestVerdictCN("reproduced"),                         // A9 재시험 절
-		"<w:color w:val=\"C00000\"/>",      // A2 critical 제목 색칠
+		"HY헤드라인M",
+		"함초롬돋움",
+		"함초롬바탕",
+		"132D48",
+		"4987CC",
+		"DEE5F6",
+		"E5E5E5",
 		"Confidential Agreements",
-		"Ⅰ. 개요",
-		"Ⅱ. 모의해킹 수행 결과",
-		"Ⅲ. 발견 취약점 및 대응방안",
 		"취약점 설명",
 		"발생 위치",
 		"대응 방안",
@@ -289,10 +292,11 @@ func TestTaskDocxAggregation(t *testing.T) {
 	if doc == "" {
 		t.Fatal("no document.xml")
 	}
-	// 템플릿.hwp 1:1 구조 검증: Ⅰ. 개요 / Ⅱ. 모의해킹 수행 결과 / Ⅲ. 발견 취약점 및 대응방안
+	// 템플릿.hwp 1:1 폰트/배너/표 검증
 	for _, frag := range []string{
-		"Ⅰ. 개요", "Ⅱ. 모의해킹 수행 결과", "Ⅲ. 발견 취약점 및 대응방안",
+		"132D48", "4987CC", "DEE5F6",
 		"취약점 설명", "발생 위치", "대응 방안",
+		"HY헤드라인M", "함초롬돋움", "함초롬바탕",
 	} {
 		if !strings.Contains(doc, frag) {
 			t.Errorf("document.xml missing %q", frag)

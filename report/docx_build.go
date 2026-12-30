@@ -199,8 +199,14 @@ func extractRemediationBullets(reportText, sev string) string {
 	}
 }
 
-// BuildTaskDocx는 업로드된 템플릿.hwp 구조(표지 → Confidential Agreements → 차례 →
-// Ⅰ. 개요 → Ⅱ. 모의해킹 수행 결과 → Ⅲ. 발견 취약점 및 대응방안 → Ⅳ. 별첨)를 그대로 따른다.
+// BuildTaskDocx는 업로드된 템플릿.hwp의 폰트·크기·색상·표 구조를 1:1로 재현한다.
+//   - 표지: 함초롬바탕 10pt / HY헤드라인M 25pt
+//   - Confidential Agreements: 맑은 고딕 20pt Bold / 함초롬바탕 10pt / 3x2 표(DEE5F6)
+//   - 차례: 함초롬돋움 16pt Bold
+//   - 장 배너(Ⅰ~Ⅳ): 1x2 표 #132D48, 함초롬돋움 15pt Bold 흰색
+//   - 절 배너(1~4): 1x2 표 #4987CC, HY헤드라인M 15pt 흰색
+//   - 취약점 요약 표: 헤더 없는 3x2 표(DEE5F6 / #111827, 함초롬바탕 10pt)
+//   - [Request] 박스: 1x1 표 #E5E5E5, 함초롬바탕 10pt
 func BuildTaskDocx(in TaskDocxInput) *Docx {
 	d := NewDocx()
 	d.SetArtifactImageResolver(in.ArtifactImage)
@@ -213,67 +219,72 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 
 	// ── Page 1: 표지 ──
 	for i := 0; i < 4; i++ {
-		d.CoverLine("", 0, false)
+		d.P("")
 	}
-	d.CoverLine(fmt.Sprintf("%d년 %s 정보시스템 보안 진단", in.GeneratedAt.Year(), customerLabel), 24, false)
-	d.CoverLine("", 0, false)
-	d.CoverLine(in.Title, 32, true)
-	d.CoverLineColored("모의해킹 결과보고서", 52, "315F97", true)
-	d.CoverLine("", 0, false)
-	d.CoverLine(in.GeneratedAt.Format("2006. 01."), 26, false)
+	d.StyledP(fmt.Sprintf("%d년 %s 정보시스템 보안 진단", in.GeneratedAt.Year(), customerLabel), "함초롬바탕", 20, false, "000000", "left")
+	for i := 0; i < 3; i++ {
+		d.P("")
+	}
+	d.StyledP(in.Title, "함초롬바탕", 20, false, "000000", "center")
+	d.StyledP("모의해킹 결과보고서", "HY헤드라인M", 50, false, "000000", "center")
+	d.P("")
+	d.StyledP(in.GeneratedAt.Format("2006. 01."), "함초롬바탕", 20, false, "000000", "center")
 	for i := 0; i < 4; i++ {
-		d.CoverLine("", 0, false)
+		d.P("")
 	}
 	if in.Customer != "" {
-		d.CoverLine("의뢰처:"+in.Customer, 24, false)
+		d.StyledP("의뢰처:"+in.Customer, "함초롬바탕", 20, false, "000000", "center")
 	}
-	d.CoverLine("Artex Strike", 24, true)
+	d.StyledP("Artex Strike", "함초롬바탕", 20, false, "000000", "center")
 	d.PageBreak()
 
 	// ── Page 2: Confidential Agreements ──
-	d.H1("Confidential Agreements")
-	d.P(fmt.Sprintf("Artex Strike는 최선의 노력과 성의를 다하여 수행한 %s IT취약점 진단‧평가 컨설팅의 결과물로서 본 보고서를 제출합니다.", customerLabel))
-	d.P("본 보고서에는 고객사와 관련한 기밀사항이 포함되어 있으므로 내부의 정보보안 담당자 및 승인 받은 관련자에 한하여 열람이 가능하도록 관리하여 주시기 바랍니다.")
-	d.P("아울러 사업 수행을 위하여 적용한 Artex Strike의 고유한 방법과 기술에 대해서는 전체 또는 부분을 외부에 유출하거나 무단으로 사용할 수 없으므로 유의하여 주시기 바랍니다.")
-	d.P("Artex Strike는 고객사의 동의 및 승인 없이 본 보고서의 내용을 보관 또는 활용하지 않을 것을 약속드립니다.")
+	d.StyledP("Confidential Agreements", "맑은 고딕", 40, true, "000000", "left")
 	d.P("")
-	d.Table(
-		[]string{"항목", "내용"},
-		[][]string{
+	d.StyledP(fmt.Sprintf("Artex Strike는 최선의 노력과 성의를 다하여 수행한 %s IT취약점 진단‧평가 컨설팅의 결과물로서 본 보고서를 제출합니다.", customerLabel), "함초롬바탕", 20, false, "000000", "both")
+	d.StyledP("본 보고서에는 고객사와 관련한 기밀사항이 포함되어 있으므로 내부의 정보보안 담당자 및 승인 받은 관련자에 한하여 열람이 가능하도록 관리하여 주시기 바랍니다.", "함초롬바탕", 20, false, "000000", "both")
+	d.StyledP("아울러 사업 수행을 위하여 적용한 Artex Strike의 고유한 방법과 기술에 대해서는 전체 또는 부분을 외부에 유출하거나 무단으로 사용할 수 없으므로 유의하여 주시기 바랍니다.", "함초롬바탕", 20, false, "000000", "both")
+	d.StyledP("Artex Strike는 고객사의 동의 및 승인 없이 본 보고서의 내용을 보관 또는 활용하지 않을 것을 약속드립니다.", "함초롬바탕", 20, false, "000000", "both")
+	d.P("")
+	d.KeyValueTable(
+		[][2]string{
 			{"작성일자", in.GeneratedAt.Format("2006년 01월 02일")},
 			{"검 토 자", customerLabel},
 			{"작 성 자", "Artex Strike"},
 		},
+		"함초롬바탕", "맑은 고딕", "DEE5F6", "000000",
 	)
 	d.PageBreak()
 
 	// ── Page 3: 차  례 ──
-	d.CoverLineColored("차  례", 36, "315F97", true)
+	d.StyledP("차  례", "함초롬바탕", 20, false, "000000", "center")
 	d.P("")
-	d.P("[ 요 약 ]")
-	d.P("Ⅰ. 개요")
-	d.P("Ⅱ. 모의해킹 수행 결과")
-	d.P("Ⅲ. 발견 취약점 및 대응방안")
-	d.P("Ⅳ. 별첨")
+	d.StyledP("[ 요 약 ]", "함초롬바탕", 20, false, "000000", "center")
+	d.StyledP("Ⅰ. 개요", "함초롬돋움", 32, true, "000000", "left")
+	d.StyledP("Ⅱ. 모의해킹 수행 결과", "함초롬돋움", 32, true, "000000", "left")
+	d.StyledP("Ⅲ. 발견 취약점 및 대응방안", "함초롬돋움", 32, true, "000000", "left")
+	d.StyledP("Ⅳ. 별첨", "함초롬돋움", 32, true, "000000", "left")
 	d.TOC()
 	d.PageBreak()
 
 	// ── Ⅰ. 개요 ──
-	d.H1("Ⅰ. 개요")
-	d.H2("1. 목적")
-	d.P("□ 대상 정보시스템에 모의해킹 침투테스트를 시도하여 잠재적인 취약점 및 보안 대책의 미비점을 파악하고 대응 방안을 제시하여 정보시스템에 대한 안정성과 신뢰성 제고")
+	d.BannerTable("Ⅰ", "개요", "함초롬돋움", 30, true, "132D48")
+	d.BannerTable("1", "목적", "HY헤드라인M", 30, false, "4987CC")
+	d.StyledP("□ 대상 정보시스템에 모의해킹 침투테스트를 시도하여 잠재적인 취약점 및 보안 대책의 미비점을 파악하고 대응 방안을 제시하여 정보시스템에 대한 안정성과 신뢰성 제고", "함초롬바탕", 20, false, "000000", "both")
+	d.P("")
 
-	d.H2("2. 진단 일정 및 수행 인력")
+	d.BannerTable("2", "진단 일정 및 수행 인력", "HY헤드라인M", 30, false, "4987CC")
 	window := nz(in.TestWindow, FormatTimeUTC(in.GeneratedAt))
-	d.Table(
+	d.TemplateTable(
 		[]string{"구분", "항목", "수행 기간", "수행 인력"},
 		[][]string{
 			{"모의해킹 진단", "침투 테스트 등 모의해킹", window, "Artex Strike"},
 			{"보고서 작성", "결과분석 및 보고서 작성", in.GeneratedAt.Format("2006-01-02"), "Artex Strike"},
 		},
+		[]int{1800, 2700, 2250, 2250},
 	)
 
-	d.H2("3. 진단 대상")
+	d.BannerTable("3", "진단 대상", "HY헤드라인M", 30, false, "4987CC")
 	var targetRows [][]string
 	idx := 1
 	for _, ty := range []string{"root_domain", "subdomain", "ip", "app", "service", "endpoint"} {
@@ -308,25 +319,25 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	if len(targetRows) == 0 {
 		targetRows = append(targetRows, []string{"1", "-", "-", "-"})
 	}
-	d.Table([]string{"No", "진단 대상 명", "URL", "IP"}, targetRows)
+	d.TemplateTable([]string{"No", "진단 대상 명", "URL", "IP"}, targetRows, []int{800, 2400, 3600, 2200})
 
-	d.H2("4. 모의해킹 시나리오")
+	d.BannerTable("4", "모의해킹 시나리오", "HY헤드라인M", 30, false, "4987CC")
 	if in.Goal != "" {
-		d.P("□ " + in.Goal)
+		d.StyledP("□ "+in.Goal, "함초롬바탕", 20, false, "000000", "both")
 	}
 	d.PageBreak()
 
 	// ── Ⅱ. 모의해킹 수행 결과 ──
-	d.H1("Ⅱ. 모의해킹 수행 결과")
-	d.H2("1. 총평")
-	d.P(riskSummary)
-	d.P(fmt.Sprintf("발견된 취약점은 총 %d개의 취약점이며 아래와 같습니다.", len(in.Findings)))
+	d.BannerTable("Ⅱ", "모의해킹 수행 결과", "함초롬돋움", 30, true, "132D48")
+	d.BannerTable("1", "총평", "HY헤드라인M", 30, false, "4987CC")
+	d.StyledP(riskSummary, "함초롬바탕", 20, false, "000000", "both")
+	d.StyledP(fmt.Sprintf("발견된 취약점은 총 %d개의 취약점이며 아래와 같습니다.", len(in.Findings)), "함초롬바탕", 20, false, "000000", "left")
+	d.P("")
 
 	sorted := append([]*db.DBFinding(nil), in.Findings...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sevRankKey(sorted[i]) < sevRankKey(sorted[j]) })
 	if len(sorted) > 0 {
 		sRows := make([][]string, 0, len(sorted))
-		sFills := make([]string, 0, len(sorted))
 		for i, f := range sorted {
 			sRows = append(sRows, []string{
 				fmt.Sprint(i + 1),
@@ -334,24 +345,18 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 				riskGradeKR(f.Severity),
 				firstSentence(f.Summary, 90),
 			})
-			sFills = append(sFills, SeverityHexSoft(f.Severity))
 		}
-		d.TableFills([]string{"No", "취약점", "위험도", "점검 결과"}, sRows, sFills)
-		d.P("*상기 취약점은 위험도를 고려하여 2주 내 이행 조치 권고드립니다.")
+		d.TemplateTable([]string{"No", "취약점", "위험도", "점검 결과"}, sRows, []int{800, 2700, 1000, 4500})
+		d.StyledP("*상기 취약점은 위험도를 고려하여 2주 내 이행 조치 권고드립니다.", "함초롬바탕", 20, false, "000000", "left")
 	} else {
-		d.P("※ 이번 진단 범위 내에서 확인된 취약점이 없습니다.")
+		d.StyledP("※ 이번 진단 범위 내에서 확인된 취약점이 없습니다.", "함초롬바탕", 20, false, "000000", "left")
 	}
 	d.PageBreak()
 
 	// ── Ⅲ. 발견 취약점 및 대응방안 ──
-	d.H1("Ⅲ. 발견 취약점 및 대응방안")
+	d.BannerTable("Ⅲ", "발견 취약점 및 대응방안", "함초롬돋움", 30, true, "132D48")
 	for fi, f := range sorted {
-		title := fmt.Sprintf("%d. %s", fi+1, findingTitle(f))
-		if hex := SeverityHex(f.Severity); hex != "" {
-			d.headingColored(title, 2, hex)
-		} else {
-			d.H2(title)
-		}
+		d.BannerTable(fmt.Sprint(fi+1), findingTitle(f), "HY헤드라인M", 30, false, "4987CC")
 		affectedText := "-"
 		if len(f.AssetIDs) > 0 {
 			affectedText = assetNames(f.AssetIDs, in.AssetNames)
@@ -360,23 +365,23 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 		if s := strings.TrimSpace(f.Summary); s != "" {
 			descText = "• " + s
 		}
-		d.Table(
-			[]string{"항목", "내용"},
-			[][]string{
+		d.KeyValueTable(
+			[][2]string{
 				{"취약점 설명", descText},
 				{"발생 위치", "• url/자산: " + affectedText},
 				{"대응 방안", extractRemediationBullets(f.Report, f.Severity)},
 			},
+			"함초롬바탕", "함초롬바탕", "DEE5F6", "111827",
 		)
 		if len(f.AssetIDs) > 0 {
-			d.P(fmt.Sprintf("영향 자산:%s", affectedText))
+			d.StyledP(fmt.Sprintf("영향 자산:%s", affectedText), "함초롬바탕", 20, false, "000000", "left")
 		}
 		if body := strings.TrimSpace(f.Report); body != "" {
 			writeMarkdownish(d, body)
 		}
 		if ev := strings.TrimSpace(f.Evidence); ev != "" {
-			d.P("[Request]")
-			d.Code(ev)
+			d.StyledP("[Request]", "함초롬바탕", 20, true, "000000", "left")
+			d.BoxTable(ev, "함초롬바탕", 20, "E5E5E5")
 		}
 		writeTrafficEvidenceDocx(d, f)
 		writeRetestDocx(d, f, in.Retests)
@@ -386,8 +391,8 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	// ── Ⅳ. 별첨 ──
 	if len(in.AppendixAssets) > 0 {
 		d.PageBreak()
-		d.H1("Ⅳ. 별첨")
-		d.H2("부록 A 자산 목록")
+		d.BannerTable("Ⅳ", "별첨", "함초롬돋움", 30, true, "132D48")
+		d.StyledP("부록 A 자산 목록", "함초롬돋움", 24, true, "000000", "left")
 		types := make([]string, 0, len(in.AppendixAssets))
 		for k := range in.AppendixAssets {
 			types = append(types, k)
@@ -399,7 +404,7 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			if len(names) == 0 {
 				continue
 			}
-			d.H3(assetTypeCN(ty) + fmt.Sprintf(" (총 %d건)", len(names)))
+			d.StyledP(assetTypeCN(ty)+fmt.Sprintf(" (총 %d건)", len(names)), "함초롬바탕", 22, true, "000000", "left")
 			shown := names
 			if len(shown) > appendixCap {
 				shown = shown[:appendixCap]
@@ -408,9 +413,9 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 			for i, n := range shown {
 				rows = append(rows, []string{fmt.Sprint(i + 1), n})
 			}
-			d.Table([]string{"#", "자산"}, rows)
+			d.TemplateTable([]string{"#", "자산"}, rows, []int{1000, 8000})
 			if len(names) > appendixCap {
-				d.P(fmt.Sprintf("(나머지 %d건은 생략합니다. 플랫폼의 「자산」 페이지에서 전체를 확인할 수 있습니다.)", len(names)-appendixCap))
+				d.StyledP(fmt.Sprintf("(나머지 %d건은 생략합니다. 플랫폼의 「자산」 페이지에서 전체를 확인할 수 있습니다.)", len(names)-appendixCap), "함초롬바탕", 20, false, "000000", "left")
 			}
 		}
 	}

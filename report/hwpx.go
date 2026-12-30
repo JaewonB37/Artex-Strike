@@ -31,6 +31,9 @@ type wVal struct {
 }
 
 type wRPr struct {
+	RFonts *struct {
+		EastAsia string `xml:"eastAsia,attr"`
+	} `xml:"rFonts"`
 	B     *wVal `xml:"b"`
 	Color *wVal `xml:"color"`
 	Sz    *wVal `xml:"sz"`
@@ -73,6 +76,11 @@ type wP struct {
 }
 
 type wTbl struct {
+	TblGrid *struct {
+		Cols []struct {
+			W int `xml:"w,attr"`
+		} `xml:"gridCol"`
+	} `xml:"tblGrid"`
 	Rows []struct {
 		Cells []struct {
 			Shd *struct {
@@ -141,10 +149,23 @@ const (
 	bfTable = 3
 )
 
+// hwpxFonts preserves id="0" as "맑은 고딕" and adds the exact fonts from 템플릿.hwp.
+var hwpxFonts = []string{"맑은 고딕", "함초롬바탕", "함초롬돋움", "HY헤드라인M"}
+
+func hwpxFontID(face string) int {
+	for i, f := range hwpxFonts {
+		if f == face {
+			return i
+		}
+	}
+	return 0
+}
+
 type charKey struct {
 	height int
 	bold   bool
 	color  string
+	fontID int
 }
 
 type paraKey struct {
@@ -325,7 +346,7 @@ func (b *hwpxBuilder) open(paraPr, styleID int) string {
 
 func (b *hwpxBuilder) textPara(text string, st styleInfo, color string) string {
 	pid := b.para(paraKey{st.align, st.left, st.indent, st.spacing, st.fill})
-	cid := b.char(charKey{st.size * 50, st.bold, color})
+	cid := b.char(charKey{st.size * 50, st.bold, color, 0})
 	return b.open(pid, st.styleID) + fmt.Sprintf(`<hp:run charPrIDRef="%d"><hp:t>%s</hp:t></hp:run></hp:p>`, cid, hwpText(text))
 }
 
@@ -353,7 +374,7 @@ func (b *hwpxBuilder) paragraph(p *wP, width int, inCell bool) string {
 	var runs strings.Builder
 	var plain strings.Builder
 	if p.PPr.Num != nil {
-		fmt.Fprintf(&runs, `<hp:run charPrIDRef="%d"><hp:t>• </hp:t></hp:run>`, b.char(charKey{st.size * 50, false, ""}))
+		fmt.Fprintf(&runs, `<hp:run charPrIDRef="%d"><hp:t>• </hp:t></hp:run>`, b.char(charKey{st.size * 50, false, "", 0}))
 	}
 	for _, r := range p.Runs {
 		bold := st.bold
@@ -365,7 +386,11 @@ func (b *hwpxBuilder) paragraph(p *wP, width int, inCell bool) string {
 			color = "#" + r.RPr.Color.Val
 		}
 		size := attrNum(r.RPr.Sz, st.size)
-		cid := b.char(charKey{size * 50, bold, color})
+		fid := 0
+		if r.RPr.RFonts != nil && r.RPr.RFonts.EastAsia != "" {
+			fid = hwpxFontID(r.RPr.RFonts.EastAsia)
+		}
+		cid := b.char(charKey{size * 50, bold, color, fid})
 		if r.Drawing != nil {
 			if img, ok := b.images[r.Drawing.Blip.Embed]; ok {
 				fmt.Fprintf(&runs, `<hp:run charPrIDRef="%d">%s<hp:t/></hp:run>`, cid, b.picture(img, width))
@@ -383,7 +408,7 @@ func (b *hwpxBuilder) paragraph(p *wP, width int, inCell bool) string {
 		b.headings = append(b.headings, tocEntry{st.level, plain.String()})
 	}
 	if runs.Len() == 0 {
-		fmt.Fprintf(&runs, `<hp:run charPrIDRef="%d"><hp:t/></hp:run>`, b.char(charKey{st.size * 50, st.bold, ""}))
+		fmt.Fprintf(&runs, `<hp:run charPrIDRef="%d"><hp:t/></hp:run>`, b.char(charKey{st.size * 50, st.bold, "", 0}))
 	}
 	pid := b.para(paraKey{st.align, st.left, st.indent, st.spacing, st.fill})
 	return b.open(pid, st.styleID) + runs.String() + `</hp:p>`
@@ -416,12 +441,38 @@ func (b *hwpxBuilder) table(t *wTbl) string {
 	pid := b.para(paraKey{"LEFT", 0, 0, 100, ""})
 	// 바깥 문단을 먼저 연다(구역 설정·쪽 나눔이 표 앞에 오도록).
 	head := b.open(pid, 0)
-	colW := hwpTextWidth / cols
+	colWidths := make([]int, cols)
+	if t.TblGrid != nil && len(t.TblGrid.Cols) == cols {
+		sum := 0
+		for _, gc := range t.TblGrid.Cols {
+			if gc.W > 0 {
+				sum += gc.W
+			}
+		}
+		if sum > 0 {
+			used := 0
+			for i := 0; i < cols; i++ {
+				if i == cols-1 {
+					colWidths[i] = hwpTextWidth - used
+				} else {
+					colWidths[i] = hwpTextWidth * t.TblGrid.Cols[i].W / sum
+					used += colWidths[i]
+				}
+			}
+		}
+	}
+	if colWidths[0] == 0 {
+		w := hwpTextWidth / cols
+		for i := range colWidths {
+			colWidths[i] = w
+		}
+	}
 	const rowH = 1800
 	var rows strings.Builder
 	for ri, r := range t.Rows {
 		rows.WriteString(`<hp:tr>`)
 		for ci := 0; ci < cols; ci++ {
+			cw := colWidths[ci]
 			fill := ""
 			var paras strings.Builder
 			if ci < len(r.Cells) {
@@ -430,7 +481,7 @@ func (b *hwpxBuilder) table(t *wTbl) string {
 					fill = c.Shd.Fill
 				}
 				for i := range c.Paras {
-					paras.WriteString(b.paragraph(&c.Paras[i], colW-1020, true))
+					paras.WriteString(b.paragraph(&c.Paras[i], cw-1020, true))
 				}
 			}
 			if paras.Len() == 0 {
@@ -445,7 +496,7 @@ func (b *hwpxBuilder) table(t *wTbl) string {
 					`<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">%s</hp:subList>`+
 					`<hp:cellAddr colAddr="%d" rowAddr="%d"/><hp:cellSpan colSpan="1" rowSpan="1"/>`+
 					`<hp:cellSz width="%d" height="%d"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>`,
-				header, b.fill(fill, true), paras.String(), ci, ri, colW, rowH)
+				header, b.fill(fill, true), paras.String(), ci, ri, cw, rowH)
 		}
 		rows.WriteString(`</hp:tr>`)
 	}
@@ -455,8 +506,8 @@ func (b *hwpxBuilder) table(t *wTbl) string {
 			`<hp:sz width="%d" widthRelTo="ABSOLUTE" height="%d" heightRelTo="ABSOLUTE" protect="0"/>`+
 			`<hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/>`+
 			`<hp:outMargin left="0" right="0" top="283" bottom="283"/><hp:inMargin left="510" right="510" top="141" bottom="141"/>`,
-		1000+b.objSeq, b.objSeq, len(t.Rows), cols, bfTable, colW*cols, rowH*len(t.Rows))
-	cid := b.char(charKey{1000, false, ""})
+		1000+b.objSeq, b.objSeq, len(t.Rows), cols, bfTable, hwpTextWidth, rowH*len(t.Rows))
+	cid := b.char(charKey{1000, false, "", 0})
 	return head + fmt.Sprintf(`<hp:run charPrIDRef="%d">%s%s</hp:tbl><hp:t/></hp:run></hp:p>`, cid, tbl, rows.String())
 }
 
@@ -538,7 +589,11 @@ func (b *hwpxBuilder) header() string {
 
 	fmt.Fprintf(&h, `<hh:fontfaces itemCnt="%d">`, len(hwpxLangs))
 	for _, lang := range hwpxLangs {
-		fmt.Fprintf(&h, `<hh:fontface lang="%s" fontCnt="1"><hh:font id="0" face="%s" type="TTF" isEmbedded="0"/></hh:fontface>`, lang, ReportFont)
+		fmt.Fprintf(&h, `<hh:fontface lang="%s" fontCnt="%d">`, lang, len(hwpxFonts))
+		for fi, face := range hwpxFonts {
+			fmt.Fprintf(&h, `<hh:font id="%d" face="%s" type="TTF" isEmbedded="0"/>`, fi, face)
+		}
+		h.WriteString(`</hh:fontface>`)
 	}
 	h.WriteString(`</hh:fontfaces>`)
 
@@ -552,7 +607,7 @@ func (b *hwpxBuilder) header() string {
 	fmt.Fprintf(&h, `<hh:charProperties itemCnt="%d">`, len(b.chars))
 	for i, c := range b.chars {
 		fmt.Fprintf(&h, `<hh:charPr id="%d" height="%d" textColor="%s" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="%d">`, i, c.height, c.color, bfNone)
-		h.WriteString(perLang("fontRef", "0") + perLang("ratio", "100") + perLang("spacing", "0") + perLang("relSz", "100") + perLang("offset", "0"))
+		h.WriteString(perLang("fontRef", strconv.Itoa(c.fontID)) + perLang("ratio", "100") + perLang("spacing", "0") + perLang("relSz", "100") + perLang("offset", "0"))
 		if c.bold {
 			h.WriteString(`<hh:bold/>`)
 		}
@@ -589,7 +644,7 @@ func (d *Docx) EncodeHWPX(w io.Writer) error {
 		b.images[img.rid] = img
 	}
 	// id 0 은 바탕글 기본값.
-	b.char(charKey{1000, false, ""})
+	b.char(charKey{1000, false, "", 0})
 	b.para(paraKey{"JUSTIFY", 0, 0, 160, ""})
 
 	var body, preview strings.Builder

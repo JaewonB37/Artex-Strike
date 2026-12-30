@@ -1423,8 +1423,8 @@ export const api = {
     if (!r.ok) throw new Error(`report: ${r.status}`);
     return r.text();
   },
-  // 작업 전체 보고서 내보내기(기본값: 한글 HWPX, JWT 필요)
-  downloadTaskDocx: async (task: string, format: "docx" | "hwpx" = "hwpx") => {
+  // 작업 전체 보고서 내보내기(기본값: 한글 HWP 원본 템플릿, JWT 필요)
+  downloadTaskDocx: async (task: string, format: "hwp" | "docx" | "hwpx" = "hwp") => {
     const token = getToken();
     const q = tq(task);
     const r = await fetch(withBase(`/api/report/export${q}${q ? "&" : "?"}format=${format}`), {

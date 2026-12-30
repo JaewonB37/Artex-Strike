@@ -673,6 +673,32 @@
     "models": []
   },
   {
+    "id": "mlx",
+    "name": "Apple Silicon MLX (macOS local)",
+    "category": "local",
+    "format": "openai",
+    "base_url": "http://localhost:8080/v1",
+    "auth_note": "No auth (leave Key empty or any placeholder)",
+    "note": "Native macOS Apple Silicon (Metal) inference via mlx_lm.server. Example: mlx_lm.server --model mlx-community/Qwen3-32B-4bit --port 8080. If running Artex Strike in Docker Desktop on Mac, replace localhost with host.docker.internal.",
+    "models": [
+      {
+        "id": "mlx-community/Qwen3-14B-4bit",
+        "context_k": 32,
+        "reasoning": true
+      },
+      {
+        "id": "mlx-community/Qwen3-32B-4bit",
+        "context_k": 64,
+        "reasoning": true
+      },
+      {
+        "id": "mlx-community/Qwen2.5-Coder-32B-Instruct-4bit",
+        "context_k": 64,
+        "reasoning": false
+      }
+    ]
+  },
+  {
     "id": "vllm",
     "name": "vLLM (self-hosted)",
     "category": "local",

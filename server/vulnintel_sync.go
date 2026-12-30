@@ -57,8 +57,8 @@ func (m *Manager) vulnIntelProxy() string {
 // read fresh so a change in the UI applies on the next pass without a restart.
 func (m *Manager) vulnIntelConfig() vulnintel.Config {
 	cfg := vulnintel.Config{
-		PocEnabled:   m.pg.GetBool(settingVulnIntelPocEnabled, false),
-		EPSSEnabled:  m.pg.GetBool(settingVulnIntelEPSSEnabled, false),
+		PocEnabled:   m.pg.GetBool(settingVulnIntelPocEnabled, true),
+		EPSSEnabled:  m.pg.GetBool(settingVulnIntelEPSSEnabled, true),
 		BackfillDays: intSetting(m.pg, settingVulnIntelBackfillDays, 0),
 	}
 	cfg.ProxyURL = m.vulnIntelProxy()

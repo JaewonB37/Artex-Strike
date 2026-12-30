@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	// NVD 페이지 2000건은 약 8-10 MB. 로컬 프록시는 가끔 타임아웃 창 안에 일부만 전송.
-	nvdRequestTimeout = 60 * time.Second
-	// 프록시 경로 실패 후 직접 연결 재시도의 예산. 실측 같은 페이지가 프록시에서 멈출 때 직접 연결은 약 10-30s.
-	nvdDirectRetryTimeout = 90 * time.Second
+	// NVD 페이지 2000건은 약 8-10 MB. 네트워크 지연/프록시 환경에서 타임아웃을 방지하기 위해 여유 있게 180초로 설정.
+	nvdRequestTimeout = 180 * time.Second
+	// 프록시 경로 실패 또는 직접 연결 재시도의 예산.
+	nvdDirectRetryTimeout = 180 * time.Second
 )
 
 // NvdClient talks to the NVD CVE API 2.0. Anonymous access is rate limited to
@@ -198,7 +198,7 @@ func (c *NvdClient) fetch(ctx context.Context, q url.Values) (*nvdResponse, erro
 	if err == nil {
 		return out, nil
 	}
-	if c.Direct == nil || c.Direct == c.HTTP || ctx.Err() != nil {
+	if ctx.Err() != nil {
 		return nil, err
 	}
 	var rl *RateLimited
@@ -208,13 +208,19 @@ func (c *NvdClient) fetch(ctx context.Context, q url.Values) (*nvdResponse, erro
 	if !isRetryableNVDFetchError(err) {
 		return nil, err
 	}
-	log.Printf("[vulnintel] nvd 프록시 경유 전체 페이지 요청 실패, 직연결로 같은 페이지 재시도: %v", err)
+	retryClient := c.Direct
+	retryLabel := "직연결"
+	if retryClient == nil || retryClient == c.HTTP {
+		retryClient = c.HTTP
+		retryLabel = "동일 경로"
+	}
+	log.Printf("[vulnintel] nvd 전체 페이지 요청 실패, %s로 1회 재시도: %v", retryLabel, err)
 	if werr := c.waitNvdSlot(ctx); werr != nil {
 		return nil, werr
 	}
-	out2, err2 := c.fetchOnce(ctx, c.Direct, q)
+	out2, err2 := c.fetchOnce(ctx, retryClient, q)
 	if err2 != nil {
-		return nil, fmt.Errorf("프록시 실패(%v); 직연결 재시도 실패: %w", err, err2)
+		return nil, fmt.Errorf("1차 실패(%v); %s 재시도 실패: %w", err, retryLabel, err2)
 	}
 	return out2, nil
 }

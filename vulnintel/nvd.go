@@ -191,38 +191,47 @@ func (c *NvdClient) FetchPublished(ctx context.Context, startIndex, resultsPerPa
 // （응답 body 읽기/디코드 포함)이 타임아웃되거나 잘리면 직접 연결로 한 번 재시도. HTTP 4xx/429는
 // 재시도 안 함(소스의 답이라 길을 바꿔도 소용없고 익명 할당량만 더 씀).
 func (c *NvdClient) fetch(ctx context.Context, q url.Values) (*nvdResponse, error) {
-	if err := c.waitNvdSlot(ctx); err != nil {
-		return nil, err
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		client := c.HTTP
+		label := "1차"
+		if attempt > 0 {
+			if ctx.Err() != nil {
+				return nil, lastErr
+			}
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(3 * time.Second):
+			}
+			if c.Direct != nil && c.Direct != c.HTTP {
+				client = c.Direct
+				label = "직연결"
+			} else {
+				label = "동일 경로"
+			}
+			log.Printf("[vulnintel] nvd 전체 페이지 요청 실패, %s 재시도(%d/2): %v", label, attempt, lastErr)
+		}
+		if err := c.waitNvdSlot(ctx); err != nil {
+			return nil, err
+		}
+		out, err := c.fetchOnce(ctx, client, q)
+		if err == nil {
+			return out, nil
+		}
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		var rl *RateLimited
+		if errors.As(err, &rl) {
+			return nil, err // Retry-After 의미를 보존해 동기화 루프가 할당량대로 기다리게
+		}
+		if !isRetryableNVDFetchError(err) {
+			return nil, err
+		}
+		lastErr = err
 	}
-	out, err := c.fetchOnce(ctx, c.HTTP, q)
-	if err == nil {
-		return out, nil
-	}
-	if ctx.Err() != nil {
-		return nil, err
-	}
-	var rl *RateLimited
-	if errors.As(err, &rl) {
-		return nil, err // Retry-After 의미를 보존해 동기화 루프가 할당량대로 기다리게
-	}
-	if !isRetryableNVDFetchError(err) {
-		return nil, err
-	}
-	retryClient := c.Direct
-	retryLabel := "직연결"
-	if retryClient == nil || retryClient == c.HTTP {
-		retryClient = c.HTTP
-		retryLabel = "동일 경로"
-	}
-	log.Printf("[vulnintel] nvd 전체 페이지 요청 실패, %s로 1회 재시도: %v", retryLabel, err)
-	if werr := c.waitNvdSlot(ctx); werr != nil {
-		return nil, werr
-	}
-	out2, err2 := c.fetchOnce(ctx, retryClient, q)
-	if err2 != nil {
-		return nil, fmt.Errorf("1차 실패(%v); %s 재시도 실패: %w", err, retryLabel, err2)
-	}
-	return out2, nil
+	return nil, fmt.Errorf("NVD 요청 3회 실패: %w", lastErr)
 }
 
 // fetchOnce는 지정 client로 완전한 요청 한 번을 실행해 디코드. 클라이언트 타임아웃이 응답 body

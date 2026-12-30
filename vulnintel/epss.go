@@ -201,13 +201,29 @@ func syncEPSS(ctx context.Context, st *Store, cfg Config) error {
 		return err
 	}
 	client := &http.Client{Timeout: 3 * time.Minute, Transport: transport}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		_ = st.recordError(ctx, "epss", err)
-		return err
+	var resp *http.Response
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			backoff := time.Duration(attempt*2) * time.Second
+			select {
+			case <-ctx.Done():
+				_ = st.recordError(ctx, "epss", ctx.Err())
+				return ctx.Err()
+			case <-time.After(backoff):
+			}
+		}
+		req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if rerr != nil {
+			_ = st.recordError(ctx, "epss", rerr)
+			return rerr
+		}
+		req.Header.Set("Accept", "application/gzip,text/csv,*/*")
+		resp, err = client.Do(req)
+		if err == nil || ctx.Err() != nil {
+			break
+		}
+		log.Printf("[vulnintel] epss fetch attempt %d/3 failed: %v", attempt+1, err)
 	}
-	req.Header.Set("Accept", "application/gzip,text/csv,*/*")
-	resp, err := client.Do(req)
 	if err != nil {
 		_ = st.recordError(ctx, "epss", err)
 		return err

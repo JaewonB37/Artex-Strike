@@ -174,10 +174,7 @@
   height: var(--console-topbar);
   padding: 0 18px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in oklab, var(--card) 82%, transparent);
-  backdrop-filter: blur(16px) saturate(125%);
-  -webkit-backdrop-filter: blur(16px) saturate(125%);
-  box-shadow: inset 0 -1px 0 var(--glass-highlight);
+  background: var(--background);
   overflow: hidden;
 }
 

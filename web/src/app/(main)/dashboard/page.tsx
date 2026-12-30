@@ -503,7 +503,7 @@ export default function DashboardPage() {
   const dailyTrendConfig = tokenChartConfig(t);
 
   return (
-    <div className="flex flex-1 flex-col gap-4 pb-6">
+    <div className="flex flex-1 flex-col gap-4 md:gap-6">
       {/* ── Header ── */}
       <StatHero
         eyebrow={t("dashboard.eyebrow")}

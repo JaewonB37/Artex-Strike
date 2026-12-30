@@ -166,7 +166,11 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 			}
 		}
 		fetched++
-		time.Sleep(2 * time.Second) // stay far under the 10/min search cap
+		sleepDur := 6 * time.Second // stay safely under unauthenticated 10/min search cap
+		if client.Token != "" {
+			sleepDur = 2 * time.Second
+		}
+		time.Sleep(sleepDur)
 	}
 	state.LastSyncAt = nowPtr()
 	state.TotalSynced = int64(fetched)

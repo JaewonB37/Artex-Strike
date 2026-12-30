@@ -91,7 +91,7 @@ export function StatusBar() {
   return (
     <div
       className={cn(
-        "sticky top-0 z-30 flex h-(--statusbar-h) shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap border-b bg-card/70 px-4 font-mono text-[10px] text-muted-foreground tracking-wide backdrop-blur sm:gap-3",
+        "sticky top-0 z-30 flex h-(--statusbar-h) shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap border-b bg-background px-4 font-mono text-[10px] text-muted-foreground tracking-wide sm:gap-3",
         "lg:px-5",
       )}
       role="status"

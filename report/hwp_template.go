@@ -41,12 +41,12 @@ const (
 // text inside BodyText/Section0 while keeping FileHeader, DocInfo (all fonts,
 // sizes, borders, fills), PrvImage, and every table layout byte-for-byte intact.
 func BuildTaskHWP(in TaskDocxInput, w io.Writer) error {
-	repl := buildHWPReplacements(in)
+	repl, descBullets := buildHWPReplacements(in)
 	origSec0, err := readOLEStream(hwpTemplateBytes, "Section0")
 	if err != nil {
 		return fmt.Errorf("read template Section0: %w", err)
 	}
-	patchedSec0, err := patchSection0Text(origSec0, repl)
+	patchedSec0, err := patchSection0Text(origSec0, repl, descBullets)
 	if err != nil {
 		return fmt.Errorf("patch Section0: %w", err)
 	}
@@ -116,7 +116,83 @@ func formatShortDateRange(window string, fallback time.Time) string {
 	return formatShortDate(fallback)
 }
 
-func buildHWPReplacements(in TaskDocxInput) func(string) string {
+func extractFindingDescBullets(f *db.DBFinding) []string {
+	if f == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(raw string) {
+		s := strings.TrimSpace(raw)
+		for _, prefix := range []string{"• ", "- ", "* "} {
+			s = strings.TrimSpace(strings.TrimPrefix(s, prefix))
+		}
+		if s == "" || seen[s] || len(out) >= 3 {
+			return
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+
+	// 1. Split Summary into sentences (up to 3).
+	if sum := strings.TrimSpace(strings.ReplaceAll(f.Summary, "\r\n", "\n")); sum != "" {
+		sum = strings.ReplaceAll(sum, "\n", " ")
+		for _, part := range splitKoreanSentences(sum) {
+			add(part)
+		}
+	}
+
+	// 2. If fewer than 3 bullets, pull explanation/cause/steps lines from Report before remediation heading.
+	if len(out) < 3 && strings.TrimSpace(f.Report) != "" {
+		for _, ln := range strings.Split(strings.ReplaceAll(f.Report, "\r\n", "\n"), "\n") {
+			t := strings.TrimSpace(ln)
+			if t == "" {
+				continue
+			}
+			if strings.HasPrefix(t, "#") {
+				low := strings.ToLower(t)
+				if strings.Contains(low, "조치") || strings.Contains(low, "대응") || strings.Contains(low, "수정") || strings.Contains(low, "권고") || strings.Contains(low, "remediation") {
+					break
+				}
+				continue
+			}
+			add(t)
+			if len(out) >= 3 {
+				break
+			}
+		}
+	}
+
+	// 3. If still fewer than 2 bullets, add brief business impact description.
+	if len(out) < 2 {
+		if imp := strings.TrimSpace(businessImpactBrief(f.Severity)); imp != "" {
+			add(imp)
+		}
+	}
+	return out
+}
+
+func splitKoreanSentences(s string) []string {
+	var parts []string
+	var buf strings.Builder
+	rs := []rune(s)
+	for i := 0; i < len(rs); i++ {
+		buf.WriteRune(rs[i])
+		if rs[i] == '.' && i+1 < len(rs) && rs[i+1] == ' ' {
+			part := strings.TrimSpace(buf.String())
+			if part != "" {
+				parts = append(parts, part)
+			}
+			buf.Reset()
+		}
+	}
+	if tail := strings.TrimSpace(buf.String()); tail != "" {
+		parts = append(parts, tail)
+	}
+	return parts
+}
+
+func buildHWPReplacements(in TaskDocxInput) (func(string) string, []string) {
 	customer := nz(in.Customer, "고객사")
 	systemName := cleanCoverSystemName(in.Title)
 	yearStr := fmt.Sprintf("%d년", in.GeneratedAt.Year())
@@ -155,19 +231,14 @@ func buildHWPReplacements(in TaskDocxInput) func(string) string {
 		riskSummary,
 	})
 
+	var descBullets []string
 	if len(sorted) >= 1 {
 		f0 := sorted[0]
+		descBullets = extractFindingDescBullets(f0)
 		exactPairs = append(exactPairs,
 			[2]string{"기능 수준 권한 부여 미흡(BFLA)", findingTitle(f0)},
 			[2]string{"사용자 개인정보(이름,이메일,전화번호) 탈취", firstSentence(f0.Summary, 60)},
 		)
-		if strings.TrimSpace(f0.Summary) != "" {
-			exactPairs = append(exactPairs,
-				[2]string{"API 서버에서 요청자의 역할 및 권한을 적절히 검증하지 않아, 일반 사용자가 관리자 전용 기능 등 권한 범위를 벗어난 기능을 실행할 수 있음.", strings.TrimSpace(f0.Summary)},
-				[2]string{"화면에서 해당 기능을 숨기더라도 서버에서 권한 검증을 수행하지 않을 경우 API를 통해 기능을 실행할 수 있음.", ""},
-				[2]string{"허용되지 않은 기능의 종류에 따라 민감정보 조회·다운로드, 데이터 변경·삭제 또는 사용자 권한 변경이 가능할 수 있음.", ""},
-			)
-		}
 		if len(f0.AssetIDs) > 0 {
 			exactPairs = append(exactPairs,
 				[2]string{"url:", "url: " + assetNames(f0.AssetIDs, in.AssetNames)},
@@ -198,7 +269,7 @@ func buildHWPReplacements(in TaskDocxInput) func(string) string {
 			}
 		}
 		return out
-	}
+	}, descBullets
 }
 
 // isHWPExtendedChar reports whether a UTF-16 code unit in HWP5 PARA_TEXT
@@ -212,7 +283,7 @@ func isHWPExtendedChar(ch uint16) bool {
 	}
 }
 
-func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error) {
+func patchSection0Text(raw []byte, replacer func(string) string, descBullets []string) ([]byte, error) {
 	fr := flate.NewReader(bytes.NewReader(raw))
 	defer fr.Close()
 	data, err := io.ReadAll(fr)
@@ -260,6 +331,16 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 	schedNormalizeCS := false
 	schedWidths := [4]uint32{7902, 15524, 12239, 9510}
 
+	inFindingSumTbl := false
+	findingSumLevel := uint32(0)
+	inDescCell := false
+	descCellParaIdx := -1
+	descDropPara := false
+	descKeep := len(descBullets)
+	if descKeep > 3 {
+		descKeep = 3
+	}
+
 	var outRecs []hwpRec
 	for i := 0; i < len(recs); i++ {
 		r := recs[i]
@@ -278,6 +359,42 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 					schedDropPara = false
 					schedNormalizeCS = false
 				}
+			}
+			// Detect the Section III 3x2 finding summary table (col 0 width == 7364).
+			if rows == 3 && cols == 2 && i+1 < len(recs) && recs[i+1].tag == hwpTagListHdr && len(recs[i+1].body) >= 34 {
+				w0 := binary.LittleEndian.Uint32(recs[i+1].body[16:20])
+				if w0 == 7364 {
+					inFindingSumTbl = true
+					findingSumLevel = r.level
+					inDescCell = false
+					descCellParaIdx = -1
+					descDropPara = false
+				}
+			}
+			outRecs = append(outRecs, r)
+			continue
+		}
+
+		// Exit the finding summary table once we step back up above the table level.
+		if inFindingSumTbl && r.level < findingSumLevel {
+			inFindingSumTbl = false
+			inDescCell = false
+			descCellParaIdx = -1
+			descDropPara = false
+		}
+
+		if inFindingSumTbl && r.tag == hwpTagListHdr && r.level == findingSumLevel && len(r.body) >= 34 {
+			col := binary.LittleEndian.Uint16(r.body[8:10])
+			row := binary.LittleEndian.Uint16(r.body[10:12])
+			pc := binary.LittleEndian.Uint16(r.body[0:2])
+			if row == 0 && col == 1 && pc == 3 && descKeep > 0 {
+				binary.LittleEndian.PutUint16(r.body[0:2], uint16(descKeep))
+				inDescCell = true
+				descCellParaIdx = -1
+				descDropPara = false
+			} else {
+				inDescCell = false
+				descDropPara = false
 			}
 			outRecs = append(outRecs, r)
 			continue
@@ -316,6 +433,23 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 		}
 
 		if r.tag == hwpTagParaH {
+			if inFindingSumTbl && inDescCell && r.level == findingSumLevel {
+				descCellParaIdx++
+				if descCellParaIdx >= descKeep {
+					// Drop unused bullet paragraphs completely (zero empty bullets).
+					descDropPara = true
+					continue
+				}
+				descDropPara = false
+				if len(r.body) >= 4 {
+					orig := binary.LittleEndian.Uint32(r.body[0:4])
+					if descCellParaIdx == descKeep-1 {
+						binary.LittleEndian.PutUint32(r.body[0:4], orig|0x80000000)
+					} else {
+						binary.LittleEndian.PutUint32(r.body[0:4], orig&0x7FFFFFFF)
+					}
+				}
+			}
 			if inScheduleTbl && r.level == schedTblLevel && schedCellListIdx >= 0 {
 				schedCellParaIdx++
 				if schedNormalizeCS && schedCellParaIdx == 1 {
@@ -335,17 +469,21 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 			continue
 		}
 
-		if inScheduleTbl && schedDropPara && r.level > schedTblLevel {
+		if (inScheduleTbl && schedDropPara && r.level > schedTblLevel) ||
+			(inFindingSumTbl && inDescCell && descDropPara && r.level > findingSumLevel) {
 			continue
 		}
 
-		if r.tag == hwpTagLineSg && (paraModified || inScheduleTbl) {
+		if r.tag == hwpTagLineSg && (paraModified || inScheduleTbl || (inFindingSumTbl && inDescCell)) {
 			// Drop stale line-segment cache so Hangul recalculates wrapping cleanly.
 			continue
 		}
 
-		if r.tag == hwpTagCharShape && inScheduleTbl && schedNormalizeCS && schedCellParaIdx == 0 && len(r.body) > 8 {
-			// Normalize multi-run CHAR_SHAPE on the merged single line to a single run (0, firstCharShapeID).
+		if r.tag == hwpTagCharShape &&
+			((inScheduleTbl && schedNormalizeCS && schedCellParaIdx == 0) ||
+				(inFindingSumTbl && inDescCell && descCellParaIdx >= 0 && descCellParaIdx < descKeep)) &&
+			len(r.body) > 8 {
+			// Normalize multi-run CHAR_SHAPE to a single run (0, firstCharShapeID).
 			csID := binary.LittleEndian.Uint32(r.body[4:8])
 			single := make([]byte, 8)
 			binary.LittleEndian.PutUint32(single[0:4], 0)
@@ -354,14 +492,30 @@ func patchSection0Text(raw []byte, replacer func(string) string) ([]byte, error)
 		}
 
 		if r.tag == hwpTagParaT && len(r.body) >= 2 {
-			newBody, nchars, changed := replaceParaText(r.body, replacer)
-			if changed {
-				r.body = newBody
+			if inFindingSumTbl && inDescCell && descCellParaIdx >= 0 && descCellParaIdx < descKeep {
+				line := "• " + descBullets[descCellParaIdx] + "\r"
+				enc := utf16.Encode([]rune(line))
+				nb := make([]byte, len(enc)*2)
+				for idxU, u := range enc {
+					binary.LittleEndian.PutUint16(nb[idxU*2:idxU*2+2], u)
+				}
+				r.body = nb
 				paraModified = true
 				if lastParaHeaderIdx >= 0 && len(outRecs[lastParaHeaderIdx].body) >= 4 {
 					orig := binary.LittleEndian.Uint32(outRecs[lastParaHeaderIdx].body[0:4])
 					flag := orig & 0x80000000
-					binary.LittleEndian.PutUint32(outRecs[lastParaHeaderIdx].body[0:4], flag|uint32(nchars))
+					binary.LittleEndian.PutUint32(outRecs[lastParaHeaderIdx].body[0:4], flag|uint32(len(enc)))
+				}
+			} else {
+				newBody, nchars, changed := replaceParaText(r.body, replacer)
+				if changed {
+					r.body = newBody
+					paraModified = true
+					if lastParaHeaderIdx >= 0 && len(outRecs[lastParaHeaderIdx].body) >= 4 {
+						orig := binary.LittleEndian.Uint32(outRecs[lastParaHeaderIdx].body[0:4])
+						flag := orig & 0x80000000
+						binary.LittleEndian.PutUint32(outRecs[lastParaHeaderIdx].body[0:4], flag|uint32(nchars))
+					}
 				}
 			}
 		}

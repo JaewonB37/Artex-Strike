@@ -178,4 +178,103 @@ func TestBuildTaskHWP(t *testing.T) {
 	if !foundTbl {
 		t.Fatal("schedule 3x4 table not found in output Section0")
 	}
+
+	// Verify widened finding banner (col1=42666, h=2448, m=141) and TOC inline tab char 9.
+	bannerOK := false
+	tocTabs := 0
+	descParaCount := 0
+	for i := 0; i < len(recs); i++ {
+		if recs[i].tag == hwpTagParaH && len(recs[i].body) >= 12 {
+			if binary.LittleEndian.Uint16(recs[i].body[8:10]) == 26 && i+1 < len(recs) && recs[i+1].tag == hwpTagParaT {
+				if bytes.Contains(recs[i+1].body, []byte{9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0}) {
+					tocTabs++
+				}
+			}
+		}
+		if recs[i].tag == hwpTagListHdr && len(recs[i].body) >= 34 {
+			col := binary.LittleEndian.Uint16(recs[i].body[8:10])
+			row := binary.LittleEndian.Uint16(recs[i].body[10:12])
+			w := binary.LittleEndian.Uint32(recs[i].body[16:20])
+			h := binary.LittleEndian.Uint32(recs[i].body[20:24])
+			ml := binary.LittleEndian.Uint16(recs[i].body[24:26])
+			if col == 1 && w == 42666 && h == 2448 && ml == 141 {
+				bannerOK = true
+			}
+			if row == 0 && col == 1 && w == 37986 {
+				descParaCount = int(binary.LittleEndian.Uint16(recs[i].body[0:2]))
+			}
+		}
+	}
+	if !bannerOK {
+		t.Error("finding banner col1 w=42666 h=2448 ml=141 not found")
+	}
+	if tocTabs != 4 {
+		t.Errorf("TOC inline tab count = %d, want 4", tocTabs)
+	}
+	if descParaCount < 1 || descParaCount > 3 {
+		t.Errorf("finding description paraCount = %d, want 1..3", descParaCount)
+	}
+	if strings.Contains(asStr, "• \r") {
+		t.Error("Section0 contains an empty bullet paragraph")
+	}
+
+	// Subtest: single-sentence finding with no Report should shrink paraCount to 2 (summary + brief impact) with zero empty bullets.
+	inSingle := TaskDocxInput{
+		TaskID:      2,
+		Title:       "단일 테스트",
+		GeneratedAt: time.Date(2026, 12, 30, 14, 0, 0, 0, time.UTC),
+		Customer:    "(주)단일",
+		Findings: []*db.DBFinding{
+			{ID: 1, Name: "XSS", Severity: "medium", Summary: "반사형 XSS가 존재합니다."},
+		},
+	}
+	var out2 bytes.Buffer
+	if err := BuildTaskHWP(inSingle, &out2); err != nil {
+		t.Fatalf("BuildTaskHWP single failed: %v", err)
+	}
+	sec02, err := readOLEStream(out2.Bytes(), "Section0")
+	if err != nil {
+		t.Fatalf("readOLEStream single Section0: %v", err)
+	}
+	fr2 := flate.NewReader(bytes.NewReader(sec02))
+	raw2, err := io.ReadAll(fr2)
+	_ = fr2.Close()
+	if err != nil {
+		t.Fatalf("inflate single Section0: %v", err)
+	}
+	p2 := 0
+	var pc2 uint16
+	var sb2 strings.Builder
+	for p2+4 <= len(raw2) {
+		hdr := binary.LittleEndian.Uint32(raw2[p2 : p2+4])
+		p2 += 4
+		tag := hdr & 0x3FF
+		sz := (hdr >> 20) & 0xFFF
+		if sz == 0xFFF {
+			sz = binary.LittleEndian.Uint32(raw2[p2 : p2+4])
+			p2 += 4
+		}
+		if p2+int(sz) > len(raw2) {
+			break
+		}
+		b := raw2[p2 : p2+int(sz)]
+		if tag == hwpTagListHdr && len(b) >= 34 {
+			col := binary.LittleEndian.Uint16(b[8:10])
+			row := binary.LittleEndian.Uint16(b[10:12])
+			w := binary.LittleEndian.Uint32(b[16:20])
+			if row == 0 && col == 1 && w == 37986 {
+				pc2 = binary.LittleEndian.Uint16(b[0:2])
+			}
+		} else if tag == hwpTagParaT {
+			sb2.WriteString(decodeUTF16LE(b))
+			sb2.WriteByte('\n')
+		}
+		p2 += int(sz)
+	}
+	if pc2 != 2 {
+		t.Errorf("single-sentence finding desc paraCount = %d, want 2", pc2)
+	}
+	if strings.Contains(sb2.String(), "• \r") {
+		t.Error("single-sentence HWP contains an empty bullet paragraph")
+	}
 }

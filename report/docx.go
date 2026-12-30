@@ -301,6 +301,25 @@ func (d *Docx) StyledP(text, font string, halfPt int, bold bool, color, align st
 	fmt.Fprintf(&d.buf, `<w:p><w:pPr><w:spacing w:line="260" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="%s"/></w:pPr><w:r><w:rPr>%s</w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`, align, rpr, esc(text))
 }
 
+// TOCLine emits a Word native right-aligned dotted tab-leader table-of-contents line.
+func (d *Docx) TOCLine(label, page, font string, halfPt int, bold bool) {
+	rpr := fmt.Sprintf(`<w:rFonts w:ascii="%s" w:hAnsi="%s" w:eastAsia="%s" w:cs="%s"/>`, esc(font), esc(font), esc(font), esc(font))
+	if halfPt > 0 {
+		rpr += fmt.Sprintf(`<w:sz w:val="%d"/><w:szCs w:val="%d"/>`, halfPt, halfPt)
+	}
+	if bold {
+		rpr += `<w:b/>`
+	} else {
+		rpr += `<w:b w:val="0"/>`
+	}
+	rpr += `<w:color w:val="000000"/>`
+	fmt.Fprintf(&d.buf,
+		`<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8800"/></w:tabs><w:spacing w:line="320" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr>`+
+			`<w:r><w:rPr>%s</w:rPr><w:t xml:space="preserve">%s</w:t></w:r>`+
+			`<w:r><w:rPr>%s</w:rPr><w:tab/><w:t>%s</w:t></w:r></w:p>`,
+		rpr, esc(label), rpr, esc(page))
+}
+
 func (d *Docx) writeCellLines(b *strings.Builder, text, font string, halfPt int, bold bool, color, fill, align string) {
 	sty := ""
 	if fill != "" {

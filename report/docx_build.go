@@ -266,10 +266,14 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 	d.StyledP("차  례", "함초롬바탕", 20, false, "000000", "center")
 	d.P("")
 	d.StyledP("[ 요 약 ]", "함초롬바탕", 20, false, "000000", "center")
-	d.StyledP("Ⅰ. 개요", "함초롬돋움", 32, true, "000000", "left")
-	d.StyledP("Ⅱ. 모의해킹 수행 결과", "함초롬돋움", 32, true, "000000", "left")
-	d.StyledP("Ⅲ. 발견 취약점 및 대응방안", "함초롬돋움", 32, true, "000000", "left")
-	d.StyledP("Ⅳ. 별첨", "함초롬돋움", 32, true, "000000", "left")
+	appPage := 4 + len(in.Findings)
+	if len(in.Findings) == 0 {
+		appPage = 5
+	}
+	d.TOCLine("Ⅰ. 개요", "1", "함초롬돋움", 32, true)
+	d.TOCLine("Ⅱ. 모의해킹 수행 결과", "3", "함초롬돋움", 32, true)
+	d.TOCLine("Ⅲ. 발견 취약점 및 대응방안", "4", "함초롬돋움", 32, true)
+	d.TOCLine("Ⅳ. 별첨", fmt.Sprint(appPage), "함초롬돋움", 32, true)
 	d.TOC()
 	d.PageBreak()
 
@@ -367,9 +371,14 @@ func BuildTaskDocx(in TaskDocxInput) *Docx {
 		if len(f.AssetIDs) > 0 {
 			affectedText = assetNames(f.AssetIDs, in.AssetNames)
 		}
+		descBullets := extractFindingDescBullets(f)
 		descText := "• -"
-		if s := strings.TrimSpace(f.Summary); s != "" {
-			descText = "• " + s
+		if len(descBullets) > 0 {
+			lines := make([]string, len(descBullets))
+			for i, b := range descBullets {
+				lines[i] = "• " + b
+			}
+			descText = strings.Join(lines, "\n")
 		}
 		d.KeyValueTable(
 			[][2]string{

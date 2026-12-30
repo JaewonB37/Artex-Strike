@@ -122,8 +122,13 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 	// the latest NVD window records, capped hard by the unauthenticated budget.
 	rows, err := st.db.QueryContext(ctx, `SELECT cve_id FROM vuln_cves
 		WHERE kev = true
+		   OR cve_id LIKE 'KVE-%'
+		   OR description LIKE '[KISA KNVD]%'
 		   OR published_at > now() - interval '30 days'
-		ORDER BY kev DESC, GREATEST(COALESCE(cvss_score,0), 0) DESC, published_at DESC
+		ORDER BY kev DESC,
+		         (cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%') DESC,
+		         GREATEST(COALESCE(cvss_score,0), 0) DESC,
+		         published_at DESC
 		LIMIT 400`)
 	if err != nil {
 		return err

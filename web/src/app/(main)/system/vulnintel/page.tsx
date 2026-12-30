@@ -219,7 +219,7 @@ export default function VulnintelPage() {
 
       {status && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -228,6 +228,17 @@ export default function VulnintelPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-semibold tabular-nums">{status.counts.cves.toLocaleString()}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">{tfNow("vi.kveRecords", "KVE 기록")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-semibold tabular-nums text-sky-600 dark:text-sky-400">
+                  {(status.counts.kve ?? 0).toLocaleString()}
+                </p>
+                <p className="text-muted-foreground text-xs">{tfNow("vi.kveSub", "KISA KNVD · 국내 취약점")}</p>
               </CardContent>
             </Card>
             <Card>
@@ -244,6 +255,7 @@ export default function VulnintelPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-semibold tabular-nums">{status.counts.pocs.toLocaleString()}</p>
+                <p className="text-muted-foreground text-xs">{tfNow("vi.pocSub", "CVE · KVE 통합")}</p>
               </CardContent>
             </Card>
             <Card>

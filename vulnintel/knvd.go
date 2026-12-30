@@ -21,6 +21,7 @@ const (
 
 var (
 	knvdIDRe   = regexp.MustCompile(`(?i)\b(KVE|CVE)-\d{4}-\d{4,7}\b`)
+	knvdPocRe  = regexp.MustCompile(`https?://(?:github\.com/[^\s<>"'\)\]]+|(?:www\.)?exploit-db\.com/exploits/\d+)`)
 	htmlTagRe  = regexp.MustCompile(`<[^>]+>`)
 	multiSpRe  = regexp.MustCompile(`\s+`)
 )
@@ -31,6 +32,7 @@ type KNVDItem struct {
 	Title       string
 	Description string
 	Link        string
+	PoCURLs     []string
 	PublishedAt time.Time
 }
 
@@ -75,6 +77,16 @@ func ParseKNVDRSS(r io.Reader) ([]KNVDItem, error) {
 			continue
 		}
 
+		var pocURLs []string
+		pocSeen := map[string]bool{}
+		for _, pu := range knvdPocRe.FindAllString(combined, -1) {
+			pu = strings.TrimRight(strings.TrimSpace(pu), ".,;:")
+			if pu != "" && !pocSeen[pu] {
+				pocSeen[pu] = true
+				pocURLs = append(pocURLs, pu)
+			}
+		}
+
 		pub := parseKNVDDate(it.PubDate)
 		desc := "[KISA KNVD] " + title
 		if cleanDesc != "" {
@@ -88,6 +100,7 @@ func ParseKNVDRSS(r io.Reader) ([]KNVDItem, error) {
 			Title:       title,
 			Description: desc,
 			Link:        strings.TrimSpace(it.Link),
+			PoCURLs:     pocURLs,
 			PublishedAt: pub,
 		})
 	}
@@ -188,6 +201,23 @@ func syncKNVD(ctx context.Context, st *Store, cfg Config) error {
 				continue
 			}
 			upserted++
+			for _, pu := range it.PoCURLs {
+				src := "github"
+				kind := "poc"
+				if strings.Contains(strings.ToLower(pu), "exploit-db.com") {
+					src = "exploit-db"
+					kind = "exploit"
+				}
+				if perr := st.UpsertPoC(ctx, PoC{
+					CVEID:  id,
+					Source: src,
+					URL:    pu,
+					Title:  it.Title,
+					Kind:   kind,
+				}); perr != nil {
+					log.Printf("[vulnintel] knvd poc upsert %s: %v", id, perr)
+				}
+			}
 		}
 	}
 

@@ -2566,7 +2566,7 @@ export interface VulnIntelStatus {
   enabled: boolean;
   nuclei_templates_dir: string;
   sources: VulnIntelSource[];
-  counts: { cves: number; kev: number; pocs: number; epss?: number; ghsa?: number };
+  counts: { cves: number; kve?: number; kev: number; pocs: number; epss?: number; ghsa?: number };
   /** 커버리지: EPSS는 DB에 이미 있는 CVE만 갱신하므로 scored/total이 유일하게 믿을 수 있는 진행 지표다. */
   coverage?: { epss?: { scored: number; total: number; pct: number } };
   config?: VulnIntelConfig;

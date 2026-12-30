@@ -115,7 +115,7 @@ export function ReportTab({ taskId }: { taskId: string }) {
                 setExporting(true);
                 try {
                   await api.downloadTaskDocx(taskId, "hwp");
-                  toast.success(tfNow("findings.hwpxStarted", "HWPX 다운로드 시작(증거 첨부 포함, 파일이 크니 잠시 기다리세요)"));
+                  toast.success(tfNow("findings.hwpStarted", "HWP 다운로드 시작(증거 첨부 포함, 파일이 크니 잠시 기다리세요)"));
                 } catch (e) {
                   toast.error(tfNow("findings.i031", "내보내기 실패: {message}", { message: (e as Error).message }));
                 } finally {
@@ -124,7 +124,7 @@ export function ReportTab({ taskId }: { taskId: string }) {
               }}
             >
               {exporting ? <Spinner data-icon="inline-start" /> : <FileDownIcon />}{" "}
-              {exporting ? tfNow("fd.exporting", "내보내는 중…") : tfNow("fd.exportHwpx", "한글(HWPX) 내보내기")}
+              {exporting ? tfNow("fd.exporting", "내보내는 중…") : tfNow("fd.exportHwp", "한글(HWP) 내보내기")}
             </Button>
           )}
         </div>

@@ -1099,6 +1099,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// save_evidence / list_artifacts: 증거 첨부(v0.5.0). 스크린샷/데이터 샘플/로그를
 		// 디스크에 저장해 등록하고 보고서와 함께 증거 팩으로 내보낸다. 보고서에서는 ![설명](artifact:<id>)로 인용한다.
 		t.saveEvidence(), t.listArtifacts(),
+		// Red/Purple Team 운영 도구: MITRE ATT&CK 태깅, 공격 경로, 자격 증명 매트릭스, RoE 정책
+		t.tagFindingAttack(), t.getAttackPath(), t.credentialVaultList(), t.credentialVaultRecord(), t.getRoEPolicy(),
 		// 아래 도구는 여전히 worker에게 【주지 않고】 planner/main에만 둔다(컨텍스트 읽기와 work 간 복기는 계획의 책임이고
 		// worker는 인텐트 하나의 실행과 결과 기록만 한다): list_facts / list_companies / list_worker_traces.
 	}
@@ -1162,6 +1164,8 @@ func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 		t.searchExperience(),
 		// kb_search / kb_get / kb_mark_used: 작업 간 실전 지식 베이스(내장/사람이 채택한 항목).
 		t.kbSearch(), t.kbGet(), t.kbMarkUsed(),
+		// Red/Purple Team 운영 도구: MITRE ATT&CK 태깅, 공격 경로, 자격 증명 매트릭스, RoE 정책
+		t.tagFindingAttack(), t.getAttackPath(), t.credentialVaultList(), t.credentialVaultRecord(), t.getRoEPolicy(),
 	}
 }
 

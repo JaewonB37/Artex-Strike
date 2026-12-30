@@ -576,11 +576,11 @@ func SeverityHexSoft(sev string) string {
 	}
 }
 
-// SeverityCN 심각도 중국어 매핑(보고서용).
+// SeverityCN 심각도 한글 매핑(보고서용).
 func SeverityCN(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "critical":
-		return "치명(critical)"
+		return "심각(critical)"
 	case "high":
 		return "높음(high)"
 	case "medium":

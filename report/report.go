@@ -72,14 +72,14 @@ var sevRank = map[string]int{"critical": 0, "high": 1, "medium": 2, "low": 3, ""
 // Markdown renders the report.
 func Markdown(in Input) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# 침투 테스트 보고서 — %s\n\n", nz(in.Title, "이름 없는 작업"))
+	fmt.Fprintf(&b, "# Artex Strike 보안 진단 · 모의해킹 보고서 — %s\n\n", nz(in.Title, "이름 없는 작업"))
 	fmt.Fprintf(&b, "- **작업 목표**: %s\n", nz(in.Goal, "(지정되지 않음)"))
 	fmt.Fprintf(&b, "- **생성 시각**: %s\n\n", in.GeneratedAt.Format("2006-01-02 15:04:05"))
 
 	// summary
-	fmt.Fprintf(&b, "## 요약\n\n")
-	fmt.Fprintf(&b, "- 확인된 발견: **%d**건\n", len(in.Findings))
-	fmt.Fprintf(&b, "- 자산: ")
+	fmt.Fprintf(&b, "## 1. 경영진 및 비전공자 요약\n\n")
+	fmt.Fprintf(&b, "- 확인된 취약점: **%d**건\n", len(in.Findings))
+	fmt.Fprintf(&b, "- 진단 자산: ")
 	var types []string
 	for t := range in.AssetCounts {
 		types = append(types, t)
@@ -87,7 +87,7 @@ func Markdown(in Input) string {
 	sort.Strings(types)
 	for i, t := range types {
 		if i > 0 {
-			b.WriteString("、")
+			b.WriteString(", ")
 		}
 		fmt.Fprintf(&b, "%s %d", t, in.AssetCounts[t])
 	}

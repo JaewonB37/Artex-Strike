@@ -127,6 +127,10 @@ func TestBuildTaskDocxAndFindingDocx(t *testing.T) {
 		"영향 자산:10.0.0.5, admin.example.com", // A8 읽을 수 있는 이름
 		"최근 재테스트:" + retestVerdictCN("reproduced"),                         // A9 재시험 절
 		"<w:color w:val=\"C00000\"/>",      // A2 critical 제목 색칠
+		"경영진 및 비전공자 요약 (Executive Summary)",
+		"심각도 등급 안내 (비전공자용)",
+		"핵심 취약점 한눈에 보기",
+		"Artex Strike",
 	} {
 		if !strings.Contains(doc, frag) {
 			t.Errorf("document.xml missing %q", frag)

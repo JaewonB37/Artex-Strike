@@ -45,7 +45,7 @@ func builtinToolsByAgent() map[string][]actool.CoreTool {
 		"auto": {ts.addFinding(), ts.insertAssets(), ts.addCompanyScope(), ts.listAssets(), ts.listCompanies()},
 		// pentest(독립 침투 agent)의 기본 바인딩: 자산 조회 / 자산 삽입 / 취약점 보고 / 취약점 조회 / 기업 조회.
 		// 새 DB는 이 seed로 기록하고, 기존 DB는 seedPentestDefaultBindings가 마이그레이션한다.
-		"pentest": {ts.listAssets(), ts.insertAssets(), ts.addFinding(), ts.listFindings(), ts.listCompanies(), ts.evidenceCheck(), ts.validateFinding(), ts.miniappAudit(), ts.oastToken(), ts.oastPoll()},
+		"pentest": {ts.listAssets(), ts.insertAssets(), ts.addFinding(), ts.listFindings(), ts.listCompanies(), ts.evidenceCheck(), ts.validateFinding(), ts.miniappAudit(), ts.oastToken(), ts.oastPoll(), ts.tagFindingAttack(), ts.getAttackPath(), ts.credentialVaultList(), ts.credentialVaultRecord(), ts.getRoEPolicy()},
 		// hostfix(AI 환경 복구, issue #104)는 기본으로 호스트 환경 도구 3종에 바인딩된다. hostenv 페이지에서 원클릭으로
 		// 명시적으로 실행한다. 작업/메인 대화 agent의 seed에는 이들이 없다. 범위를 좁혀 승인 게이트를 대신한다.
 		"hostfix": ts.HostEnvTools(),

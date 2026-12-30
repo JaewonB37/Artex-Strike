@@ -2213,3 +2213,10 @@ CREATE INDEX IF NOT EXISTS idx_oast_interactions_token ON oast_interactions(toke
 CREATE INDEX IF NOT EXISTS idx_oast_interactions_task ON oast_interactions(task_id, id);
 
 DELETE FROM mcp_servers WHERE name = 'ScopeSentry' AND (url IS NULL OR url = '');
+
+-- ============================================================================
+-- Red/Purple Team 메타데이터(MITRE ATT&CK 기법 태그 및 블루팀 탐지 상태)
+-- ============================================================================
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS mitre_techniques TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS detection_status TEXT NOT NULL DEFAULT 'untested';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS detection_notes TEXT NOT NULL DEFAULT '';

@@ -39,21 +39,23 @@ func FindingsMarkdown(fs []*db.DBFinding, generatedAt time.Time) string {
 	sortFindingsForExport(items)
 
 	var b strings.Builder
-	b.WriteString("# 취약점 발견 종합 보고서\n\n")
+	b.WriteString("# Artex Strike 취약점 종합 보고서\n\n")
 	fmt.Fprintf(&b, "- **생성 시각**: %s\n", generatedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintf(&b, "- **발견 총계**: %d건\n\n", len(items))
 
-	// 요약: 심각 등급별 개수.
+	grade, riskSummary := overallRiskRating(items)
+	b.WriteString("## 1. 경영진 및 비전공자 요약\n\n")
+	fmt.Fprintf(&b, "- **종합 보안 등급**: %s\n", grade)
+	fmt.Fprintf(&b, "- %s\n\n", riskSummary)
+	b.WriteString("| 심각도 | 수량 | 권장 조치 기한 |\n| --- | --- | --- |\n")
 	counts := map[string]int{}
 	for _, f := range items {
 		counts[f.Severity]++
 	}
-	b.WriteString("## 요약\n\n")
-	b.WriteString("| 심각도 | 수량 |\n| --- | --- |\n")
 	for _, s := range []struct{ key, label string }{
 		{"critical", "심각"}, {"high", "높음"}, {"medium", "중간"}, {"low", "낮음"},
 	} {
-		fmt.Fprintf(&b, "| %s | %d |\n", s.label, counts[s.key])
+		fmt.Fprintf(&b, "| %s | %d | %s |\n", s.label, counts[s.key], remediationSLA(s.key))
 	}
 	b.WriteString("\n")
 

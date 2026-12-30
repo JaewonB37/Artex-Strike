@@ -118,6 +118,7 @@ type ToolSet struct {
 	// goals 분해는 사용자의 작업 설명에서 바로 나오므로 manual(바로 approved)로 둔다.
 	scopeSource string
 	ts          *db.ExplorationStore
+	redteamDB   *db.DB // optional direct DB handle for Red/Purple Team tools (task-less registry)
 	// taskCredResolver resolves task-level named credentials (#24) without
 	// exposing secrets to the model. nil = feature unavailable (tests/legacy).
 	taskCredResolver TaskCredentialResolver
@@ -3494,6 +3495,8 @@ func (t *ToolSet) PlannerTools() []actool.CoreTool {
 		t.mergeFindings(),
 		t.validateFinding(),
 		t.readOutput(),
+		// Red/Purple Team 운영 도구: MITRE ATT&CK 태깅, 공격 경로, 자격 증명 매트릭스, RoE 정책
+		t.tagFindingAttack(), t.getAttackPath(), t.credentialVaultList(), t.credentialVaultRecord(), t.getRoEPolicy(),
 	}
 }
 

@@ -1319,6 +1319,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/c2n/tasks/{id}/approve", s.c2TaskApprove)
 	mux.HandleFunc("POST /api/c2n/tasks/{id}/cancel", s.c2TaskCancel)
 	mux.HandleFunc("GET /api/c2n/events", s.c2ListEvents)
+	// Red/Purple Team 운영 API: MITRE ATT&CK 타임라인/내비게이터, 공격 경로, 자격 증명 매트릭스, RoE 정책
+	mux.HandleFunc("GET /api/tasks/{id}/attack-timeline", s.taskAttackTimeline)
+	mux.HandleFunc("GET /api/tasks/{id}/attack-navigator", s.taskAttackNavigator)
+	mux.HandleFunc("GET /api/tasks/{id}/attack-path", s.taskAttackPath)
+	mux.HandleFunc("GET /api/tasks/{id}/credential-matrix", s.taskCredentialMatrix)
+	mux.HandleFunc("PUT /api/findings/{id}/redteam-meta", s.findingUpdateRedTeamMeta)
+	mux.HandleFunc("GET /api/roe/policy", s.roePolicyGet)
+	mux.HandleFunc("PUT /api/roe/policy", s.roePolicyPut)
 	// Payload Lab: 템플릿/인코딩/해시/자체 점검. 파일만 생성하고 실행/자동 전달 안 함.
 	mux.HandleFunc("GET /api/payload-lab/templates", s.payloadLabTemplates)
 	mux.HandleFunc("POST /api/payload-lab/build", s.payloadLabBuild)

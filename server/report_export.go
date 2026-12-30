@@ -180,8 +180,16 @@ func (s *Server) exportTaskDocx(w http.ResponseWriter, r *http.Request) {
 		appendix[ty] = names
 	}
 	goals, _ := t.Store.ListByKind(db.KindGoal, 1000)
+	fids := make([]int64, 0, len(findings))
+	for _, f := range findings {
+		if f.ID > 0 {
+			fids = append(fids, f.ID)
+		}
+	}
+	rtMeta, _ := s.m.pg.GetFindingsRedTeamMeta(fids)
+	attackPath, _ := s.m.pg.TaskAttackPath(taskID)
 	doc := report.BuildTaskDocx(report.TaskDocxInput{
-		Title:          fmt.Sprintf("침투 테스트 보고서 — %s", t.Description),
+		Title:          fmt.Sprintf("보안 진단 보고서 — %s", t.Description),
 		Goal:           t.Goal,
 		GeneratedAt:    time.Now(),
 		AssetCounts:    counts,
@@ -192,11 +200,13 @@ func (s *Server) exportTaskDocx(w http.ResponseWriter, r *http.Request) {
 		Customer:       s.taskCustomerNames(t),
 		TestWindow:     taskTestWindow(t),
 		AppendixAssets: appendix,
-		PageHeader:     fmt.Sprintf("침투 테스트 보고서 — %s", t.Description),
+		PageHeader:     fmt.Sprintf("Artex Strike 보안 진단 보고서 — %s", t.Description),
 		ArtifactImage:  s.artifactImageResolver(t.ID, 0),
 		Coverage:       s.reportCoverage(t),
+		RedTeamMeta:    rtMeta,
+		AttackPath:     attackPath,
 	})
-	name := fmt.Sprintf("pojun-report-task%s-%s.docx", t.ID, time.Now().Format("20060102"))
+	name := fmt.Sprintf("artex-strike-report-task%s-%s.docx", t.ID, time.Now().Format("20060102"))
 	writeReportDownload(w, r.URL.Query().Get("format"), name, doc)
 }
 

@@ -569,6 +569,9 @@ func buildDomainReg(s *Server, as *db.AssetStore) map[string]actool.CoreTool {
 	}
 	serverTS := agent.NewToolSet(nil, "")
 	serverTS.SetAssetStore(as, as.Companies())
+	if s != nil && s.m != nil {
+		serverTS.SetRedTeamDB(s.m.PG())
+	}
 	// 호스트 환경 수리 3종(issue #104): 설치 경로의 콜백은 server만 줄 수 있다
 	// (hostd socket + 설치 출처 설정). seed 껍데기/작업 수준 ToolSet에 콜백이 없으면
 	// 도구 스스로 「미활성」의 조치 가능한 오류를 준다.

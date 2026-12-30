@@ -176,27 +176,27 @@ func syncKNVD(ctx context.Context, st *Store, cfg Config) error {
 	}
 
 	upserted := 0
+	var firstUpsertErr string
 	for _, it := range all {
 		refsRaw, _ := json.Marshal([]string{it.Link})
-		rawJSON, _ := json.Marshal(map[string]any{
-			"source": "kisa-knvd",
-			"title":  it.Title,
-			"link":   it.Link,
-		})
 		var pubPtr *time.Time
 		if !it.PublishedAt.IsZero() {
 			t := it.PublishedAt
 			pubPtr = &t
 		}
 		for _, id := range it.IDs {
-			_, qerr := st.db.ExecContext(ctx, `INSERT INTO vuln_cves (cve_id, published_at, modified_at, description, refs_json, raw_json)
-				VALUES ($1,$2,$3,$4,$5,$6)
+			_, qerr := st.db.ExecContext(ctx, `INSERT INTO vuln_cves (cve_id, source, title, description, published_at, modified_at, refs)
+				VALUES ($1, 'knvd', $2, $3, $4, $5, $6::jsonb)
 				ON CONFLICT (cve_id) DO UPDATE SET
+				  title = CASE WHEN COALESCE(vuln_cves.title,'')='' THEN EXCLUDED.title ELSE vuln_cves.title END,
 				  description = CASE WHEN COALESCE(vuln_cves.description,'')='' THEN EXCLUDED.description ELSE vuln_cves.description END,
-				  refs_json = CASE WHEN COALESCE(vuln_cves.refs_json,'[]')='[]' THEN EXCLUDED.refs_json ELSE vuln_cves.refs_json END,
+				  refs = COALESCE(vuln_cves.refs, EXCLUDED.refs),
 				  synced_at = now()`,
-				id, pubPtr, pubPtr, it.Description, string(refsRaw), string(rawJSON))
+				id, it.Title, it.Description, pubPtr, pubPtr, string(refsRaw))
 			if qerr != nil {
+				if firstUpsertErr == "" {
+					firstUpsertErr = qerr.Error()
+				}
 				log.Printf("[vulnintel] knvd upsert %s: %v", id, qerr)
 				continue
 			}
@@ -219,6 +219,9 @@ func syncKNVD(ctx context.Context, st *Store, cfg Config) error {
 				}
 			}
 		}
+	}
+	if upserted == 0 && firstUpsertErr != "" {
+		errs = append(errs, firstUpsertErr)
 	}
 
 	state, err := st.GetSyncState(ctx, "knvd")

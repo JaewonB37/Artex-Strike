@@ -29,7 +29,7 @@ func (s *Store) StatusSnapshot(ctx context.Context) map[string]any {
 	counts := map[string]int64{}
 	for table, q := range map[string]string{
 		"cves": `SELECT count(*) FROM vuln_cves`,
-		"kve":  `SELECT count(*) FROM vuln_cves WHERE cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%'`,
+		"kve":  `SELECT count(*) FROM vuln_cves WHERE source='knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%'`,
 		"kev":  `SELECT count(*) FROM vuln_cves WHERE kev`,
 		"pocs": `SELECT count(*) FROM vuln_pocs`,
 		"ghsa": `SELECT count(*) FROM vuln_cves WHERE source='ghsa'`,

@@ -51,6 +51,8 @@ services:
       # 업데이트 전용 프록시: 버전 확인/전체 패키지 다운로드/hostd 연동 업그레이드에만 적용되며 대상 트래픽 출구는 바꾸지 않는다.
       # 비워 두면 「설치 프록시 → 전역 프록시 → 직접 연결」 순으로 폴백한다.
       POJUN_UPDATE_PROXY: ${POJUN_UPDATE_PROXY:-}
+      # JWT 서명 키를 컨테이너 재빌드 후에도 유지해 콘솔 로그인 세션을 보존한다.
+      POJUN_KEY_DIR: /app/secrets
     ports:
       # 기본값은 로컬 전용: 콘솔이 호스트에서 명령을 실행할 수 있으므로 외부 노출은 명시적 선택이어야 한다.
       # LAN 직접 연결: POJUN_BIND_IP=0.0.0.0 docker compose up -d (권장하지 않으며 HTTPS 리버스 프록시 우선).
@@ -64,6 +66,7 @@ services:
       # 데이터 디렉터리(jwt.key, SQLite 등 포함)를 프로젝트 루트의 data/에 바인드 마운트해
       # 호스트에서 직접 확인/백업할 수 있으며 컨테이너를 재생성해도 데이터가 유지된다.
       - ./data:/app/data
+      - pojun-secrets:/app/secrets
       # 프로젝트 루트의 skills를 컨테이너에 마운트한다(이미지 내장 /app/skills 덮어쓰기).
       # skill 수정 시 이미지를 다시 빌드할 필요 없이 컨테이너가 호스트 파일을 바로 읽는다.
       - ./skills:/app/skills
@@ -79,3 +82,4 @@ services:
 
 volumes:
   pgdata:
+  pojun-secrets:

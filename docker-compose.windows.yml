@@ -27,6 +27,7 @@ services:
     volumes:
       # 메인 compose의 ./data:/app/data를 덮어쓴다 — 동일 target일 때 본 파일이 우선 적용
       - pojun-data:/app/data
+      - pojun-secrets:/app/secrets
       # 사내/프록시 루트 CA 인증서(*.crt, *.pem) 자동 등록용 디렉터리(실제 인증서는 .gitignore 제외)
       - ./certs:/app/certs:ro
     ports:
@@ -35,3 +36,4 @@ services:
 
 volumes:
   pojun-data:
+  pojun-secrets:

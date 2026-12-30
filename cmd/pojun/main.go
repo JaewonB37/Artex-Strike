@@ -176,7 +176,15 @@ func run() int {
 		skillDir = abs
 	}
 	log.Printf("[config] skill 디렉터리: %s", skillDir)
-	srv := server.New(ctx, mgr, skillDir, *dataDir, config.BaseDir())
+	keyDir := config.BaseDir()
+	if envKeyDir := strings.TrimSpace(os.Getenv("POJUN_KEY_DIR")); envKeyDir != "" {
+		if err := os.MkdirAll(envKeyDir, 0o700); err != nil {
+			log.Printf("[config] POJUN_KEY_DIR 생성 실패(%s): %v", envKeyDir, err)
+		} else {
+			keyDir = envKeyDir
+		}
+	}
+	srv := server.New(ctx, mgr, skillDir, *dataDir, keyDir)
 	defer srv.Close()
 
 	// 명령줄 복구 스위치: 이번 프로세스의 메모리 설정만 덮어쓰고 DB에는 쓰지 않는다.

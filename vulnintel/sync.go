@@ -64,7 +64,7 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 		defer cancel()
 	}
 
-	var kevErr, nvdErr, epssErr, pocErr error
+	var kevErr, nvdErr, epssErr, pocErr, knvdErr error
 	if err := syncKEV(ctx, st, cfg); err != nil {
 		kevErr = err
 		log.Printf("[vulnintel] kev sync: %v", err)
@@ -98,7 +98,11 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 			log.Printf("[vulnintel] poc sync: %v", err)
 		}
 	}
-	return errors.Join(kevErr, nvdErr, epssErr, pocErr)
+	if err := secondary("knvd", func(c context.Context) error { return syncKNVD(c, st, cfg) }); err != nil {
+		knvdErr = err
+		log.Printf("[vulnintel] knvd sync: %v", err)
+	}
+	return errors.Join(kevErr, nvdErr, epssErr, pocErr, knvdErr)
 }
 
 // syncPoCs aggregates GitHub PoC repos for CVEs synced since the previous PoC

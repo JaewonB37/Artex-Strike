@@ -341,6 +341,8 @@ func (s *Server) vulnintelProbe(w http.ResponseWriter, r *http.Request) {
 		{"epss", defaultEPSSProbeURL, "epss", ""},
 		// 템플릿 트리: 로컬에서 fetch를 바로 한 번 재 보는 것이 단순 ls-remote보다 실제 갱신 경로에 가깝다.
 		{"nuclei_templates", "https://github.com/projectdiscovery/nuclei-templates.git/info/refs?service=git-upload-pack", "nuclei_templates", ""},
+		// KISA KNVD (KVE 및 국내 벤더 CVE 공개 피드)
+		{"knvd", "https://knvd.krcert.or.kr/rss/security/info", "knvd", ""},
 	}
 	results := make([]probeResult, len(checks))
 	var wg sync.WaitGroup

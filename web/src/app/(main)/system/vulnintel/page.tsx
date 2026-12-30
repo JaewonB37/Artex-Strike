@@ -33,6 +33,7 @@ const SOURCE_LABEL: Record<string, string> = {
   poc: tfNow("vi.i003", "GitHub PoC 집계"),
   epss: tfNow("vi.i004", "FIRST EPSS(악용 확률 점수)"),
   ghsa: tfNow("vi.i005", "GitHub Advisory(버전 범위 보충)"),
+  knvd: tfNow("vi.knvd", "KISA KNVD (KVE·국내 취약점)"),
 };
 
 type ProbeRow = {

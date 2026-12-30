@@ -111,7 +111,7 @@ func (c *GitHubClient) do(ctx context.Context, rawURL string, out any) error {
 			return rerr
 		}
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "Artex-Strike/0.1")
+		req.Header.Set("User-Agent", "vulnintel-sync/1.0")
 		if c.Token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.Token)
 		}

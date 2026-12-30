@@ -398,7 +398,6 @@ func probeURL(ctx context.Context, hc *http.Client, source, target, proxy, token
 			res.Hint = vulnIntelErrorHint(res.Error)
 			return res
 		}
-		req.Header.Set("User-Agent", "Artex-Strike/0.1")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}

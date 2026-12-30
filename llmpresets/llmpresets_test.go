@@ -8,8 +8,8 @@ import (
 // 사전 설정 목록 완전성: 12개, id 유일, 형식 열거 합법, 사용자 정의 중계 base_url은 비움.
 func TestPresetsWellFormed(t *testing.T) {
 	all := All()
-	if len(all) != 32 {
-		t.Fatalf("预设数量 = %d，期望 32", len(all))
+	if len(all) != 33 {
+		t.Fatalf("프리셋 개수 = %d, 기대값 33", len(all))
 	}
 	seen := map[string]bool{}
 	for _, p := range all {
@@ -30,6 +30,9 @@ func TestPresetsWellFormed(t *testing.T) {
 	}
 	if _, ok := seen["custom-relay"]; !ok {
 		t.Fatal("缺 custom-relay 模板")
+	}
+	if _, ok := seen["mlx"]; !ok {
+		t.Fatal("mlx 프리셋이 누락됨")
 	}
 	if _, ok := seen["opencode-zen"]; !ok {
 		t.Fatal("缺 opencode-zen 预设")

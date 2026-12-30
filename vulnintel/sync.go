@@ -69,6 +69,10 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 		kevErr = err
 		log.Printf("[vulnintel] kev sync: %v", err)
 	}
+	if err := syncKNVD(ctx, st, cfg); err != nil {
+		knvdErr = err
+		log.Printf("[vulnintel] knvd sync: %v", err)
+	}
 	if err := syncNVD(ctx, st, cfg); err != nil {
 		nvdErr = err
 		log.Printf("[vulnintel] nvd sync: %v", err)
@@ -97,10 +101,6 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 			pocErr = err
 			log.Printf("[vulnintel] poc sync: %v", err)
 		}
-	}
-	if err := secondary("knvd", func(c context.Context) error { return syncKNVD(c, st, cfg) }); err != nil {
-		knvdErr = err
-		log.Printf("[vulnintel] knvd sync: %v", err)
 	}
 	return errors.Join(kevErr, nvdErr, epssErr, pocErr, knvdErr)
 }

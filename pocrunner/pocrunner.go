@@ -63,6 +63,7 @@ type Candidate struct {
 	URL         string
 	Runner      Runner
 	Payload     string // nuclei: 템플릿 상대 경로 / script: 코드 본문
+	Body        string // 다운로드한 PoC 원문(있으면). 승격 시 payload 스냅샷으로 쓰인다.
 	TargetImage string // 격리 대상 컨테이너 이미지(없으면 대상 비의존 PoC)
 	TargetReady string // 대상 준비 완료 판정(헬스 명령/HTTP), 선택
 	Risk        Risk

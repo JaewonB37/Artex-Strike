@@ -49,12 +49,12 @@ func (s *DBStore) NextPending(ctx context.Context) (Candidate, bool, error) {
 	var c Candidate
 	var runner, risk string
 	err = tx.QueryRowContext(ctx, `
-		SELECT id, cve_id, source, url, runner, payload, target_image, target_ready, risk, attempts
+		SELECT id, cve_id, source, url, runner, payload, body, target_image, target_ready, risk, attempts
 		FROM poc_validation_candidates
 		WHERE state='pending' AND risk <> 'blocked'
 		ORDER BY created_at
 		FOR UPDATE SKIP LOCKED
-		LIMIT 1`).Scan(&c.ID, &c.CVEID, &c.Source, &c.URL, &runner, &c.Payload,
+		LIMIT 1`).Scan(&c.ID, &c.CVEID, &c.Source, &c.URL, &runner, &c.Payload, &c.Body,
 		&c.TargetImage, &c.TargetReady, &risk, &c.Attempts)
 	if err == sql.ErrNoRows {
 		return Candidate{}, false, nil
@@ -95,18 +95,38 @@ func (s *DBStore) SaveVerified(ctx context.Context, c Candidate, v Verdict, r Ru
 	if r.Stdout != "" {
 		evidence = evidence + "\n--- stdout ---\n" + clip(r.Stdout, 2000)
 	}
+	// 승격 스냅샷: 다운로드한 본문이 있으면 그 원문을, 없으면 payload(URL/템플릿 경로)를 저장한다.
+	snapshot := c.Payload
+	if c.Body != "" {
+		snapshot = c.Body
+	}
 	if _, err = tx.ExecContext(ctx, `
 		INSERT INTO verified_pocs
 		  (candidate_id, cve_id, source, url, runner, payload, target_image, oracle, confidence, evidence, env_digest)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
 		ON CONFLICT (cve_id, source, url) DO UPDATE SET
-		  oracle=EXCLUDED.oracle, confidence=EXCLUDED.confidence,
+		  payload=EXCLUDED.payload, oracle=EXCLUDED.oracle, confidence=EXCLUDED.confidence,
 		  evidence=EXCLUDED.evidence, env_digest=EXCLUDED.env_digest, verified_at=now()`,
-		c.ID, c.CVEID, c.Source, c.URL, string(c.Runner), c.Payload, c.TargetImage,
+		c.ID, c.CVEID, c.Source, c.URL, string(c.Runner), snapshot, c.TargetImage,
 		string(v.Oracle), string(v.Confidence), evidence, envDigest); err != nil {
 		return fmt.Errorf("promote verified poc %s: %w", c.CVEID, err)
 	}
 	return tx.Commit()
+}
+
+// SaveCandidateBody는 다운로드한 PoC 원문을 후보에 저장한다(실행 아님, 저장만).
+// script 러너는 본문을 payload로도 복사해 샌드박스가 바로 쓰게 한다(nuclei는 템플릿 경로 유지).
+func (s *DBStore) SaveCandidateBody(ctx context.Context, id int64, b BodyResult) error {
+	_, err := s.DB.ExecContext(ctx, `
+		UPDATE poc_validation_candidates
+		SET body=$2, body_sha256=$3, body_bytes=$4, content_type=$5, fetched_at=now(),
+		    payload = CASE WHEN runner='script' AND $2 <> '' THEN $2 ELSE payload END,
+		    updated_at=now()
+		WHERE id=$1`, id, b.Body, b.SHA256, b.Bytes, b.ContentType)
+	if err != nil {
+		return fmt.Errorf("save candidate body %d: %w", id, err)
+	}
+	return nil
 }
 
 // MarkFailed는 후보를 failed로 표시하고 사유를 남긴다(무한 재시도 방지).

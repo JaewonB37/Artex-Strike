@@ -1793,6 +1793,15 @@ CREATE TABLE IF NOT EXISTS poc_validation_candidates (
 );
 CREATE INDEX IF NOT EXISTS poc_cand_state_idx ON poc_validation_candidates(state, created_at);
 
+-- PoC 본문 다운로드(격리 실행 전 수집). body는 내려받은 코드/템플릿 원문이며, 신뢰 불가 데이터로
+-- 저장만 하고 여기서 실행하지 않는다. body_sha256/body_bytes로 무결성·중복을, content_type/fetched_at로
+-- 출처 진단을 남긴다. 단일 파일로 해석 가능한 URL(github raw/blob, exploit-db id, 직접 raw)만 받는다.
+ALTER TABLE poc_validation_candidates ADD COLUMN IF NOT EXISTS body         TEXT NOT NULL DEFAULT '';
+ALTER TABLE poc_validation_candidates ADD COLUMN IF NOT EXISTS body_sha256  TEXT NOT NULL DEFAULT '';
+ALTER TABLE poc_validation_candidates ADD COLUMN IF NOT EXISTS body_bytes   INT  NOT NULL DEFAULT 0;
+ALTER TABLE poc_validation_candidates ADD COLUMN IF NOT EXISTS content_type TEXT NOT NULL DEFAULT '';
+ALTER TABLE poc_validation_candidates ADD COLUMN IF NOT EXISTS fetched_at   TIMESTAMPTZ;
+
 -- 격리 실행에서 작동이 관측된 PoC만 저장한다. payload는 검증 시점 스냅샷(이후 상류 변경과 분리),
 -- env_digest는 재현 환경 지문(이미지 digest 등), evidence는 판정 근거 요약이다.
 CREATE TABLE IF NOT EXISTS verified_pocs (

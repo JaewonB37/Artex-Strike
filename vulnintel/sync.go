@@ -129,14 +129,11 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 	}
 	rows, err := st.db.QueryContext(ctx, `SELECT cve_id FROM vuln_cves
 		WHERE (kev = true
-		   OR source = 'knvd'
-		   OR cve_id LIKE 'KVE-%'
-		   OR description LIKE '[KISA KNVD]%'
-		   OR refs::text LIKE '%knvd.krcert.or.kr%'
+		   OR `+kisaKVEPredicate+`
 		   OR published_at > now() - interval '30 days')
 		  AND NOT EXISTS (SELECT 1 FROM vuln_pocs p WHERE p.cve_id = vuln_cves.cve_id)
 		ORDER BY kev DESC,
-		         (source = 'knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%' OR refs::text LIKE '%knvd.krcert.or.kr%') DESC,
+		         `+kisaKVEPredicate+` DESC,
 		         GREATEST(COALESCE(cvss_score,0), 0) DESC,
 		         published_at DESC
 		LIMIT $1`, batchLimit)

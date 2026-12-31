@@ -17,7 +17,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20Docker-lightgrey)
 
-**Go 모놀리스 백엔드** · **Next.js 정적 내장 프론트엔드** · **PostgreSQL 단일 저장소** · **멀티 에이전트 자율 실행** · **네이티브 `.hwp` 보고서**
+**Go 모놀리스 백엔드** · **Next.js 정적 내장 프론트엔드** · **PostgreSQL 단일 저장소** · **멀티 에이전트 자율 실행**
 
 📦 [빠른 시작](#빠른-시작) · 🗄️ [취약점 인텔 스냅샷](https://github.com/JaewonB37/Artex-Strike/releases/tag/intel-snapshot) · 🖼️ [스크린샷](#스크린샷)
 

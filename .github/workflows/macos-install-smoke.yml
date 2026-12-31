@@ -83,8 +83,8 @@ jobs:
           echo "health 200 OK"
           # DB 역할과 데이터베이스 확인(psql은 기본적으로 사용자와 같은 이름의 DB에 접속하며, runner 사용자에는 동명 DB가 없음)
           PGBIN="$(brew --prefix)/opt/postgresql@16/bin"
-          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex-strike'" | grep -q 1
-          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='artex-strike'" | grep -q 1
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex_strike'" | grep -q 1
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='artex_strike'" | grep -q 1
           # config.json 권한 확인
           [ "$(stat -f '%Lp' ~/artex_strike/config.json)" = "600" ]
           # 바인딩 단언: plist는 반드시 -addr을 명시적으로 전달해야 하며 루프백만 리슨해야 한다.

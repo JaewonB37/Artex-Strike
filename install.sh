@@ -1231,24 +1231,24 @@ deploy_binary(){
     systemctl is-active --quiet postgresql || systemctl start postgresql
     local DB_PASS
     DB_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
-    # artex-strike 역할이 이미 존재하면 비밀번호를 새로 생성된 값으로 동기화합니다.
+    # artex_strike 역할이 이미 존재하면 비밀번호를 새로 생성된 값으로 동기화합니다.
     # (기존 config.json이 없는 최초 설치 분기에서만 실행되므로 기존 설치의 비밀번호는 덮어쓰지 않습니다.)
-    if sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex-strike'" | grep -q 1; then
-      info "데이터베이스 역할 artex-strike이 이미 존재합니다. 비밀번호를 동기화합니다"
-      sudo -u "$PG_SUPER" psql -c "ALTER ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
+    if sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex_strike'" | grep -q 1; then
+      info "데이터베이스 역할 artex_strike이 이미 존재합니다. 비밀번호를 동기화합니다"
+      sudo -u "$PG_SUPER" psql -c "ALTER ROLE artex_strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     else
-      sudo -u "$PG_SUPER" psql -c "CREATE ROLE artex-strike LOGIN PASSWORD '$DB_PASS'"
+      sudo -u "$PG_SUPER" psql -c "CREATE ROLE artex_strike LOGIN PASSWORD '$DB_PASS'"
     fi
-    sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex-strike'" | grep -q 1 \
-      || sudo -u "$PG_SUPER" createdb -O artex-strike artex-strike
+    sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex_strike'" | grep -q 1 \
+      || sudo -u "$PG_SUPER" createdb -O artex_strike artex_strike
     cat > "$INSTALL_DIR/config.json" <<JSON
 {
   "database": {
     "host": "127.0.0.1",
     "port": 5432,
-    "user": "artex-strike",
+    "user": "artex_strike",
     "password": "$DB_PASS",
-    "dbname": "artex-strike",
+    "dbname": "artex_strike",
     "sslmode": "disable"
   }$UI_JSON
 }
@@ -1410,21 +1410,21 @@ deploy_binary_darwin(){
     local DB_PASS
     DB_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
     # brew의 PostgreSQL 슈퍼유저는 현재 사용자이므로 sudo -u postgres 불필요
-    if psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex-strike'" 2>/dev/null | grep -q 1; then
-      info "데이터베이스 역할 artex-strike이 이미 존재합니다. 비밀번호를 동기화합니다"
-      psql -c "ALTER ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
+    if psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex_strike'" 2>/dev/null | grep -q 1; then
+      info "데이터베이스 역할 artex_strike이 이미 존재합니다. 비밀번호를 동기화합니다"
+      psql -c "ALTER ROLE artex_strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     else
-      psql -c "CREATE ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
+      psql -c "CREATE ROLE artex_strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     fi
-    psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex-strike'" 2>/dev/null | grep -q 1       || createdb -O artex-strike artex-strike
+    psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex_strike'" 2>/dev/null | grep -q 1       || createdb -O artex_strike artex_strike
     cat > "$INSTALL_DIR/config.json" <<JSON
 {
   "database": {
     "host": "127.0.0.1",
     "port": 5432,
-    "user": "artex-strike",
+    "user": "artex_strike",
     "password": "$DB_PASS",
-    "dbname": "artex-strike",
+    "dbname": "artex_strike",
     "sslmode": "disable"
   }$UI_JSON
 }
@@ -1639,13 +1639,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: \${POSTGRES_USER:-artex-strike}
+      POSTGRES_USER: \${POSTGRES_USER:-artex_strike}
       POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?.env 파일에 POSTGRES_PASSWORD를 설정하세요}
-      POSTGRES_DB: \${POSTGRES_DB:-artex-strike}
+      POSTGRES_DB: \${POSTGRES_DB:-artex_strike}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-artex-strike} -d \${POSTGRES_DB:-artex-strike}"]
+      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-artex_strike} -d \${POSTGRES_DB:-artex_strike}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -1657,7 +1657,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ARTEX_PG_DSN: postgres://\${POSTGRES_USER:-artex-strike}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-artex-strike}?sslmode=disable
+      ARTEX_PG_DSN: postgres://\${POSTGRES_USER:-artex_strike}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-artex_strike}?sslmode=disable
       ANTHROPIC_API_KEY: \${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: \${OPENAI_API_KEY:-}
       ARTEX_LLM_PROVIDER: \${ARTEX_LLM_PROVIDER:-}

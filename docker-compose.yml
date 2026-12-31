@@ -15,13 +15,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-artex-strike}
+      POSTGRES_USER: ${POSTGRES_USER:-artex_strike}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD를 설정해야 한다}
-      POSTGRES_DB: ${POSTGRES_DB:-artex-strike}
+      POSTGRES_DB: ${POSTGRES_DB:-artex_strike}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-artex-strike} -d ${POSTGRES_DB:-artex-strike}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-artex_strike} -d ${POSTGRES_DB:-artex_strike}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -41,7 +41,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ARTEX_PG_DSN: postgres://${POSTGRES_USER:-artex-strike}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-artex-strike}?sslmode=disable
+      ARTEX_PG_DSN: postgres://${POSTGRES_USER:-artex_strike}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-artex_strike}?sslmode=disable
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ARTEX_LLM_PROVIDER: ${ARTEX_LLM_PROVIDER:-}

@@ -16,13 +16,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: artex-strike
+          POSTGRES_USER: artex_strike
           POSTGRES_PASSWORD: artex_striketest
           POSTGRES_DB: artex_strike_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U artex-strike"
+          --health-cmd "pg_isready -U artex_strike"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20

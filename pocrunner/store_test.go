@@ -28,8 +28,15 @@ func TestDBStoreVerifyLifecycle(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
 
-	// 고정 이름 fixture 충돌을 피하려고 고유 url을 쓴다(공유 DB 반복 실행 안전).
+	// 고정 이름 url. InsertCandidate(ON CONFLICT)는 state를 되돌리지 않으므로, 공유 DB에서
+	// 반복 실행해도 매번 fresh pending이 되도록 선행 행을 지우고 시작한다.
 	uniq := "https://example.test/poc/" + t.Name()
+	cleanup := func() {
+		_, _ = st.DB.ExecContext(ctx, `DELETE FROM verified_pocs WHERE url=$1`, uniq)
+		_, _ = st.DB.ExecContext(ctx, `DELETE FROM poc_validation_candidates WHERE url=$1`, uniq)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
 	cand := Candidate{
 		CVEID: "CVE-2099-0001", Source: "nuclei", URL: uniq,
 		Runner: RunnerNuclei, Payload: "cves/2099/CVE-2099-0001.yaml", Risk: RiskSafe,
@@ -42,12 +49,30 @@ func TestDBStoreVerifyLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, ok, err := st.NextPending(ctx)
-	if err != nil || !ok {
-		t.Fatalf("NextPending ok=%v err=%v", ok, err)
+	// NextPending은 가장 오래된 pending을 반환하므로, 공유 DB에 선행 pending이 있을 수 있다.
+	// 우리 후보를 찾을 때까지 다른 것은 비켜 두고(MarkFailed) 드레인한다.
+	var got Candidate
+	found := false
+	for i := 0; i < 1000; i++ {
+		c, ok, err := st.NextPending(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			break
+		}
+		if c.URL == uniq {
+			got = c
+			found = true
+			break
+		}
+		_ = st.MarkFailed(ctx, c, "lifecycle 테스트 드레인")
 	}
-	if got.URL != uniq || got.Runner != RunnerNuclei {
-		t.Fatalf("되읽은 후보가 다름: %+v", got)
+	if !found {
+		t.Fatal("삽입한 후보를 NextPending으로 찾지 못함")
+	}
+	if got.Runner != RunnerNuclei {
+		t.Fatalf("되읽은 후보 runner 불일치: %s", got.Runner)
 	}
 	if got.Attempts != 1 {
 		t.Fatalf("attempts가 1이어야 한다: %d", got.Attempts)
@@ -60,10 +85,9 @@ func TestDBStoreVerifyLifecycle(t *testing.T) {
 
 	// verified 저장 확인.
 	var oracle, conf, digest string
-	err = st.DB.QueryRowContext(ctx,
+	if err := st.DB.QueryRowContext(ctx,
 		`SELECT oracle, confidence, env_digest FROM verified_pocs WHERE cve_id=$1 AND source=$2 AND url=$3`,
-		got.CVEID, got.Source, got.URL).Scan(&oracle, &conf, &digest)
-	if err != nil {
+		got.CVEID, got.Source, got.URL).Scan(&oracle, &conf, &digest); err != nil {
 		t.Fatal(err)
 	}
 	if oracle != string(OracleMatcher) || conf != string(Probable) || digest != "img@sha256:deadbeef" {

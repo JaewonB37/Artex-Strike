@@ -29,10 +29,10 @@ func TestRawSourceURL(t *testing.T) {
 		{"https://www.exploit-db.com/exploits/51234?utm=x",
 			"https://www.exploit-db.com/download/51234", true},
 		{"https://example.test/poc/run.sh", "https://example.test/poc/run.sh", true},
-		{"https://github.com/u/r", "", false},       // 저장소 루트 — 단일 파일 아님
+		{"https://github.com/u/r", "", false},           // 저장소 루트 — 단일 파일 아님
 		{"https://github.com/u/r/tree/main", "", false}, // 트리
-		{"https://pastebin.com/abcd", "", false},    // 확장자 없음
-		{"ftp://x/evil.py", "", false},              // 비 http(s)
+		{"https://pastebin.com/abcd", "", false},        // 확장자 없음
+		{"ftp://x/evil.py", "", false},                  // 비 http(s)
 	}
 	for _, tc := range cases {
 		got, ok := rawSourceURL(tc.in)
@@ -97,7 +97,8 @@ func TestFetchBodyRespectsMaxBytes(t *testing.T) {
 
 // TestLiveFetchIntoDB는 실제 인터넷에서 PoC 원문을 받아 DB에 저장되는지 검증하는 통합 테스트다.
 // 네트워크가 필요하므로 CI(오프라인)에서는 돌지 않게 POCRUNNER_LIVE=1 일 때만 실행한다.
-//   POCRUNNER_LIVE=1 POJUN_PG_DSN=... go test ./pocrunner/ -run TestLiveFetchIntoDB -v
+//
+//	POCRUNNER_LIVE=1 POJUN_PG_DSN=... go test ./pocrunner/ -run TestLiveFetchIntoDB -v
 func TestLiveFetchIntoDB(t *testing.T) {
 	if os.Getenv("POCRUNNER_LIVE") != "1" {
 		t.Skip("라이브 네트워크 테스트: POCRUNNER_LIVE=1 로 활성화")

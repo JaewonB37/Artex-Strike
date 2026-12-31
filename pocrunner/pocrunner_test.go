@@ -162,14 +162,14 @@ func TestHardenedRunArgsEnforcesIsolation(t *testing.T) {
 	joined := strings.Join(args, " ")
 
 	must := []string{
-		"--network none",        // egress 차단
-		"--read-only",           // 파일시스템 불변
-		"--cap-drop ALL",        // 권한 제거
-		"no-new-privileges",     // 권한 상승 차단
-		"--user 10001:10001",    // 비루트
-		"--pids-limit 256",      // fork bomb 방어
-		"--memory 512m",         // 메모리 상한
-		"--rm",                  // 흔적 제거
+		"--network none",     // egress 차단
+		"--read-only",        // 파일시스템 불변
+		"--cap-drop ALL",     // 권한 제거
+		"no-new-privileges",  // 권한 상승 차단
+		"--user 10001:10001", // 비루트
+		"--pids-limit 256",   // fork bomb 방어
+		"--memory 512m",      // 메모리 상한
+		"--rm",               // 흔적 제거
 		"PJ_MARKER=PJ-POC-3-CVE-2024-1234",
 	}
 	for _, m := range must {

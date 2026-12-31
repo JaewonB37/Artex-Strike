@@ -1768,6 +1768,12 @@ CREATE TABLE IF NOT EXISTS vuln_sync_state (
 );
 ALTER TABLE vuln_sync_state ADD COLUMN IF NOT EXISTS page_cursor TEXT NOT NULL DEFAULT '';
 
+-- CNA(채번기관) 식별자: NVD sourceIdentifier(예: KISA는 vuln@krcert.or.kr). KISA가 국제 CNA로
+-- 발급한 국내 SW 취약점은 KVE- 대신 CVE- 번호로 등록되므로, 이 컬럼으로 역대 KISA 발급 CVE를
+-- 정확히 태깅해 KVE 집계·PoC 큐(kisaKVEPredicate)에 포함한다. 백필: syncKISACNA(kisacna.go).
+ALTER TABLE vuln_cves ADD COLUMN IF NOT EXISTS cna TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS vuln_cves_cna_idx ON vuln_cves(cna) WHERE cna <> '';
+
 -- ── PoC 검증 랩(pocrunner, 2026-12-31): 격리 실행으로 '작동하는' PoC만 승격 저장 ──────────
 -- 설계: docs/poc-validation-system-2026-12-31.md
 -- 후보(poc_validation_candidates)는 수집 직후 전부 신뢰 불가(risk=unknown)이며, 정적 분류로

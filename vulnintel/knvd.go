@@ -31,13 +31,14 @@ const (
 // 이전에는 '%knvd.krcert.or.kr%'만 매칭해 boho.or.kr/비-knvd krcert.or.kr ref만 가진 KISA 발급 CVE가
 // 누락됐다(KVE 집계가 RSS 직수집분 수준으로만 보이던 원인 중 하나).
 const kisaKVEPredicate = `(source='knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%' ` +
-	`OR refs::text LIKE '%krcert.or.kr%' OR refs::text LIKE '%boho.or.kr%')`
+	`OR refs::text LIKE '%krcert.or.kr%' OR refs::text LIKE '%boho.or.kr%' ` +
+	`OR cna LIKE '%krcert.or.kr%')`
 
 var (
-	knvdIDRe   = regexp.MustCompile(`(?i)\b(KVE|CVE)-\d{4}-\d{4,7}\b`)
-	knvdPocRe  = regexp.MustCompile(`https?://(?:github\.com/[^\s<>"'\)\]]+|(?:www\.)?exploit-db\.com/exploits/\d+)`)
-	htmlTagRe  = regexp.MustCompile(`<[^>]+>`)
-	multiSpRe  = regexp.MustCompile(`\s+`)
+	knvdIDRe  = regexp.MustCompile(`(?i)\b(KVE|CVE)-\d{4}-\d{4,7}\b`)
+	knvdPocRe = regexp.MustCompile(`https?://(?:github\.com/[^\s<>"'\)\]]+|(?:www\.)?exploit-db\.com/exploits/\d+)`)
+	htmlTagRe = regexp.MustCompile(`<[^>]+>`)
+	multiSpRe = regexp.MustCompile(`\s+`)
 )
 
 // KNVDItem은 KISA KNVD RSS 피드에서 추출한 취약점/공지 1건.

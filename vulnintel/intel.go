@@ -38,6 +38,7 @@ type CVE struct {
 	Refs        []string
 	Ranges      []CPERange // 구조화 버전 구간(versionStart/End 필드), 정확한 버전 판단용
 	Cwes        []string   // 약점 번호(NVD weaknesses / GHSA cwes), skill 연동용
+	CNA         string     // 채번기관(NVD sourceIdentifier). KISA=vuln@krcert.or.kr 등
 }
 
 // CPERange는 cpeMatch 하나의 버전 구간(빈 문자열=그 경계 없음).
@@ -64,20 +65,22 @@ func (s *Store) UpsertCVE(ctx context.Context, c CVE) error {
 	}
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO vuln_cves
 		(cve_id, source, title, description, severity, cvss_score, cvss_vector,
-		 published_at, modified_at, cpe_criteria, refs, cwes, synced_at)
-		VALUES ($1,'nvd',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::text[],now())
+		 published_at, modified_at, cpe_criteria, refs, cwes, cna, synced_at)
+		VALUES ($1,'nvd',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::text[],$12,now())
 		ON CONFLICT (cve_id) DO UPDATE SET
 		  title=EXCLUDED.title, description=EXCLUDED.description,
 		  severity=EXCLUDED.severity, cvss_score=EXCLUDED.cvss_score,
 		  cvss_vector=EXCLUDED.cvss_vector, published_at=EXCLUDED.published_at,
 		  modified_at=EXCLUDED.modified_at, cpe_criteria=EXCLUDED.cpe_criteria,
 		  refs=EXCLUDED.refs,
+		  -- cna는 비어 있지 않을 때만 갱신(다른 소스가 먼저 채운 채번기관을 빈 값으로 덮지 않음).
+		  cna=CASE WHEN EXCLUDED.cna <> '' THEN EXCLUDED.cna ELSE vuln_cves.cna END,
 		  -- cwes는 두 소스 모두에 있음: 병합·중복 제거(NVD weaknesses와 GHSA cwes가 같은 CVE에
 		  -- 대해 분류가 상호 보완적일 수 있어, 나중에 쓰는 쪽이 먼저 쓴 것을 지워선 안 됨).
 		  cwes=(SELECT ARRAY(SELECT DISTINCT unnest(vuln_cves.cwes || EXCLUDED.cwes))),
 		  synced_at=now()`,
 		c.ID, c.Title, c.Description, c.Severity, c.Score, c.Vector,
-		nullTime(c.Published), nullTime(c.Modified), criteria, refs, cwes); err != nil {
+		nullTime(c.Published), nullTime(c.Modified), criteria, refs, cwes, c.CNA); err != nil {
 		return fmt.Errorf("upsert vuln_cves %s: %w", c.ID, err)
 	}
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM vuln_cpe_products WHERE cve_id=$1`, c.ID); err != nil {
@@ -161,10 +164,10 @@ type VulnHit struct {
 	EPSS           *float64 `json:"epss,omitempty"`
 	EPSSPercentile *float64 `json:"epss_percentile,omitempty"`
 	// EPSSDate는 그 점수의 채점일(YYYY-MM-DD). 빈 값=점수 없음.
-	EPSSDate string `json:"epss_date,omitempty"`
-	KEV      bool   `json:"kev"`
-	Published string   `json:"published,omitempty"`
-	Title     string   `json:"title"`
+	EPSSDate  string `json:"epss_date,omitempty"`
+	KEV       bool   `json:"kev"`
+	Published string `json:"published,omitempty"`
+	Title     string `json:"title"`
 	// 적중한 (vendor, product) 쌍. LLM이 검색어와 대상 컴포넌트가 맞는지 확인하는 데 씀.
 	Matched []string `json:"matched,omitempty"`
 	// version이 비어 있지 않고 어떤 criteria의 버전 필드에 나오면 설정 — 거친 선별 신호.
@@ -279,10 +282,10 @@ func (s *Store) criteriaContains(ctx context.Context, cveID, version string) boo
 
 // VulnDetail은 get_vuln의 반환: 전체 설명, 점수, 원본 criteria/refs.
 type VulnDetail struct {
-	CVEID       string   `json:"cve_id"`
-	Severity    string   `json:"severity"`
-	Score       *float64 `json:"cvss_score,omitempty"`
-	Vector      string   `json:"cvss_vector,omitempty"`
+	CVEID    string   `json:"cve_id"`
+	Severity string   `json:"severity"`
+	Score    *float64 `json:"cvss_score,omitempty"`
+	Vector   string   `json:"cvss_vector,omitempty"`
 	// EPSS / EPSSPercentile / EPSSDate는 FIRST의 일일 악용 확률 점수(0–1), 백분위,
 	// 채점일. nil/빈 값 = 아직 EPSS가 안 덮음(「점수 0」과 다름).
 	EPSS           *float64 `json:"epss,omitempty"`

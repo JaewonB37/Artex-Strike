@@ -50,9 +50,9 @@ const (
 type Confidence string
 
 const (
-	Confirmed     Confidence = "confirmed"
-	Probable      Confidence = "probable"
-	Inconclusive  Confidence = "inconclusive"
+	Confirmed    Confidence = "confirmed"
+	Probable     Confidence = "probable"
+	Inconclusive Confidence = "inconclusive"
 )
 
 // Candidate는 검증 큐의 한 항목이다.

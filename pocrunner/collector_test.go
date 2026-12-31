@@ -7,9 +7,9 @@ import (
 
 func TestClassifyStatic(t *testing.T) {
 	cases := []struct {
-		name               string
-		source, kind, url  string
-		want               Risk
+		name              string
+		source, kind, url string
+		want              Risk
 	}{
 		{"nuclei 템플릿은 safe", "nuclei", "template", "https://raw.githubusercontent.com/x/t.yaml", RiskSafe},
 		{"github 스크립트는 suspicious", "github", "poc", "https://github.com/u/repo", RiskSuspicious},

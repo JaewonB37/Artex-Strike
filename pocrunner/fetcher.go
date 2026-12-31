@@ -76,7 +76,7 @@ func (f Fetcher) FetchBody(ctx context.Context, url string) (BodyResult, error) 
 	}, nil
 }
 
-// FetchPending은 아직 본문이 없는(body='') 후보를 최대 limit건 받아 저장한다. 해석 불가 URL은
+// FetchPending은 아직 본문이 없는(body=”) 후보를 최대 limit건 받아 저장한다. 해석 불가 URL은
 // 건너뛰고(본문 없이 유지), 네트워크 오류 1건은 그 후보만 실패로 두고 계속한다.
 // 반환: 실제로 본문을 저장한 건수.
 func (f Fetcher) FetchPending(ctx context.Context, s *DBStore, limit int) (int, error) {

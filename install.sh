@@ -465,10 +465,10 @@ t(){
     ru:tools.opt3d) printf '     Быстрейший запуск; инструменты доустанавливаются из веб-интерфейса\n' ;;
     ja:tools.opt3d) printf '     最速で起動。ツールは Web UI から必要に応じて導入\n' ;;
     ko:tools.opt3d) printf '     가장 빠르게 기동. 도구는 웹 UI에서 필요 시 설치\n' ;;
-    zh-CN:apt.switch) printf '是否切换 apt 源到카카오镜像并重试？（原源自动备份）[y/N]: ' ;;
+    zh-CN:apt.switch) printf '是否切换 apt 源到 Kakao 镜像并重试？（原源自动备份）[y/N]: ' ;;
     en:apt.switch) printf 'Switch apt sources to the Kakao mirror and retry? (original backed up) [y/N]: ' ;;
     ru:apt.switch) printf 'Переключить apt на зеркало Kakao и повторить? (старые источники сохранены) [y/N]: ' ;;
-    ja:apt.switch) printf 'apt 소스를 清華 미러로 전환 후 재시도합니다까？（기존 자동 백업）[y/N]: ' ;;
+    ja:apt.switch) printf 'apt ソースを Kakao ミラーに切り替えて再試行しますか？（既存は自動バックアップ）[y/N]: ' ;;
     ko:apt.switch) printf 'apt 소스를 카카오 미러로 전환 후 재시도할까요？（기존 소스 자동 백업）[y/N]: ' ;;
     zh-CN:port.busy) printf '端口 %s 已被占用：若为旧版 Pojun 服务，安装会自动接管；否则请调整 --listen\n' ;;
     en:port.busy) printf 'Port %s is already in use: an existing Pojun install will take it over; otherwise adjust --listen\n' ;;
@@ -1814,6 +1814,11 @@ install_fonts(){
       "${CURL[@]}" -fsSL "$base/$f" -o "$dir/$f" >/dev/null 2>&1         || { rm -f "$dir/$f"; warn "  글꼴 $f 다운로드 실패 (로컬 docx→PDF 변환에만 영향)"; }
     fi
   done
+  # 증거 이미지 워터마크(magick)용 한글 글꼴: 이미지 하단 파일명이 한글이면 글꼴이 없을 때 □로 깨진다.
+  # best-effort apt 설치(미설치/실패는 워터마크 외 기능에 영향 없음). Debian/Ubuntu 계열만 대상.
+  if command -v apt-get >/dev/null 2>&1 && ! fc-list 2>/dev/null | grep -qi nanum; then
+    apt-get install -y --no-install-recommends fonts-nanum >/dev/null 2>&1 || true
+  fi
   command -v fc-cache >/dev/null 2>&1 && fc-cache -f "$dir" >/dev/null 2>&1 || true
   ok "보고서 글꼴 준비 완료 ($dir)"
 }

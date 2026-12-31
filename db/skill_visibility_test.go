@@ -14,7 +14,7 @@ import (
 // 이 시험이 필요한 이유: skill의 frontmatter는 YAML이라 형식이 틀리면(설명에 줄바꿈,
 // 따옴표 없는 콜론) **조용히** 해석 실패 — norma가 name/description을 못 받아
 // skill이 표시도 안 되고 모델이 영영 못 봄. 이런 문제는 페이지에서 전혀 안 보임
-// （페이지의 skill 목록은 DB 쪽 가시성 바인딩이라 파일 해석과 별개).
+// (페이지의 skill 목록은 DB 쪽 가시성 바인딩이라 파일 해석과 별개).
 //
 // 그래서 norma의 진짜 LoadDir로 저장소의 skills/ 디렉터리를 로드해 하나씩
 // name/description이 잡혔는지 단언.
@@ -22,18 +22,18 @@ func TestShippedSkillsLoadWithNormaLoader(t *testing.T) {
 	skillDir := shippedSkillDir(t)
 	reg, err := skill.LoadDir(skillDir)
 	if err != nil {
-		t.Fatalf("加载 skill 目录失败: %v", err)
+		t.Fatalf("skill 디렉터리 로드 실패: %v", err)
 	}
 	all := reg.List()
 	if len(all) == 0 {
-		t.Fatal("一个 skill 都没加载到")
+		t.Fatal("skill을 하나도 로드하지 못했습니다")
 	}
 	for _, s := range all {
 		if strings.TrimSpace(s.Name) == "" {
-			t.Errorf("skill 缺少 name（frontmatter 解析失败）")
+			t.Errorf("skill에 name이 없습니다(frontmatter 해석 실패)")
 		}
 		if strings.TrimSpace(s.Description) == "" {
-			t.Errorf("skill %q 缺少 description——模型靠它判断要不要调用", s.Name)
+			t.Errorf("skill %q에 description이 없습니다 — 모델이 호출 여부를 이것으로 판단합니다", s.Name)
 		}
 	}
 }
@@ -44,7 +44,7 @@ func TestVulnHuntingSkillIsLoadable(t *testing.T) {
 	skillDir := shippedSkillDir(t)
 	reg, err := skill.LoadDir(skillDir)
 	if err != nil {
-		t.Fatalf("加载 skill 目录失败: %v", err)
+		t.Fatalf("skill 디렉터리 로드 실패: %v", err)
 	}
 	var found *skill.Skill
 	for _, s := range reg.List() {
@@ -55,12 +55,12 @@ func TestVulnHuntingSkillIsLoadable(t *testing.T) {
 		}
 	}
 	if found == nil {
-		t.Fatal("vuln-hunting skill 未被加载——frontmatter 解析失败或目录名不对")
+		t.Fatal("vuln-hunting skill이 로드되지 않았습니다 — frontmatter 해석 실패 또는 디렉터리명 오류")
 	}
 	// 설명에는 「언제 쓰나」의 발동 단서가 있어야 함. 아니면 모델이 쓸 생각을 못 함.
 	for _, want := range []string{"발굴", "취약점"} {
 		if !strings.Contains(found.Description, want) {
-			t.Errorf("vuln-hunting 的描述缺少 %q: %s", want, found.Description)
+			t.Errorf("vuln-hunting 설명에 %q이(가) 없습니다: %s", want, found.Description)
 		}
 	}
 }
@@ -71,7 +71,7 @@ func TestVulnHuntingHasReferenceFile(t *testing.T) {
 	skillDir := shippedSkillDir(t)
 	p := filepath.Join(skillDir, "vuln-hunting", "reference.md")
 	if _, err := os.Stat(p); err != nil {
-		t.Errorf("vuln-hunting/reference.md 缺失: %v", err)
+		t.Errorf("vuln-hunting/reference.md 누락: %v", err)
 	}
 }
 
@@ -80,7 +80,7 @@ func TestVulnHuntingHasReferenceFile(t *testing.T) {
 func TestVulnHuntingVisibilityBound(t *testing.T) {
 	agents, ok := builtinSkillVisibility["vuln-hunting"]
 	if !ok {
-		t.Fatal("vuln-hunting 没有可见性绑定——谁都用不到它")
+		t.Fatal("vuln-hunting에 가시성 바인딩이 없습니다 — 아무도 쓸 수 없습니다")
 	}
 	has := func(k string) bool {
 		for _, a := range agents {
@@ -91,10 +91,10 @@ func TestVulnHuntingVisibilityBound(t *testing.T) {
 		return false
 	}
 	if !has("planner") {
-		t.Error("vuln-hunting 未绑给 planner——它没法据此派挖掘类意图")
+		t.Error("vuln-hunting이 planner에 바인딩되지 않았습니다 — 발굴류 의도를 배정할 수 없습니다")
 	}
 	if !has("worker") {
-		t.Error("vuln-hunting 未绑给 worker——它执行挖掘意图时看不到方法论")
+		t.Error("vuln-hunting이 worker에 바인딩되지 않았습니다 — 발굴 의도 실행 시 방법론을 못 봅니다")
 	}
 }
 
@@ -114,7 +114,7 @@ func shippedSkillDir(t *testing.T) string {
 		}
 		dir = filepath.Dir(dir)
 	}
-	t.Fatal("找不到仓库的 skills/ 目录")
+	t.Fatal("저장소의 skills/ 디렉터리를 찾을 수 없습니다")
 	return ""
 }
 
@@ -131,19 +131,19 @@ func TestNewBuiltinSkillsAreBoundByDefault(t *testing.T) {
 	// skill마다 agent 하나 이상에 바인딩해야 함. 아니면 어떤 agent 도구에도 안 나타남.
 	for name, agents := range builtinSkillVisibility {
 		if len(agents) == 0 {
-			t.Errorf("内置 skill %q 没有绑定任何 agent", name)
+			t.Errorf("내장 skill %q에 바인딩된 agent가 없습니다", name)
 		}
 	}
 	// vuln-hunting은 내장 표에 있어야 함(파일에만 있으면 안 됨).
 	if _, ok := builtinSkillVisibility["vuln-hunting"]; !ok {
-		t.Error("vuln-hunting 不在 builtinSkillVisibility 里——升级后不会自动绑定，没人用得了")
+		t.Error("vuln-hunting이 builtinSkillVisibility에 없습니다 — 업그레이드 후 자동 바인딩되지 않아 아무도 쓸 수 없습니다")
 	}
 	// 반대: 표의 skill 이름마다 대응 디렉터리가 있어야 함(아니면 바인딩해도 로드할 파일 없음).
 	skillDir := shippedSkillDir(t)
 	for name := range builtinSkillVisibility {
 		p := filepath.Join(skillDir, name, "SKILL.md")
 		if _, err := os.Stat(p); err != nil {
-			t.Errorf("内置 skill %q 有绑定但没有文件: %v", name, err)
+			t.Errorf("내장 skill %q은(는) 바인딩은 있으나 파일이 없습니다: %v", name, err)
 		}
 	}
 }
@@ -155,11 +155,11 @@ func TestNewBuiltinSkillsAreBoundByDefault(t *testing.T) {
 // 예외는 사유와 함께 여기에 명시해야 하며 새 skill의 바인딩을 잊으면 바로 빨강.
 func TestEveryShippedSkillIsBoundOrExplicitlyOptOut(t *testing.T) {
 	optOut := map[string]string{
-		"rengine": "依赖外部 reNgine-ng 配置，按需开启",
+		"rengine": "외부 reNgine-ng 설정에 의존하므로 필요 시 켠다",
 	}
 	dirs, err := os.ReadDir(filepath.Join("..", "skills"))
 	if err != nil {
-		t.Skip("找不到 skills 目录")
+		t.Skip("skills 디렉터리를 찾을 수 없습니다")
 	}
 	for _, d := range dirs {
 		if !d.IsDir() {
@@ -170,13 +170,13 @@ func TestEveryShippedSkillIsBoundOrExplicitlyOptOut(t *testing.T) {
 			continue
 		}
 		if len(builtinSkillVisibility[name]) == 0 {
-			t.Errorf("skill %q 没有默认可见性绑定（也没在 optOut 里说明原因）——写了没人看得到", name)
+			t.Errorf("skill %q에 기본 가시성 바인딩이 없습니다(optOut에 사유도 없음) — 만들어도 아무도 못 봅니다", name)
 		}
 	}
 	// 반대: 바인딩 표의 key는 실제 skill 디렉터리가 있어야 함(개명 후 옛 key가 매달리는 것 방지).
 	for name := range builtinSkillVisibility {
 		if _, err := os.Stat(filepath.Join("..", "skills", name, "SKILL.md")); err != nil {
-			t.Errorf("可见性绑定的 skill %q 不存在于 skills/ 目录", name)
+			t.Errorf("가시성 바인딩된 skill %q이(가) skills/ 디렉터리에 없습니다", name)
 		}
 	}
 }
@@ -187,31 +187,31 @@ func TestSrcHuntingSkillShipsKnowledgeBase(t *testing.T) {
 	base := filepath.Join("..", "skills", "src-hunting")
 	entries, err := os.ReadDir(filepath.Join(base, "references"))
 	if err != nil {
-		t.Fatalf("src-hunting references 目录缺失: %v", err)
+		t.Fatalf("src-hunting references 디렉터리 누락: %v", err)
 	}
 	md := 0
 	for _, e := range entries {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
 			md++
 			if info, err := e.Info(); err != nil || info.Size() < 100 {
-				t.Errorf("references/%s 为空或过小", e.Name())
+				t.Errorf("references/%s 비어 있거나 너무 작음", e.Name())
 			}
 		}
 	}
 	if md < 40 {
-		t.Fatalf("知识库文件数 %d，少于预期 40+（分发不完整）", md)
+		t.Fatalf("지식 베이스 파일 수 %d, 기대치 40+ 미만(배포 불완전)", md)
 	}
 	rules, err := os.ReadDir(filepath.Join(base, "rules"))
 	if err != nil {
-		t.Fatalf("src-hunting rules 目录缺失: %v", err)
+		t.Fatalf("src-hunting rules 디렉터리 누락: %v", err)
 	}
 	if len(rules) < 10 {
-		t.Fatalf("规则文件数 %d，少于预期 10+", len(rules))
+		t.Fatalf("규칙 파일 수 %d, 기대치 10+ 미만", len(rules))
 	}
 	// 입구 필독 파일
 	for _, f := range []string{"exploitation-cheat-sheet.md", "recon-methodology.md"} {
 		if _, err := os.Stat(filepath.Join(base, "references", f)); err != nil {
-			t.Errorf("缺少入口文件 references/%s", f)
+			t.Errorf("입구 파일 references/%s 누락", f)
 		}
 	}
 }

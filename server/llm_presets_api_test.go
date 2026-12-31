@@ -28,8 +28,8 @@ func TestLLMPresetsEndpoint(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Presets) != 32 {
-		t.Fatalf("presets=%d，期望 32", len(out.Presets))
+	if len(out.Presets) != 33 {
+		t.Fatalf("presets=%d, 기대값 33", len(out.Presets))
 	}
 	ids := map[string]bool{}
 	for _, p := range out.Presets {

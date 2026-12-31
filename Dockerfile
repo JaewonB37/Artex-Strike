@@ -57,6 +57,7 @@ RUN apt-get update \
          ca-certificates ripgrep curl wget vim git jq unzip openssl \
          dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
          imagemagick libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils \
+         fonts-nanum \
     && for pkg in masscan sqlmap hydra whatweb nikto ffuf john python3-impacket socat proxychains4; do \
          apt-get install -y --no-install-recommends "$pkg" >/dev/null 2>&1 \
          || echo "[warn] apt 패키지를 사용할 수 없어 건너뛴다: $pkg"; \

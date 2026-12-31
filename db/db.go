@@ -470,6 +470,18 @@ var builtinSkillVisibility = map[string][]string{
 	"rea-binary-reversing":      {"pentest", "worker"},
 	"rea-app-behavior-analysis": {"planner", "pentest", "worker"},
 	"rea-vuln-verification":     {"pentest", "worker"},
+	// 신원/클라우드 아이덴티티·CI 공급망·경계 접속(VDI/Bastion): planner가 방향을 정하고 실행 측이 세부를 찾는다.
+	"cicd-supplychain-audit":    {"planner", "pentest", "worker"},
+	"entra-id-m365-assessment":  {"planner", "pentest", "worker"},
+	"sso-identity-federation":   {"planner", "pentest", "worker"},
+	"vdi-bastion-assessment":    {"planner", "pentest", "worker"},
+	// 보고/디브리핑: 산출물이 보고서·탐지 권고이므로 reporter와 주 Agent가 읽는다.
+	"executive-pentest-reporting": {"reporter", "mainagent"},
+	"purple-team-debrief":         {"planner", "pentest", "reporter"},
+	// C2 채널 운용과 후속 침투(네이티브 C2 + 외부 프레임워크 연동): 실행 측 수법.
+	"command-and-control":       {"pentest", "worker"},
+	"network-pivoting":          {"pentest", "worker"},
+	"windows-post-exploitation": {"pentest", "worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

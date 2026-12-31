@@ -781,8 +781,11 @@ func (d *DB) SetFindingReportVersion(ctx context.Context, ref FindingRef, report
 	return
 }
 
-// SetFindingReportVersionByNodeID는 옛 진입점이다: 인자를 두 기준 모두로 인정하며(FindingRefAuto),
-// 서로 다른 두 기록에 걸리면 거부한다. 새 호출 측은 기준에 맞춰 SetFindingReportVersion을 쓴다.
+// SetFindingReportVersionByNodeID는 이름 그대로 탐색 노드 ID로 해석한다(FindingRefNode).
+// 모든 호출 측이 node_id를 넘기므로(report_finding 첫 줄의 「finding recorded: <id>」),
+// Auto로 두 기준을 함께 시도하면 그 node_id가 우연히 다른 취약점의 기록 ID와 겹칠 때
+// ErrFindingIDAmbiguous로 잘못 거부된다(공유 DB에서 ID 정렬에 따라 간헐 발생). 기록 ID로
+// 쓰려는 새 호출 측은 FindingRefRecord 기준으로 SetFindingReportVersion을 직접 쓴다.
 func (d *DB) SetFindingReportVersionByNodeID(ctx context.Context, nodeID int64, report string, version *int64) (n int64, err error) {
-	return d.SetFindingReportVersion(ctx, FindingRef{ID: nodeID}, report, version)
+	return d.SetFindingReportVersion(ctx, FindingRef{ID: nodeID, Kind: FindingRefNode}, report, version)
 }

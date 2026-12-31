@@ -355,12 +355,10 @@ func (s *Server) vulnintelProbe(w http.ResponseWriter, r *http.Request) {
 			token  string
 		}) {
 			defer wg.Done()
-			res := probeURL(r.Context(), client.HTTP, chk.source, chk.target, proxy, chk.token)
-			results[idx] = res
-			if res.OK && chk.dbSrc != "" {
-				// 연결성 정상 확인 시 이전 일시 오류(last_error)가 상태표에 계속 남아 오해시키지 않도록 정리.
-				_, _ = pg.ExecContext(r.Context(), `UPDATE vuln_sync_state SET last_error='' WHERE source=$1 AND last_error <> ''`, chk.dbSrc)
-			}
+			// probe는 진단(읽기 전용)이다: 연결성만 확인하고 vuln_sync_state를 건드리지 않는다.
+			// 연결이 되더라도 실제 동기화가 다시 성공하기 전까지 last_error를 지우면, 남아 있는
+			// 진짜 동기화 실패를 가려 "정상"으로 오인시킨다. last_error는 동기화 경로에서만 정리한다.
+			results[idx] = probeURL(r.Context(), client.HTTP, chk.source, chk.target, proxy, chk.token)
 		}(i, c)
 	}
 	wg.Wait()

@@ -53,16 +53,16 @@ const artifactGuidance = `
    - 3–4장 → 2×2로 한 장(각각 높이 800으로 비율 축소).
    - 4장 초과 → 여러 콜라주로 나눔(각 2–4장, 파일명 montage-1.png, montage-2.png…). "대량"을 증명하려면 파일 목록 한 장을 추가(ls 출력을 .txt로 저장).
    - 세로로 긴 스크린샷(가로세로비 < 1:1.6, 텍스트 위주) → 단독 등록 또는 2장 나란히, 콜라주 시 큰 크기(높이 1200)로 하고 작은 칸에 넣지 마세요.
-   - 각 이미지 하단에 **실제 파일명 워터마크**를 넣습니다(URL 인코딩은 먼저 디코딩; CJK 글꼴은 ` + "`/usr/share/fonts/gongwen/仿宋_GB2312.ttf`" + `):
+   - 각 이미지 하단에 **실제 파일명 워터마크**를 넣습니다(URL 인코딩은 먼저 디코딩; 한글 글꼴은 ` + "`/usr/share/fonts/truetype/nanum/NanumGothic.ttf`" + `):
    예시 명령(2장 나란히; 3–4장도 같은 방식: 두 장씩 +append한 뒤 -append):
-font=/usr/share/fonts/gongwen/仿宋_GB2312.ttf
+font=/usr/share/fonts/truetype/nanum/NanumGothic.ttf
 for f in a.jpg b.jpg; do
   label=$(basename "$f")
   magick "$f" -auto-orient -resize x1000     -gravity south -background '#000000a8' -splice 0x36     -fill white -pointsize 22 -font "$font"     -annotate +0+9 "$label" "wm_$(basename "$f")"
 done
 magick wm_a.jpg wm_b.jpg +append montage.png
    - 단일 이미지에 워터마크 넣기:
-     ` + "`magick in.jpg -gravity south -background '#000000a8' -splice 0x36 -fill white -pointsize 22 -font /usr/share/fonts/gongwen/仿宋_GB2312.ttf -annotate +0+9 'filename.jpg' out.png`" + `
+     ` + "`magick in.jpg -gravity south -background '#000000a8' -splice 0x36 -fill white -pointsize 22 -font /usr/share/fonts/truetype/nanum/NanumGothic.ttf -annotate +0+9 'filename.jpg' out.png`" + `
    - **흐림/마스킹 금지**(v0.4.34): 신분증, 얼굴, 휴대폰 번호, 자격 증명 등 민감 정보는 공식 기관이 취약점의 실재성을 검증하는 핵심이므로 모두 원형대로 등록합니다. 샘플 파일 자체가 너무 클 때만 원해상도 기준으로 압축합니다(내용은 바꾸지 않음).
 3. 등록 시 source_url(bucket의 객체 URL)과 finding_id를 함께 넘기고, note에 샘플 수를 적습니다. 보고서에서는 ![설명](artifact:<id>)로 인용하고 그림 설명에 bucket/파일과 "샘플 N장"을 분명히 씁니다.`
 

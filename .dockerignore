@@ -21,3 +21,4 @@ bench/seed_v2.sh
 /dist
 !/dist/amd64
 !/dist/arm64
+dist-local

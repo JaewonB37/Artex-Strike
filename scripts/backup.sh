@@ -10,7 +10,7 @@
 # 사용법:
 #   scripts/backup.sh --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable'
 #   ARTEX_PG_DSN=... scripts/backup.sh
-#   sudo -n -u postgres pg_dump 환경: scripts/backup.sh --as-postgres artex-strike --data-dir /opt/artex_strike/data
+#   sudo -n -u postgres pg_dump 환경: scripts/backup.sh --as-postgres artex_strike --data-dir /opt/artex_strike/data
 #
 # 주요 매개변수:
 #   --out DIR        백업 루트 디렉터리(기본값 /var/backups/artex_strike)

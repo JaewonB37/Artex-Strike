@@ -120,7 +120,7 @@ Windows에서는 **네이티브 exe를 제공하지 않습니다**(특권 도우
 ### 운영 핵심 사항
 
 - 백업: `powershell -ExecutionPolicy Bypass -File scripts\backup-windows.ps1`
-  (엔지니어링 리뷰 PJ-002 시정 조치: **pgdata와 artex-strike-data 두 볼륨을 동시에 백업** — 기존 명령은 앱 데이터 볼륨만 묶어 데이터베이스가 백업 범위에서 완전히 누락되었음. 이 스크립트는 컨테이너 내 `pg_dump` 덤프 + 볼륨 패키징 + `SHA256SUMS` 자체 검증을 수행하며, `-Keep 7`로 최근 7개 유지). 복구: artex-strike 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex-strike -d artex_strike < backups\backup-<타임스탬프>\db.sql`로 데이터베이스 복원, `docker run --rm -v <프로젝트>_artex-strike-data:/data -v "%cd%\backups\backup-<타임스탬프>:/backup" alpine sh -c "cd /data && tar xzf /backup/artex-strike-data.tgz --strip-components=0"`로 데이터 볼륨 복원.
+  (엔지니어링 리뷰 PJ-002 시정 조치: **pgdata와 artex-strike-data 두 볼륨을 동시에 백업** — 기존 명령은 앱 데이터 볼륨만 묶어 데이터베이스가 백업 범위에서 완전히 누락되었음. 이 스크립트는 컨테이너 내 `pg_dump` 덤프 + 볼륨 패키징 + `SHA256SUMS` 자체 검증을 수행하며, `-Keep 7`로 최근 7개 유지). 복구: artex-strike 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex_strike -d artex_strike < backups\backup-<타임스탬프>\db.sql`로 데이터베이스 복원, `docker run --rm -v <프로젝트>_artex-strike-data:/data -v "%cd%\backups\backup-<타임스탬프>:/backup" alpine sh -c "cd /data && tar xzf /backup/artex-strike-data.tgz --strip-components=0"`로 데이터 볼륨 복원.
 - Docker Desktop 리소스: 설정 → Resources에서 메모리 8G 이상 할당. Windows 재부팅 후 Docker Desktop 및 컨테이너 자동 시작(`restart: unless-stopped`).
 - 업그레이드: `.env`의 `ARTEX_TAG` 수정 후 `docker compose -f ... -f ... pull && up -d`.
 - `skills/`는 bind mount 유지(소량의 읽기 전용 파일이라 NTFS 읽기 손실 감수 가능) — skill 수정 시 이미지 재빌드 불필요.
@@ -153,11 +153,11 @@ macOS는 Linux와 동일한 Unix 계열이므로 메인 서비스(순수 Go 단�
 
 ```bash
 # peer 인증 (로컬 postgres 슈퍼유저 환경):
-sudo scripts/backup.sh --as-postgres artex-strike --data-dir /opt/artex_strike/data --config-dir /opt/artex_strike
+sudo scripts/backup.sh --as-postgres artex_strike --data-dir /opt/artex_strike/data --config-dir /opt/artex_strike
 # 또는 DSN 환경 (/opt/artex_strike/config.json의 database 설정과 동일):
 scripts/backup.sh --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable'
 # Docker 형태 (호스트에 pg_dump 클라이언트가 없는 경우): --docker-exec로 컨테이너 내부 실행
-scripts/backup.sh --docker-exec artex-strike-postgres-1 --db artex-strike --db-user artex-strike
+scripts/backup.sh --docker-exec artex-strike-postgres-1 --db artex_strike --db-user artex_strike
 ```
 
 산출물 (기본 경로 `/var/backups/artex_strike/backup-<타임스탬프>/`):
@@ -177,7 +177,7 @@ scripts/backup.sh --docker-exec artex-strike-postgres-1 --db artex-strike --db-u
 
 ```bash
 systemctl stop artex-strike artex-strike-hostd
-scripts/restore.sh --backup /var/backups/artex_strike/backup-<타임스탬프> --as-postgres artex-strike --yes
+scripts/restore.sh --backup /var/backups/artex_strike/backup-<타임스탬프> --as-postgres artex_strike --yes
 systemctl start artex-strike artex-strike-hostd
 ```
 

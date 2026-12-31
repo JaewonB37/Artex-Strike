@@ -113,7 +113,7 @@ skills/rea-version.json       # 버전 기록: pin/commit/fetched_at/파일-blob
 
 ## 6. 프롬프트 및 등록 조정
 
-- `db/db.go` `builtinSkillVisibility`: 3개 바인딩 추가(§4). 기동 시 `seedBuiltinSkillVisibility`가
+- `db/db.go` `builtinSkillVisibility`: 3개 바인딩 추가(§4). 기동 시 `SeedBuiltinSkillVisibility`가
   자동 삽입합니다(`ON CONFLICT DO NOTHING`, 사용자의 비활성화 설정을 되살리지 않음).
 - `agent/ops_tails.go` `skillRoutingGuidance`(`prompt_chain.go`에 등록된 `skill_routing` 하드 테일):
   바이너리 / 행위 분석 / 리버싱 후 검증 3개 라우팅 항목을 추가하고 「비-APK」 경계를 명시하여

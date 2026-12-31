@@ -319,7 +319,7 @@ ON CONFLICT (name) DO NOTHING`,
 	// NOTE: the placeholder reNgine data-source entry (empty URL + empty Authorization,
 	// disabled) is seeded directly in schema.sql §F so a raw `psql < schema.sql` init
 	// also gets it. schema.sql is Exec'd on every startup, so it stays idempotent.
-	if err := d.seedBuiltinSkillVisibility(); err != nil {
+	if err := d.SeedBuiltinSkillVisibility(); err != nil {
 		return fmt.Errorf("seed skill visibility: %w", err)
 	}
 	if err := d.seedBuiltinTaskPlaybooks(); err != nil {
@@ -419,13 +419,15 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // filesystem (SkillDir, loaded by norma at runtime); DB only carries this visibility
 // binding. 바인딩 정책(v0.4.56부터): 실행 계열 skill(공격 기법/침투 후/검증/출력)은
 // 기본으로 worker와 pentest에 바인딩하고, 방향 계열 skill(정보/정찰/0day/코드 감사)은 planner에도 바인딩한다.
-// 「이 방향에 투입할지」는 planner의 판단이기 때문이다. rengine(플랫폼 연동)는 기본으로
-// 보이지 않게 둔다. 외부 MCP 설정에 의존하므로 사용자가 필요할 때 켠다. ON CONFLICT DO NOTHING으로
+// 「이 방향에 투입할지」는 planner의 판단이기 때문이다. 배포되는 모든 스킬은
+// 최소 한 에이전트에 바인딩한다(rengine 포함). ON CONFLICT DO NOTHING으로
 // 사용자가 바꾼 스위치가 재시작 때 되살아나지 않게 한다.
 var builtinSkillVisibility = map[string][]string{
 	// 정찰과 인터페이스
 	"api-recon":            {"auto", "pentest", "worker"},
 	"attack-surface-recon": {"planner", "pentest", "worker"},
+	// reNgine-ng 자산 동기화 안내: MCP 게이트가 없는 문서형 스킬이라 연동 미설정이어도 안전하다.
+	"rengine": {"planner", "mainagent", "pentest", "worker"},
 	"api-security-testing": {"pentest", "worker"},
 	// 방법론과 검증
 	"vuln-hunting":             {"planner", "worker"},
@@ -484,10 +486,13 @@ var builtinSkillVisibility = map[string][]string{
 	"windows-post-exploitation": {"pentest", "worker"},
 }
 
-// seedBuiltinSkillVisibility binds the shipped built-in skills to their default
+// SeedBuiltinSkillVisibility binds the shipped built-in skills to their default
 // agents. Insert-if-absent (ON CONFLICT DO NOTHING) so a user's later toggle-off is
 // never resurrected on restart — matches the browser-MCP / intercept-rule seed policy.
-func (d *DB) seedBuiltinSkillVisibility() error {
+//
+// Open이 한 번 부르고, 서버가 reporter/retester를 만든 뒤 다시 한 번 부른다. 두 에이전트는 Open 시점에
+// 아직 없어서, 다시 부르지 않으면 새 설치의 첫 실행 동안 스킬이 연결되지 않는다.
+func (d *DB) SeedBuiltinSkillVisibility() error {
 	for skillName, agentKeys := range builtinSkillVisibility {
 		for _, key := range agentKeys {
 			if _, err := d.Exec(`

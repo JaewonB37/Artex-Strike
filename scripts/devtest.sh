@@ -36,7 +36,7 @@ fi
 # 3) PG 준비 대기 (제한된 폴링, sleep으로 추측하지 않음)
 ready=0
 for _ in $(seq 1 30); do
-  if docker exec "$CONTAINER" pg_isready -U artex-strike -d artex_strike >/dev/null 2>&1; then ready=1; break; fi
+  if docker exec "$CONTAINER" pg_isready -U artex_strike -d artex_strike >/dev/null 2>&1; then ready=1; break; fi
   sleep 2
 done
 [ "$ready" = 1 ] || fail "30회 폴링 후에도 PG가 준비되지 않았습니다 (docker logs $CONTAINER로 원인 확인)"
@@ -44,10 +44,10 @@ done
 # 4) 새 DB 생성 (기본값) — 잔여 연결을 먼저 끊은 뒤 DROP해야 점유로 인한 차단을 방지할 수 있음
 if [ "${SKIP_FRESH:-0}" != "1" ]; then
   echo "[devtest] artex_strike_ci 재생성 (새 DB)"
-  docker exec "$CONTAINER" psql -U artex-strike -d postgres -q \
+  docker exec "$CONTAINER" psql -U artex_strike -d postgres -q \
     -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='artex_strike_ci'" >/dev/null
-  docker exec "$CONTAINER" psql -U artex-strike -d postgres -q -c "DROP DATABASE IF EXISTS artex_strike_ci" >/dev/null
-  docker exec "$CONTAINER" psql -U artex-strike -d postgres -q -c "CREATE DATABASE artex_strike_ci OWNER artex_strike" >/dev/null \
+  docker exec "$CONTAINER" psql -U artex_strike -d postgres -q -c "DROP DATABASE IF EXISTS artex_strike_ci" >/dev/null
+  docker exec "$CONTAINER" psql -U artex_strike -d postgres -q -c "CREATE DATABASE artex_strike_ci OWNER artex_strike" >/dev/null \
     || fail "artex_strike_ci 재생성 실패"
 fi
 

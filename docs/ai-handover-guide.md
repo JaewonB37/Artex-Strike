@@ -28,7 +28,7 @@
 | 로컬 Docker | 테스트용 PG: 컨테이너 `artex-strike-audit-pg` (포트 15432, 테스트 전 `docker start`) |
 | 공인망 서버 | 반배포 인계 상태 (IP는 로컬 메모리 참조; 사용자 자체 관리, v0.3.85+nginx), 임의로 건드리지 말 것 |
 
-**테스트 데이터베이스**: 로컬 `ARTEX_PG_DSN='postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable'`. 테스트 실행 전 `docker exec artex-strike-audit-pg psql -U artex-strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci;"` 실행(공유 DB 잔류 데이터로 인한 거짓 실패 방지).
+**테스트 데이터베이스**: 로컬 `ARTEX_PG_DSN='postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable'`. 테스트 실행 전 `docker exec artex-strike-audit-pg psql -U artex_strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci;"` 실행(공유 DB 잔류 데이터로 인한 거짓 실패 방지).
 
 ## 3. 핵심 메커니즘 → 코드 위치 (수정 지점)
 

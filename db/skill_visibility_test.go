@@ -120,7 +120,7 @@ func shippedSkillDir(t *testing.T) string {
 
 // 새 내장 skill은 업그레이드 때 자동 바인딩돼야 함 — 사용자가 페이지에서 손으로 켜게 하면 안 됨.
 //
-// seedBuiltinSkillVisibility는 flag 게이트 없이 시작마다 돌며 ON CONFLICT
+// SeedBuiltinSkillVisibility는 flag 게이트 없이 시작마다 돌며 ON CONFLICT
 // DO NOTHING으로 두 경우를 구분:
 //   - 새 skill(충돌 행 없음) → 바인딩 삽입, 업그레이드로 바로 적용;
 //   - 기존 skill(충돌 행 있음) → 사용자의 켜기/끄기 상태 보존, 사용자의 「끔」을 안 살림.
@@ -154,9 +154,7 @@ func TestNewBuiltinSkillsAreBoundByDefault(t *testing.T) {
 //
 // 예외는 사유와 함께 여기에 명시해야 하며 새 skill의 바인딩을 잊으면 바로 빨강.
 func TestEveryShippedSkillIsBoundOrExplicitlyOptOut(t *testing.T) {
-	optOut := map[string]string{
-		"rengine": "외부 reNgine-ng 설정에 의존하므로 필요 시 켠다",
-	}
+	optOut := map[string]string{}
 	dirs, err := os.ReadDir(filepath.Join("..", "skills"))
 	if err != nil {
 		t.Skip("skills 디렉터리를 찾을 수 없습니다")

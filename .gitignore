@@ -68,3 +68,5 @@ web/screenshots/
 .next/
 
 backup/
+
+/dist-local/

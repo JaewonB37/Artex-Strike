@@ -47,9 +47,9 @@ if (-not $running -or $running.Trim() -ne "true") {
 }
 # 컨테이너 내부 POSTGRES_USER는 해당 env 값을 따른다(기본값 artex-strike).
 $PgUser = (docker exec $PgContainer printenv POSTGRES_USER 2>$null)
-if (-not $PgUser) { $PgUser = "artex-strike" }
+if (-not $PgUser) { $PgUser = "artex_strike" }
 $dbFile = Join-Path $BK "db.sql"
-cmd /c "docker exec $PgContainer pg_dump -U $PgUser artex-strike" | Out-File -Encoding utf8 $dbFile
+cmd /c "docker exec $PgContainer pg_dump -U $PgUser artex_strike" | Out-File -Encoding utf8 $dbFile
 if ($LASTEXITCODE -ne 0) { Fail "pg_dump 실패(컨테이너 $PgContainer)" }
 if ((Get-Item $dbFile).Length -lt 1KB) { Fail "db.sql 크기가 너무 작습니다(내보내기 실패?)" }
 $tables = (Select-String -Path $dbFile -Pattern "^CREATE TABLE" -AllMatches).Count

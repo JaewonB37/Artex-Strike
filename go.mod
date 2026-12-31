@@ -85,5 +85,5 @@ require (
 )
 
 // norma는 본 프로젝트의 핵심 에이전트 기반이며, 기존 업스트림 github.com/Autumn-27/norma 저장소가 삭제된 이력이 있다.
-// 해석 경로를 유지보수자 fork(내용 = 업스트림 v0.4.4, fork 내부 module 선언은 기존 경로 유지)로 리디렉션해 단일 지점 의존을 완전히 분리한다.
-replace github.com/Autumn-27/norma => github.com/chu0119/Norma v0.4.7-pojun.1
+// 업스트림 삭제 및 외부 포크 의존을 끊기 위해 Apache-2.0 스냅샷(v0.4.7)을 third_party/norma에 벤더링하고 로컬 경로로 리디렉션한다(fork 내부 module 선언은 기존 경로 유지).
+replace github.com/Autumn-27/norma => ./third_party/norma

@@ -431,6 +431,10 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		if err := s.seedFindingRetester(); err != nil {
 			log.Printf("[retester] seed: %v", err)
 		}
+		// 바로 위에서 만든 reporter/retester에 기본 스킬을 연결한다(DB Open 때는 두 agent가 없었음).
+		if err := m.pg.SeedBuiltinSkillVisibility(); err != nil {
+			log.Printf("[skills] 기본 연결 보충 실패: %v", err)
+		}
 		s.goBackground(func() { s.evidenceStore().RunGC(s.ctx) })
 		s.goBackground(s.recoverPendingPreviews)              // 문서 미리보기: 지난번에 못 끝낸 대기열 복구(v0.4.23)
 		s.goBackground(s.recoverEmptyFindingReports)          // 빈 보고서 순찰: 재시작/붕괴 후 중단된 보고서를 보충 작성(v0.4.63)

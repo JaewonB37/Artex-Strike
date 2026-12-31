@@ -49,7 +49,7 @@ elseif ($state.Trim() -ne "true") {
 # 3) PG 준비 대기(sleep 추측 대신 유한 폴링 사용)
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
-    docker exec $Container pg_isready -U artex-strike -d postgres 2>&1 | Out-Null
+    docker exec $Container pg_isready -U artex_strike -d postgres 2>&1 | Out-Null
     if ($LASTEXITCODE -eq 0) { $ready = $true; break }
     Start-Sleep -Seconds 2
 }
@@ -58,10 +58,10 @@ if (-not $ready) { Fail "PG가 30회 폴링 후에도 준비되지 않았다(doc
 # 4) 새 DB 생성(기본값) — 잔여 연결을 먼저 끊어야 DROP이 점유로 막히지 않는다
 if (-not $SkipFresh) {
     Write-Host "[devtest] artex_strike_ci 재생성(새 DB)"
-    docker exec $Container psql -U artex-strike -d postgres -q -c `
+    docker exec $Container psql -U artex_strike -d postgres -q -c `
         "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='artex_strike_ci'" | Out-Null
-    docker exec $Container psql -U artex-strike -d postgres -q -c "DROP DATABASE IF EXISTS artex_strike_ci" | Out-Null
-    docker exec $Container psql -U artex-strike -d postgres -q -c "CREATE DATABASE artex_strike_ci OWNER artex_strike" | Out-Null
+    docker exec $Container psql -U artex_strike -d postgres -q -c "DROP DATABASE IF EXISTS artex_strike_ci" | Out-Null
+    docker exec $Container psql -U artex_strike -d postgres -q -c "CREATE DATABASE artex_strike_ci OWNER artex_strike" | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "artex_strike_ci 재생성 실패" }
 }
 

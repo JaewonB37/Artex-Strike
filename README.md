@@ -80,8 +80,10 @@ docker compose up -d
 ```
 
 - 콘솔 접속: `http://127.0.0.1:8787`
-- 컨테이너 내부 셸 접속(필요 시): `docker exec -it artex_offensive-ko-artex-strike-1 bash`
+- 컨테이너 내부 셸 접속(필요 시): `docker exec -it artex-strike-artex-strike-1 bash`
 - 업데이트: `docker compose pull && docker compose up -d`
+
+> **Mac 참고**: Apple Silicon에서는 `ARTEX_BUILD_CONTEXT=. docker compose -f docker-compose.yml -f docker-compose.macos.yml up -d --build`로 직접 빌드한다. 자세한 절차는 [MAC_HANDOFF.md](MAC_HANDOFF.md) 참조.
 
 > **Windows 참고**: `docker-compose.windows.yml`은 NTFS 바인드 마운트 병목을 피하기 위해 `artex-strike-data`, `artex-strike-secrets`(JWT 키 보존용) named volume을 사용하며, 리버스 셸 포트 `4444-4450`을 사전 매핑합니다.
 
@@ -97,12 +99,12 @@ docker compose up -d
 # - ./backup/01-vulnintel.sql.gz:/docker-entrypoint-initdb.d/01-vulnintel.sql.gz:ro
 
 # 이미 기동된 DB에 수동 복원할 경우:
-docker cp .\backup\01-vulnintel.sql.gz artex_offensive-ko-postgres-1:/tmp/01-vulnintel.sql.gz
-docker exec artex_offensive-ko-postgres-1 psql -U artex-strike -d artex_strike -c "DROP TABLE IF EXISTS vuln_cpe_products, vuln_pocs, vuln_cves, vuln_sync_state CASCADE;"
-docker exec artex_offensive-ko-postgres-1 sh -c "gunzip -c /tmp/01-vulnintel.sql.gz | psql -U artex-strike -d artex_strike"
+docker cp .\backup\01-vulnintel.sql.gz artex-strike-postgres-1:/tmp/01-vulnintel.sql.gz
+docker exec artex-strike-postgres-1 psql -U artex_strike -d artex_strike -c "DROP TABLE IF EXISTS vuln_cpe_products, vuln_pocs, vuln_cves, vuln_sync_state CASCADE;"
+docker exec artex-strike-postgres-1 sh -c "gunzip -c /tmp/01-vulnintel.sql.gz | psql -U artex_strike -d artex_strike"
 
 # nuclei-templates 복원:
-docker run --rm -v artex_offensive-ko_artex-strike-data:/data -v "${PWD}\backup:/backup" alpine tar xzf /backup/nuclei-templates.tgz -C /data
+docker run --rm -v artex-strike_artex-strike-data:/data -v "${PWD}\backup:/backup" alpine tar xzf /backup/nuclei-templates.tgz -C /data
 ```
 
 ### 3. 초기 설정 (3분)

@@ -25,7 +25,7 @@ cd web && NEXT_EXPORT=1 npx next build
 # 반복 실행하면 고정 이름 fixture의 유니크 키가 충돌해 거짓 실패가 발생한다)
 docker run -d --name artex-strike-audit-pg -e POSTGRES_PASSWORD=artex_striketest -e POSTGRES_USER=artex_strike \
   -e POSTGRES_DB=artex_strike -p 15432:5432 postgres:16-alpine
-docker exec artex-strike-audit-pg psql -U artex-strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci OWNER artex_strike"
+docker exec artex-strike-audit-pg psql -U artex_strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci OWNER artex_strike"
 ARTEX_PG_DSN="postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable" go test -p 1 ./... -count=1
 
 # 릴리스 빌드(로컬 크로스 컴파일 검증용. 정식 릴리스는 CI에서 수행한다)

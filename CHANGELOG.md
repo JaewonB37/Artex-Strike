@@ -2,6 +2,22 @@
 
 이 프로젝트의 주요 변경 사항은 이 파일에 기록되며, 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 참고한다.
 
+## [Unreleased]
+
+### 변경
+
+- 에이전트 엔진 Norma(v0.4.7, Apache-2.0)를 `third_party/norma`에 내장하고 외부 포크 의존을 제거했다. Dockerfile도 모듈 다운로드 전에 이 디렉터리를 복사한다.
+- `rengine` 스킬을 planner·mainagent·pentest·worker에 기본 연결해 배포 스킬 44개가 모두 하나 이상의 에이전트에 연결된다.
+
+### 수정
+
+- 새 설치의 첫 실행에서 reporter·retester에 기본 스킬이 연결되지 않던 문제를 고쳤다(재시작해야 연결되었다).
+- 테스트·백업 스크립트와 문서의 DB 사용자·DB 이름을 `artex_strike`로 통일했다. 기존 표기로는 접속이 실패했다.
+
+### 추가
+
+- 배포되는 모든 스킬을 실제 `Skill` 도구로 호출해 보는 회귀 테스트를 추가했다.
+
 ## [0.2.0] - 2026-12-31
 
 ### 추가

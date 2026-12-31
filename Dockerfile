@@ -18,6 +18,8 @@ RUN npm run build:static
 FROM golang:1.26-bookworm AS bins
 WORKDIR /src
 COPY go.mod go.sum ./
+# go.mod의 로컬 replace 대상(third_party/norma)이 먼저 있어야 go mod download가 동작한다.
+COPY third_party/ third_party/
 RUN go mod download
 COPY . .
 COPY --from=webbuild /src/web/out server/webui/dist

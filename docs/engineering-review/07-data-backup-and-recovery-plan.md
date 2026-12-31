@@ -38,7 +38,7 @@ systemctl start artex-strike artex-strike-hostd
 
 순서: ① 전체 디렉터리 `sha256sum -c`(통과하지 못하면 1바이트도 변경하지 않음) → ② 잔류 연결 종료 → DROP/CREATE → `zcat` 복원 → 생성 테이블 수 재확인 → ③ 데이터 디렉터리 tar 순차 압축 해제 → ④ `config.json`/`jwt.key` 복원(권한 600). `--yes`는 기존 DB DROP을 위한 명시적 확인 게이트.
 
-Windows Docker 복구: `artex-strike` 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex-strike -d artex_strike < backups\backup-<타임스탬프>\db.sql` → 데이터 볼륨 tar 압축 해제(명령은 배포 매뉴얼 Windows 백업 구간 참조).
+Windows Docker 복구: `artex-strike` 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex_strike -d artex_strike < backups\backup-<타임스탬프>\db.sql` → 데이터 볼륨 tar 압축 해제(명령은 배포 매뉴얼 Windows 백업 구간 참조).
 
 ## 4. 훈련 요건(제도화)
 

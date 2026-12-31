@@ -13,7 +13,7 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // memStore는 Store 인터페이스의 메모리 구현: 패키지 테스트가 PostgreSQL 없이 전체 의미를 돌림

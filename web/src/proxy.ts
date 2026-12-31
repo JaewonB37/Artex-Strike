@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_MOCK === "1") return NextResponse.next();
 
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("pojun_token")?.value;
+  const token = request.cookies.get("artex_strike_token")?.value;
   const isAuthPage = AUTH_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   // 로그인되지 않음 → 로그인 페이지로 이동

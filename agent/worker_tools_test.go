@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // worker의 system prompt에는 호스트 도구 목록이 있어야 함.
@@ -13,7 +13,7 @@ import (
 // 실제 손대는 worker는 못 봄 — 실측에서 새로 설치한 도구(dalfox/feroxbuster/
 // chisel/gitleaks…)가 한 번도 안 쓰였고 agent는 python3 + curl + ssh만 씀.
 func TestWorkerSystemIncludesHostTools(t *testing.T) {
-	sys := workerSystem("127.0.0.1:8788", "", "/opt/pojun/data", "/tmp/run")
+	sys := workerSystem("127.0.0.1:8788", "", "/opt/artex_strike/data", "/tmp/run")
 	if !strings.Contains(sys, "로컬 사용 가능 도구") {
 		t.Fatal("worker 的 system prompt 里应注入宿主工具清单")
 	}
@@ -41,7 +41,7 @@ func TestWorkerToolListStaysCompact(t *testing.T) {
 
 // mainagent도 Bash 도구가 있어 직접 확인하므로 역시 도구 목록이 필요.
 func TestMainAgentSystemIncludesHostTools(t *testing.T) {
-	sys := mainAgentSystem("拿下目标", "/opt/pojun/data", "/tmp/run")
+	sys := mainAgentSystem("拿下目标", "/opt/artex_strike/data", "/tmp/run")
 	if !strings.Contains(sys, "로컬 사용 가능 도구") {
 		t.Fatal("mainagent 的 system prompt 里应注入宿主工具清单")
 	}

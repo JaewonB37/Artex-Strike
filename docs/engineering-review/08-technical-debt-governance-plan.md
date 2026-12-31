@@ -43,7 +43,7 @@
 ## §6 데이터 계층 장기 역량(P2)
 
 1. **버전 관리 마이그레이션**: `schema_migrations` 테이블 + `db/migrations/NNN_*.sql` 순차 실행; `schema.sql`은 기준선으로 고정. 기동 시마다 전체 DDL 재실행으로 발생하는 배타적 잠금 구간 해소.
-2. **백업의 제품 내장화**: `pojun-maint backup/restore` 서브커맨드(Go 설정 파서 재사용으로 shell 스크립트의 config 읽기 한계 대체); 업그레이드 절차(`install.sh`/원클릭 업데이트)에 「백업 실패 시 업그레이드 중단」 내장.
+2. **백업의 제품 내장화**: `artex-strike-maint backup/restore` 서브커맨드(Go 설정 파서 재사용으로 shell 스크립트의 config 읽기 한계 대체); 업그레이드 절차(`install.sh`/원클릭 업데이트)에 「백업 실패 시 업그레이드 중단」 내장.
 3. **저장 시 암호화**: LLM `api_key`를 DB 저장 전 `vault` 패키지(기보유)로 대칭 암호화; 백업 파일 암호화 보관 안내(매뉴얼에 ⚠️ 추가 완료).
 4. **보존 정책 기본값화**: `traffic_retention_days`/`llm_max_rows`에 안전한 기본값(예: 90일/500만 행) 부여 + 디스크 사용률(`resource.DiskUsedPct` 기존 읽기 전용 프로브 활용) 임계치 초과 시 알림 활동 스트림 트리거.
 5. **로그 로테이션**: launchd/docker 경로에 크기 상한 기반 로테이션 추가; `hostd` 유닛에 메인 유닛과 동일한 `StartLimit` 보강.
@@ -57,7 +57,7 @@
 
 ## §8 작업공간 위생(P3, 즉시 실행 가능)
 
-- `.gitignore`에 `dist/`, `artex-maint.exe`, `pojun-0.4.*-linux-amd64/` 추가(현재 미추적 로컬 산출물 1.3GB+);
+- `.gitignore`에 `dist/`, `artex-maint.exe`, `artex-strike-0.4.*-linux-amd64/` 추가(현재 미추적 로컬 산출물 1.3GB+);
 - 백업 산출물 확장자 `*.sql.gz`/`*.tgz` ignore 추가;
 - 저장소 루트의 구버전 명칭 바이너리 로컬 삭제.
 

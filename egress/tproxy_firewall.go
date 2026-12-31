@@ -19,11 +19,11 @@ func applyRedirectRules(rules []IPTablesRule, netns string) error {
 		return runIPTables(netns, args...)
 	}
 	// 옛 연결을 먼저 떼고 옛 체인을 비워 삭제한다(없을 때의 오류는 무시 가능).
-	_ = run("-t", "nat", "-D", "OUTPUT", "-j", "POJUN_TPROXY")
-	_ = run("-t", "nat", "-F", "POJUN_TPROXY")
-	_ = run("-t", "nat", "-X", "POJUN_TPROXY")
-	if err := run("-t", "nat", "-N", "POJUN_TPROXY"); err != nil {
-		return fmt.Errorf("nat 체인 POJUN_TPROXY 생성 실패: %w", err)
+	_ = run("-t", "nat", "-D", "OUTPUT", "-j", "ARTEX_TPROXY")
+	_ = run("-t", "nat", "-F", "ARTEX_TPROXY")
+	_ = run("-t", "nat", "-X", "ARTEX_TPROXY")
+	if err := run("-t", "nat", "-N", "ARTEX_TPROXY"); err != nil {
+		return fmt.Errorf("nat 체인 ARTEX_TPROXY 생성 실패: %w", err)
 	}
 	for _, r := range rules {
 		args := append([]string{"-t", r.Table, "-A", r.Chain}, r.Args...)
@@ -32,21 +32,21 @@ func applyRedirectRules(rules []IPTablesRule, netns string) error {
 			return fmt.Errorf("규칙 %v 추가 실패: %w", r.Args, err)
 		}
 	}
-	if err := run("-t", "nat", "-I", "OUTPUT", "1", "-j", "POJUN_TPROXY"); err != nil {
+	if err := run("-t", "nat", "-I", "OUTPUT", "1", "-j", "ARTEX_TPROXY"); err != nil {
 		removeRedirectRules(rules, netns)
 		return fmt.Errorf("OUTPUT 체인 연결 실패: %w", err)
 	}
 	return nil
 }
 
-// removeRedirectRules는 연결을 떼고 POJUN_TPROXY 체인을 지운다(best-effort, 종료 경로용).
+// removeRedirectRules는 연결을 떼고 ARTEX_TPROXY 체인을 지운다(best-effort, 종료 경로용).
 func removeRedirectRules(rules []IPTablesRule, netns string) {
 	run := func(args ...string) error {
 		return runIPTables(netns, args...)
 	}
-	_ = run("-t", "nat", "-D", "OUTPUT", "-j", "POJUN_TPROXY")
-	_ = run("-t", "nat", "-F", "POJUN_TPROXY")
-	_ = run("-t", "nat", "-X", "POJUN_TPROXY")
+	_ = run("-t", "nat", "-D", "OUTPUT", "-j", "ARTEX_TPROXY")
+	_ = run("-t", "nat", "-F", "ARTEX_TPROXY")
+	_ = run("-t", "nat", "-X", "ARTEX_TPROXY")
 }
 
 // checkIPTables는 iptables 사용 가능 여부와 권한(root/CAP_NET_ADMIN 필요)을 확인한다.

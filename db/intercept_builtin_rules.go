@@ -1,7 +1,7 @@
 package db
 
 import (
-	"github.com/chu0119/pojun/honeyguard"
+	"github.com/JaewonB37/Artex-Strike/honeyguard"
 )
 
 // 내장 차단 규칙의 **단일 원천**.

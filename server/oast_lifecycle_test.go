@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	pgdb "github.com/chu0119/pojun/db"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TestOASTLifecycleEndToEnd는 이식 요구 사항의 전체 연동 체인을 검증한다:
@@ -17,9 +17,9 @@ import (
 // 대상 콜백 → 콜백 DB 적재 → 발견 초안 자동 생성(findings, status=pending).
 // PG 설정이 없으면 skip(다른 db 의존 테스트와 동일 정책).
 func TestOASTLifecycleEndToEnd(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN is not set; skipping OAST end-to-end test")
+		t.Skip("ARTEX_PG_DSN is not set; skipping OAST end-to-end test")
 	}
 
 	// 독립적인 config 파일: oast를 활성화하고 loopback 랜덤 포트(127.0.0.1:0)에 바인딩한다.
@@ -40,7 +40,7 @@ func TestOASTLifecycleEndToEnd(t *testing.T) {
 	if err := os.WriteFile(cfgPath, raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("POJUN_CONFIG", cfgPath)
+	t.Setenv("ARTEX_CONFIG", cfgPath)
 	vulnSyncDisabled = true // 이 테스트에는 인텔리전스 동기화가 필요 없다(백그라운드 템플릿 트리 클론 방지).
 
 	m, err := NewManager(dir, "")

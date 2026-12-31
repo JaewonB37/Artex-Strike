@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // DBStore는 poc_validation_candidates / verified_pocs(db/schema.sql) 위의 Store 구현이다.

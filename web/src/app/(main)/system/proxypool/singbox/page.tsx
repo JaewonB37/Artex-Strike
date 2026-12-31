@@ -61,10 +61,10 @@ type AppliedPlan = {
   at: string;
 };
 
-const SELECT_KEY = "pojun_clash_selection_v1";
-const DELAY_KEY = "pojun_clash_delays_v1";
-const PLAN_KEY = "pojun_clash_plan_v1";
-const SORT_KEY = "pojun_clash_sort_v1";
+const SELECT_KEY = "artex-strike_clash_selection_v1";
+const DELAY_KEY = "artex-strike_clash_delays_v1";
+const PLAN_KEY = "artex-strike_clash_plan_v1";
+const SORT_KEY = "artex-strike_clash_sort_v1";
 const SORT_FIELDS = ["name", "delay"] as const;
 
 function readJSON<T>(key: string, fallback: T): T {
@@ -370,7 +370,7 @@ export default function ClashNodesPage() {
         outbound:
           r.status.outbound ||
           outbound ||
-          (mode === "load-balance" || mode === "url-test" || mode === "fallback" ? "POJUN-AUTO" : ""),
+          (mode === "load-balance" || mode === "url-test" || mode === "fallback" ? "ARTEX-AUTO" : ""),
         nodes: r.status.nodes?.length ? r.status.nodes : nodesArr,
         at: new Date().toISOString(),
       };

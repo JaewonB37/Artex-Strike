@@ -93,7 +93,7 @@ func TestRejectsUnknownTemplateAndMultiLayer(t *testing.T) {
 }
 
 func TestScanFlagsPlatformMarkersAndKeys(t *testing.T) {
-	res := Scan("// pojun\n-----BEGIN PRIVATE KEY-----\n")
+	res := Scan("// artex-strike\n-----BEGIN PRIVATE KEY-----\n")
 	if res.Clean {
 		t.Fatal("platform marker/private key must fail self-check")
 	}
@@ -106,7 +106,7 @@ func TestScanFlagsPlatformMarkersAndKeys(t *testing.T) {
 func TestEncodedPayloadStillScansPlaintext(t *testing.T) {
 	for _, enc := range []string{"base64", "hex"} {
 		res, err := Build(BuildInput{Template: "sh-exec",
-			Params:   map[string]string{"url": "http://example.com/pojun.sh"},
+			Params:   map[string]string{"url": "http://example.com/artex_strike.sh"},
 			Encoders: []string{enc}})
 		if err != nil {
 			t.Fatalf("%s: %v", enc, err)
@@ -126,11 +126,11 @@ func TestEncodedPayloadStillScansPlaintext(t *testing.T) {
 	}
 }
 
-// 스캔 API는 base64/hex 한 겹을 풀어 다시 스캔해야 함: A6 실측에서 base64("pojun")이 clean 판정됐음.
+// 스캔 API는 base64/hex 한 겹을 풀어 다시 스캔해야 함: A6 실측에서 base64("artex-strike")이 clean 판정됐음.
 func TestScanDecodesEncodedPlatformMarker(t *testing.T) {
 	for _, src := range []string{
-		base64.StdEncoding.EncodeToString([]byte("pojun")),
-		hex.EncodeToString([]byte("pojun")),
+		base64.StdEncoding.EncodeToString([]byte("artex-strike")),
+		hex.EncodeToString([]byte("artex-strike")),
 	} {
 		res := Scan(src)
 		if res.Clean {

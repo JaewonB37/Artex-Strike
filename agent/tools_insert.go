@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // assetInterceptCandidates는 삽입할 자산 입력 항목 하나에서 도메인/IP/URL 후보 문자열을 추출하여 자산 차단 매칭에 쓴다.

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // Per-(agent, LLM profile) independent-prompt overrides.

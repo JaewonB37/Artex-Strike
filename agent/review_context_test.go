@@ -9,9 +9,9 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/guard"
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/guard"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // Real PostgreSQL + SDK hooks: Worker reviews receive the current call only.

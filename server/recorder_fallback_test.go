@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/traffic"
+	"github.com/JaewonB37/Artex-Strike/traffic"
 )
 
 // 녹화 포트가 이미 사용 중이면 다른 포트로 바꿔야 한다: 기존 구현은 녹화 프록시 시작이 바로 실패했는데도 도구는 여전히

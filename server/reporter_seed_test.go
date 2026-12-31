@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // reporter의 seed는 settings flag로 「1회성」을 지킨다. flag=true일 때 바로 return하므로,

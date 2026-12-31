@@ -2,11 +2,11 @@
 # start.sh의 크래시 처리와 install.sh의 systemd 유닛 속성 검사.
 #
 # 배경(2026-10-22 실제 서버에서 발생): 설정이 손상된 경우(예: DB 비밀번호 불일치)
-# pojun이 반복적으로 크래시·재시작되는데, start.sh의 무한 자체 재기동과 systemd의
+# artex-strike이 반복적으로 크래시·재시작되는데, start.sh의 무한 자체 재기동과 systemd의
 # Restart=always가 겹치면서 다음 문제가 발생함:
 #
 #   - systemctl status는 **active (running)**으로 표시됨——살아 있는 것은 래퍼 스크립트인
-#     start.sh뿐이고 pojun 본체는 계속 죽고 있음;
+#     start.sh뿐이고 artex-strike 본체는 계속 죽고 있음;
 #   - 웹 페이지는 열리지 않는데 상태는 정상으로 보여 원인 추적 방향이 완전히 어긋남;
 #   - 로그가 동일한 오류 줄로 도배되어 최초 원인이 묻혀 버림.
 #

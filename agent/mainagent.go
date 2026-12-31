@@ -9,9 +9,9 @@ import (
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/intercept"
-	"github.com/chu0119/pojun/telemetry"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/intercept"
+	"github.com/JaewonB37/Artex-Strike/telemetry"
 	"go.opentelemetry.io/otel/attribute"
 )
 
@@ -172,7 +172,7 @@ func mainAgentSystemWith(goal, dataDir, workDir string, pp ProfilePrompt) string
 // text / result) so the main-agent session shows its work — exactly like the
 // worker/planner sessions — not just the final answer.
 func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.AssetStore, ts *db.ExplorationStore, goal, message string, emit func(db.Activity), notify, resume func(), notifyGoal, notifyHint func([]string)) (string, error) {
-	ctx, span := telemetry.Start(ctx, "pojun.main_agent",
+	ctx, span := telemetry.Start(ctx, "artex-strike.main_agent",
 		attribute.Int64("task.id", taskID),
 		attribute.String("gen_ai.request.model", m.model),
 	)

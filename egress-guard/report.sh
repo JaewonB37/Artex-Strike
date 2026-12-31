@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# egress-guard 교정 보고서(Pojun 포팅판).
+# egress-guard 교정 보고서(Artex Strike 포팅판).
 #   1) 방화벽이 표시한(차단 예정/차단됨) 목적지의 DNS 이름 역조회
-#   2) POJUN 컨테이너가 해석했지만 허용 목록에 없는 도메인
+#   2) ARTEX 컨테이너가 해석했지만 허용 목록에 없는 도메인
 # 사용법: egress-guard/report.sh [since]   (기본 since: "24 hours ago"; journalctl 문법)
 # 커널 로그를 읽으려면 adm/systemd-journal 그룹 권한 또는 sudo가 필요하다.
 # 참고: 컨테이너 내부 dnsmasq 로그는 호스트 egress-guard/logs/dnsmasq.log에 저장되며(compose 마운트),

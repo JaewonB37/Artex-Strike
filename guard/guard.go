@@ -18,9 +18,9 @@ import (
 
 	"github.com/Autumn-27/norma/hook"
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/honeyguard"
-	"github.com/chu0119/pojun/intercept"
-	"github.com/chu0119/pojun/opsec"
+	"github.com/JaewonB37/Artex-Strike/honeyguard"
+	"github.com/JaewonB37/Artex-Strike/intercept"
+	"github.com/JaewonB37/Artex-Strike/opsec"
 )
 
 // AuditEntry records one gated tool call.
@@ -349,7 +349,7 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 	return hook.Result{}
 }
 
-// systemBlockMessage frames an intercept block as an POJUN platform-governance
+// systemBlockMessage frames an intercept block as an ARTEX platform-governance
 // decision so the agent does not mistake it for a target-side defense.
 //
 // The bare reasons ("禁止执行此工具" / "用户拒绝") read exactly like a WAF/403 on
@@ -362,7 +362,7 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 // Audit/history rows keep the raw reason (see Interceptor.Log); only the
 // model-facing tool_result carries this framing.
 func systemBlockMessage(reason string) string {
-	return "【POJUN 플랫폼 관제·비타깃 방어】이 호출은 플랫폼에 의해 차단되었습니다." +
+	return "【ARTEX 플랫폼 관제·비타깃 방어】이 호출은 플랫폼에 의해 차단되었습니다." +
 		"원인: " + reason + ". 이 작업은 금지되었습니다."
 }
 

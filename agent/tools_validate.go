@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/agent/validators"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent/validators"
+	"github.com/JaewonB37/Artex-Strike/db"
 
 	actool "github.com/Autumn-27/norma/tool"
 )

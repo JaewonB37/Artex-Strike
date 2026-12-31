@@ -15,7 +15,7 @@ func TestGeneratePythonPayloadCompiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, banned := range []string{"pojun", "破军", "spa-api-recon"} {
+	for _, banned := range []string{"artex-strike", "破军", "spa-api-recon"} {
 		if strings.Contains(strings.ToLower(script), banned) {
 			t.Fatalf("payload 不应包含平台标识 %q", banned)
 		}

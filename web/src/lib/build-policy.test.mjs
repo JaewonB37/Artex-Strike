@@ -22,7 +22,7 @@ test("build ids are exactly 16 lowercase hex chars", () => {
 });
 
 test("a stale server answering HTML is not mistaken for a build id", () => {
-  // 옛 handler는 /_pojun_build.txt에 index.html 전체를 돌려준다. 새 세대로 취급하면 안 된다.
+  // 옛 handler는 /_artex-strike_build.txt에 index.html 전체를 돌려준다. 새 세대로 취급하면 안 된다.
   assert.equal(normalizeBuildId("<!DOCTYPE html><html></html>"), null);
   assert.equal(normalizeBuildId("  0123456789abcdef\n"), "0123456789abcdef");
   assert.equal(normalizeBuildId(undefined), null);

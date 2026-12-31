@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 이어가기 세대 상한은 반드시 **쓰기 경로**에서 실제로 적용돼야 함 — 단위 테스트로 세대 계산만 덮으면 부족하고

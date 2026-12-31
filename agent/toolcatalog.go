@@ -30,7 +30,7 @@ type ToolSeed struct {
 // SDK 범용 도구 actool.DefaultTools()(Read/Write/Edit/MultiEdit/LS/Glob/
 // Grep/Bash)는 의도적으로 【포함하지 않는다】: 모든 agent가 고정으로 가지므로 '누구에게 바인딩할지' 고를 일이 없고, 설명도 대부분 Prompt()
 // 안에 있다(이 테이블은 Description()만 덮으므로 절반만 덮어쓴 오해를 낳는다). seed하지 않음 → DB 행 없음 → ToolResolve가
-// 그대로 통과시키고 덮어쓰지 않아 동작이 예전과 같다. pojun 자체의 도메인 도구만 테이블에 넣어 관리한다.
+// 그대로 통과시키고 덮어쓰지 않아 동작이 예전과 같다. artex-strike 자체의 도메인 도구만 테이블에 넣어 관리한다.
 func builtinToolsByAgent() map[string][]actool.CoreTool {
 	ts := NewToolSet(nil, "")
 	return map[string][]actool.CoreTool{

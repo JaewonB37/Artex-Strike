@@ -17,15 +17,15 @@ func testPaths(t *testing.T) Paths {
 	dir := t.TempDir()
 	return Paths{
 		Dir:     dir,
-		Current: filepath.Join(dir, "pojun"),
-		New:     filepath.Join(dir, "pojun.new"),
-		Sum:     filepath.Join(dir, "pojun.new.sha256"),
-		Old:     filepath.Join(dir, "pojun.old"),
-		Marker:  filepath.Join(dir, "pojun.upgrade.json"),
+		Current: filepath.Join(dir, "artex-strike"),
+		New:     filepath.Join(dir, "artex-strike.new"),
+		Sum:     filepath.Join(dir, "artex-strike.new.sha256"),
+		Old:     filepath.Join(dir, "artex-strike.old"),
+		Marker:  filepath.Join(dir, "artex-strike.upgrade.json"),
 	}
 }
 
-// fakeBin은 pojun을 사칭하는 실행 셸 스크립트를 씀. smokeTest는 -h로 띄워 종료 코드만 보므로
+// fakeBin은 artex-strike을 사칭하는 실행 셸 스크립트를 씀. smokeTest는 -h로 띄워 종료 코드만 보므로
 // 스크립트로 충분하고 진짜 바이너리를 컴파일하는 것보다 훨씬 빠름.
 func fakeBin(t *testing.T, path, marker string, exitCode int) {
 	t.Helper()
@@ -42,7 +42,7 @@ func itoa(n int) string {
 	return string(rune('0' + n))
 }
 
-// stage는 bin을 「임시 저장 후 교체 대기」 상태로 둠: pojun.new와 체크섬을 씀.
+// stage는 bin을 「임시 저장 후 교체 대기」 상태로 둠: artex-strike.new와 체크섬을 씀.
 func stage(t *testing.T, p Paths, marker string, exitCode int) {
 	t.Helper()
 	fakeBin(t, p.New, marker, exitCode)
@@ -162,13 +162,13 @@ func TestApplyStagedHappyPath(t *testing.T) {
 		t.Error("换装后状态应为 Pending")
 	}
 	if !strings.Contains(readAll(t, p.Current), "new") {
-		t.Error("pojun 应已被替换为新版本")
+		t.Error("artex-strike 应已被替换为新版本")
 	}
 	if !strings.Contains(readAll(t, p.Old), "old") {
-		t.Error("旧版本应备份到 pojun.old")
+		t.Error("旧版本应备份到 artex-strike.old")
 	}
 	if _, err := os.Stat(p.New); !os.IsNotExist(err) {
-		t.Error("换装后 pojun.new 应已消失")
+		t.Error("换装后 artex-strike.new 应已消失")
 	}
 	if _, err := os.Stat(p.Sum); !os.IsNotExist(err) {
 		t.Error("换装后校验和文件应已清理")
@@ -293,18 +293,18 @@ func TestParseSums(t *testing.T) {
 		winSum   = "ABCDEF0000000000000000000000000000000000000000000000000000000000"
 	)
 	// sha256sum 출력은 두 공백 구분. shasum -a 256은 바이너리 모드에서 파일 이름에 *를 붙임.
-	raw := linuxSum + "  pojun-0.3.8-linux-amd64.zip\n" +
-		winSum + " *pojun-0.3.8-windows-amd64.zip\n" +
+	raw := linuxSum + "  artex-strike-0.3.8-linux-amd64.zip\n" +
+		winSum + " *artex-strike-0.3.8-windows-amd64.zip\n" +
 		"\n" +
 		"garbage line\n" + // 정확히 두 필드지만 첫째가 요약이 아님
-		"deadbeef  pojun-0.3.8-darwin-arm64.zip\n" // 요약 길이 틀림
+		"deadbeef  artex-strike-0.3.8-darwin-arm64.zip\n" // 요약 길이 틀림
 
 	out := parseSums(raw)
-	if out["pojun-0.3.8-linux-amd64.zip"] != linuxSum {
+	if out["artex-strike-0.3.8-linux-amd64.zip"] != linuxSum {
 		t.Errorf("linux 条目解析错误: %v", out)
 	}
 	// 요약은 소문자로 통일해 대소문자 때문에 불일치로 오판 안 되게.
-	if got := out["pojun-0.3.8-windows-amd64.zip"]; got != strings.ToLower(winSum) {
+	if got := out["artex-strike-0.3.8-windows-amd64.zip"]; got != strings.ToLower(winSum) {
 		t.Errorf("windows 条目错误（* 前缀应剥离、摘要应转小写）: %q", got)
 	}
 	if len(out) != 2 {
@@ -314,7 +314,7 @@ func TestParseSums(t *testing.T) {
 
 func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("包内基名在 Windows 上是 pojun.exe，此用例按 Unix 命名构造")
+		t.Skip("包内基名在 Windows 上是 artex-strike.exe，此用例按 Unix 命名构造")
 	}
 	dir := t.TempDir()
 	zipPath := filepath.Join(dir, "release.zip")
@@ -324,12 +324,12 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	// 진짜 배포 패키지 구조: pojun-<버전>-<os>-<arch>/pojun에 방해 파일 몇 개.
+	// 진짜 배포 패키지 구조: artex-strike-<버전>-<os>-<arch>/artex_strike에 방해 파일 몇 개.
 	for name, body := range map[string]string{
-		"pojun-0.3.8-linux-amd64/README.md":           "readme",
-		"pojun-0.3.8-linux-amd64/skills/a.md":         "skill",
-		"pojun-0.3.8-linux-amd64/pojun":               "#!/bin/sh\nexit 0\n",
-		"pojun-0.3.8-linux-amd64/config.example.json": "{}",
+		"artex-strike-0.3.8-linux-amd64/README.md":           "readme",
+		"artex-strike-0.3.8-linux-amd64/skills/a.md":         "skill",
+		"artex-strike-0.3.8-linux-amd64/artex_strike":               "#!/bin/sh\nexit 0\n",
+		"artex-strike-0.3.8-linux-amd64/config.example.json": "{}",
 	} {
 		w, err := zw.Create(name)
 		if err != nil {
@@ -349,7 +349,7 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatalf("extractBinary: %v", err)
 	}
 	if got := readAll(t, dst); !strings.Contains(got, "exit 0") {
-		t.Errorf("解压出来的不是 pojun 可执行文件: %q", got)
+		t.Errorf("解压出来的不是 artex-strike 可执行文件: %q", got)
 	}
 	info, err := os.Stat(dst)
 	if err != nil {
@@ -368,7 +368,7 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	w, _ := zw.Create("pojun-0.3.8-linux-amd64/README.md")
+	w, _ := zw.Create("artex-strike-0.3.8-linux-amd64/README.md")
 	_, _ = w.Write([]byte("readme"))
 	_ = zw.Close()
 	f.Close()
@@ -381,7 +381,7 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 func TestCheckURLRejectsNonGitHub(t *testing.T) {
 	bad := []string{
 		"http://github.com/x",           // HTTPS 아님
-		"https://evil.com/pojun.zip",    // 도메인이 화이트리스트에 없음
+		"https://evil.com/artex_strike.zip",    // 도메인이 화이트리스트에 없음
 		"https://github.com.evil.com/x", // 접미 위장
 		"https://raw.githubusercontent.com.evil.com/x",
 	}
@@ -405,12 +405,12 @@ func TestCheckURLRejectsNonGitHub(t *testing.T) {
 }
 
 func TestAssetNameMatchesBuildScript(t *testing.T) {
-	// build.sh의 package_binary는 pojun-<버전>-<os>-<arch>.zip을 쓰며 버전에서
+	// build.sh의 package_binary는 artex-strike-<버전>-<os>-<arch>.zip을 쓰며 버전에서
 	// v 접두를 뗌. 여기서 한 글자만 틀려도 모든 플랫폼의 원클릭 갱신이 자산을 못 찾음.
-	if got := AssetName("v0.3.8", "linux", "amd64"); got != "pojun-0.3.8-linux-amd64.zip" {
+	if got := AssetName("v0.3.8", "linux", "amd64"); got != "artex-strike-0.3.8-linux-amd64.zip" {
 		t.Errorf("AssetName = %q", got)
 	}
-	if got := AssetName("0.3.8", "windows", "amd64"); got != "pojun-0.3.8-windows-amd64.zip" {
+	if got := AssetName("0.3.8", "windows", "amd64"); got != "artex-strike-0.3.8-windows-amd64.zip" {
 		t.Errorf("AssetName = %q", got)
 	}
 }

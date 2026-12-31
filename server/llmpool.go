@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/llmpool"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/llmpool"
 )
 
 // LLM 순환(장애 전환)의 서버 연결. 설계는 docs/LLM轮询设计.md:

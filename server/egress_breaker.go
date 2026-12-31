@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 const (

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 // 운영 환경에서 실측된 오류 원문(세 경로 모두 이에 걸렸다).

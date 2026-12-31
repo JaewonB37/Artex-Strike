@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 계획 교정(S2, 내부판 plan_review.go에서 하향 이식): 작업 상세 서랍에서 같은 task 바인딩 세션 안에서

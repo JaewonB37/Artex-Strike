@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 const maxKBRequestBytes = 1 << 20 // 지식 본문 상한 20k 문자, 1MB 요청 body면 충분

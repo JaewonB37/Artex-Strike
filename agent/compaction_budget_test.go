@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // fakeProvider는 제어 가능한 가짜 provider: 호출마다 MaxTokens와 입력 길이를 기록하고

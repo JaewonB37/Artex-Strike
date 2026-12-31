@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# egress-guard 자체 점검(Pojun 포팅판). 아무것도 빌드하지 않고 이미지 내부의 컨테이너 자체 네트워크
+# egress-guard 자체 점검(Artex Strike 포팅판). 아무것도 빌드하지 않고 이미지 내부의 컨테이너 자체 네트워크
 # 네임스페이스에서 실행하여(NOT network_mode host) 실제 ipset + iptables 동작을 검증하며,
 # 호스트 방화벽은 건드리지 않는다:
 #
-#   docker build -t pojun-egress-guard:local ./egress-guard
+#   docker build -t artex-strike-egress-guard:local ./egress-guard
 #   docker run --rm --cap-add NET_ADMIN --cap-add NET_RAW \
 #     -v "$PWD/egress-guard/selftest.sh:/selftest.sh:ro" \
-#     --entrypoint bash pojun-egress-guard:local /selftest.sh
+#     --entrypoint bash artex-strike-egress-guard:local /selftest.sh
 #
 # 점검 항목: 시작 시 만료된 허용 IP 플러시(#1), 규칙 체인 적용, enforce REJECT(#5),
 # DNS 리다이렉트, setup 실패 시 fail-closed(#2: deny 유지, FATAL, exit 1).
 # 테스트 네트워크/게이트웨이는 환경 변수로 덮어쓸 수 있다(기본값은 원본 스크립트와 동일;
-# Pojun compose 네트워크에서 재검증할 때는 SELFTEST_SUBNET/SELFTEST_GATEWAY를 전달하면 된다).
+# Artex Strike compose 네트워크에서 재검증할 때는 SELFTEST_SUBNET/SELFTEST_GATEWAY를 전달하면 된다).
 set -u
 SUBNET="${SELFTEST_SUBNET:-10.123.0.0/24}"
 GW="${SELFTEST_GATEWAY:-10.123.0.1}"

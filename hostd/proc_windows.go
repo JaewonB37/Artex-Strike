@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// hostd는 Linux에만 배포한다(build.sh는 linux 대상만 pojun-hostd를 빌드하고, install.sh가
+// hostd는 Linux에만 배포한다(build.sh는 linux 대상만 artex-strike-hostd를 빌드하고, install.sh가
 // systemd로 설치한다). 여기의 Windows 구현은 개발 머신의 `go build ./...`가 통과하게 할 뿐이다:
 // Unix 프로세스 그룹이 없어 취소 의미는 「직접 자식만 죽임」으로 물러난다.
 

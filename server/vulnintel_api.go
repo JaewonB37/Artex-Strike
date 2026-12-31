@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	pgdb "github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/traffic"
-	"github.com/chu0119/pojun/vulnintel"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/traffic"
+	"github.com/JaewonB37/Artex-Strike/vulnintel"
 )
 
 // 인텔 설정(대외 마스킹: key/token은 set 불리언과 끝자리만).

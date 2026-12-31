@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 // 이 파일은 알림 기능의 종단 동작을 덮음: 취약점 저장 → 이벤트 → 분배 → 실제 HTTP 전송.
@@ -648,14 +648,14 @@ func TestNotifyMetaAndSettingsRoundTrip(t *testing.T) {
 	}
 
 	// 전역 설정 세 항목 왕복. 끝 슬래시는 정규화해 없애야 함. 아니면 역링크가 "//function/..."로 조립.
-	if r := f.request("PUT", "/api/settings", `{"notify_public_base_url":"https://pojun.example.com/","notify_digest_interval_min":15,"notify_enabled":true}`); r.Code != 200 {
+	if r := f.request("PUT", "/api/settings", `{"notify_public_base_url":"https://artex_strike.example.com/","notify_digest_interval_min":15,"notify_enabled":true}`); r.Code != 200 {
 		t.Fatalf("写设置失败 %d: %s", r.Code, r.Body)
 	}
 	t.Cleanup(func() {
 		f.pg.Exec(`DELETE FROM settings WHERE key IN ($1,$2)`, settingNotifyPublicBaseURL, settingNotifyDigestMinutes)
 	})
 	payload := f.s.settingsPayload()
-	if payload["notify_public_base_url"] != "https://pojun.example.com" {
+	if payload["notify_public_base_url"] != "https://artex_strike.example.com" {
 		t.Fatalf("回链地址未规范化: %v", payload["notify_public_base_url"])
 	}
 	if payload["notify_digest_interval_min"] != 15 {
@@ -685,10 +685,10 @@ func TestNotifyDeepLinkUsesPublicBaseURL(t *testing.T) {
 		"config": map[string]any{"webhook": hook.URL},
 	})
 	finding := f.record(t, "带回链的漏洞", "high")
-	f.deliver(t, chID, "https://pojun.example.com")
+	f.deliver(t, chID, "https://artex_strike.example.com")
 
 	body := hook.last(t)
-	want := fmt.Sprintf("<https://pojun.example.com/function/findings/detail?id=%d|상세 보기>", finding)
+	want := fmt.Sprintf("<https://artex_strike.example.com/function/findings/detail?id=%d|상세 보기>", finding)
 	if text := markdownText(t, body); !strings.Contains(text, want) {
 		t.Fatalf("상세 링크가 없습니다\n기대값 %s\n본문 %s", want, text)
 	}

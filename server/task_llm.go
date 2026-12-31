@@ -15,10 +15,10 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/llmpool"
-	"github.com/chu0119/pojun/llmrec"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/llmpool"
+	"github.com/JaewonB37/Artex-Strike/llmrec"
 )
 
 type taskAgentBundle struct {
@@ -508,7 +508,7 @@ func streamTaskLLM(ctx context.Context, taskID string, req llm.CompletionRequest
 				// thinking.type=disabled 불수용) → thinking을 안 보내는 provider로 바꿔 한 번 재시도.
 				//
 				// 호출자마다 스스로 조심시키지 않고 여기서 대비하는 이유: 이 400은
-				// POJUN에서 이미 세 번 밟았다(판정/압축/우회 요약). 매번 어떤
+				// ARTEX에서 이미 세 번 밟았다(판정/압축/우회 요약). 매번 어떤
 				// 새 호출자가 thinking을 하드코드했다. 통일 입구에 두면 한 곳을 고쳐 전역 적용.
 				//
 				// 낮춤은 반드시 【provider 교체】이며 요청 수정이 아니다: thinking 인자는 provider

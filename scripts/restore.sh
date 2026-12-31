@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# restore.sh — Pojun 복원: 먼저 sha256을 검증한 뒤 데이터베이스/데이터 디렉터리/설정 키를 순차적으로 복원한다.
+# restore.sh — Artex Strike 복원: 먼저 sha256을 검증한 뒤 데이터베이스/데이터 디렉터리/설정 키를 순차적으로 복원한다.
 #
 # backup.sh와 쌍으로 사용한다(엔지니어링 감사 PJ-002/PJ-003 시정). 어느 단계든 실패하면 0이 아닌 코드로 종료한다.
 # 데이터베이스 복원은 기존 DB를 DROP하므로 **반드시 --yes를 명시**해야 하며, 먼저 서비스를 중지할 것을 권장한다:
-#   systemctl stop pojun pojun-hostd   (바이너리 설치)
-#   docker compose ... stop pojun      (Docker 설치, 애플리케이션만 중지하고 postgres는 유지)
+#   systemctl stop artex-strike artex-strike-hostd   (바이너리 설치)
+#   docker compose ... stop artex-strike      (Docker 설치, 애플리케이션만 중지하고 postgres는 유지)
 #
 # 사용법(매개변수는 backup.sh와 동일 기준):
-#   systemctl stop pojun pojun-hostd
-#   scripts/restore.sh --backup /var/backups/pojun/backup-20261225-030000 \
-#       --dsn 'postgres://pojun:PW@127.0.0.1:5432/pojun?sslmode=disable' --yes
-#   scripts/restore.sh --backup ... --as-postgres pojun --yes
+#   systemctl stop artex-strike artex-strike-hostd
+#   scripts/restore.sh --backup /var/backups/artex_strike/backup-20261225-030000 \
+#       --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable' --yes
+#   scripts/restore.sh --backup ... --as-postgres artex-strike --yes
 #
 # 매개변수:
 #   --backup DIR     백업 디렉터리(SHA256SUMS 필수 포함)
-#   --data-dir DIR   애플리케이션 데이터 디렉터리(기본값 /opt/pojun/data)
-#   --config-dir DIR 설정 디렉터리(기본값 /opt/pojun)
+#   --data-dir DIR   애플리케이션 데이터 디렉터리(기본값 /opt/artex_strike/data)
+#   --config-dir DIR 설정 디렉터리(기본값 /opt/artex_strike)
 #   --dsn DSN        libpq 연결 문자열(또는 --as-postgres DB)
 #   --as-postgres DB peer 인증 환경의 DB명(해당 DB로 복원)
 #   --docker-exec NAME 컨테이너 경로: `docker exec -i NAME`으로 psql 실행(Docker 배포 환경에서
 #                      호스트에 psql 클라이언트가 없을 때; --db/--db-user와 함께 사용)
-#   --db NAME / --db-user NAME  컨테이너 경로의 DB명/사용자(기본값 pojun/pojun)
+#   --db NAME / --db-user NAME  컨테이너 경로의 DB명/사용자(기본값 artex-strike/artex_strike)
 #   --yes            실행 확인(DB를 DROP하고 재생성함)
 set -euo pipefail
 
 BACKUP=""
-DATA_DIR=/opt/pojun/data
-CONFIG_DIR=/opt/pojun
-DSN="${POJUN_PG_DSN:-}"
+DATA_DIR=/opt/artex_strike/data
+CONFIG_DIR=/opt/artex_strike
+DSN="${ARTEX_PG_DSN:-}"
 AS_POSTGRES_DB=""
 DOCKER_EXEC=""
-DOCKER_DB="pojun"
-DOCKER_DB_USER="pojun"
+DOCKER_DB="artex-strike"
+DOCKER_DB_USER="artex-strike"
 ASSUME_YES=0
 
 die() { echo "[restore] 오류: $*" >&2; exit 1; }
@@ -55,7 +55,7 @@ done
 [[ -n "$BACKUP" ]] || die "--backup <디렉터리>를 지정해야 합니다"
 [[ -d "$BACKUP" ]] || die "백업 디렉터리가 없습니다: $BACKUP"
 [[ -f "$BACKUP/SHA256SUMS" ]] || die "SHA256SUMS가 없습니다(불완전한 백업이므로 복원 거부)"
-[[ -n "$DSN" || -n "$AS_POSTGRES_DB" || -n "$DOCKER_EXEC" ]] || die "DB 연결 정보가 없습니다: --dsn / POJUN_PG_DSN / --as-postgres / --docker-exec"
+[[ -n "$DSN" || -n "$AS_POSTGRES_DB" || -n "$DOCKER_EXEC" ]] || die "DB 연결 정보가 없습니다: --dsn / ARTEX_PG_DSN / --as-postgres / --docker-exec"
 [[ "$ASSUME_YES" -eq 1 ]] || die "복원은 DB를 DROP 후 재생성하고 데이터 디렉터리를 덮어씁니다. 확인하려면 --yes를 추가하세요"
 
 # ---- 1) 무결성 검증 우선: 검증 실패 시 단 1바이트도 변경하지 않음 --------------
@@ -126,4 +126,4 @@ for f in config.json jwt.key; do
   fi
 done
 
-log "복원 완료. 서비스 시작: systemctl start pojun pojun-hostd (또는 docker compose start pojun)"
+log "복원 완료. 서비스 시작: systemctl start artex-strike artex-strike-hostd (또는 docker compose start artex-strike)"

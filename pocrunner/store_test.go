@@ -5,16 +5,16 @@ import (
 	"os"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
-// testStore는 다른 패키지의 testmain 패턴을 따른다: POJUN_PG_DSN이 없으면 건너뛴다
+// testStore는 다른 패키지의 testmain 패턴을 따른다: ARTEX_PG_DSN이 없으면 건너뛴다
 // (테이블은 공유 멱등 스키마 db/schema.sql에 있다).
 func testStore(t *testing.T) *DBStore {
 	t.Helper()
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("requires POJUN_PG_DSN")
+		t.Skip("requires ARTEX_PG_DSN")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {

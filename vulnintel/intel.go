@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // Store는 취약점 인텔의 쓰기(동기화기)와 검색(agent 도구)을 제공.

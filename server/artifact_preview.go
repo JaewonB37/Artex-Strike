@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/docpreview"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/docpreview"
 )
 
 // 문서 미리보기(v0.4.21): Word/Excel/PPT/PDF를 샘플링해 이미지로 렌더, 작업 증거 카드와 보고서에 사용.

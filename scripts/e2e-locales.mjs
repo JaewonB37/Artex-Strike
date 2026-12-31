@@ -94,17 +94,17 @@ async function main() {
   for (const [loc, ui] of Object.entries(UI)) {
     console.log(`\n=== ${loc} ===`);
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addCookies([{ name: "pojun_locale", value: loc, domain: "127.0.0.1", path: "/" }]);
+    await ctx.addCookies([{ name: "artex_strike_locale", value: loc, domain: "127.0.0.1", path: "/" }]);
     const page = await ctx.newPage();
     await page.addInitScript(() => {
-      window.localStorage.setItem("pojun_token", "mock-token");
+      window.localStorage.setItem("artex_strike_token", "mock-token");
     });
 
     // 1) 로그인 페이지 언어 (토큰 없는 시나리오: 토큰 제거 후 접속)
     const lp = await ctx.newPage();
     await lp.addInitScript(() => {
-      window.localStorage.removeItem("pojun_token");
-      window.localStorage.setItem("pojun_token.mock-logout", "1");
+      window.localStorage.removeItem("artex_strike_token");
+      window.localStorage.setItem("artex_strike_token.mock-logout", "1");
     });
     await lp.goto(`http://127.0.0.1:${PORT}/login`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
     await lp.waitForTimeout(1200);
@@ -148,9 +148,9 @@ async function main() {
       await page.goto(`http://127.0.0.1:${PORT}/system/settings`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
       await page.waitForTimeout(1200);
       const switched = await page.evaluate(() => {
-        document.cookie = "pojun_locale=ja; path=/; max-age=604800";
-        window.dispatchEvent(new Event("pojun-locale-change"));
-        return document.cookie.includes("pojun_locale=ja");
+        document.cookie = "artex_strike_locale=ja; path=/; max-age=604800";
+        window.dispatchEvent(new Event("artex-strike-locale-change"));
+        return document.cookie.includes("artex_strike_locale=ja");
       }).catch(() => false);
       check(switched, "settings language switch updates cookie");
       await page.goto(`http://127.0.0.1:${PORT}/dashboard`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});

@@ -1,4 +1,4 @@
--- POJUN PostgreSQL 스키마 (단일 데이터 소스)
+-- ARTEX PostgreSQL 스키마 (단일 데이터 소스)
 -- 멱등: 반복 실행 가능하다(IF NOT EXISTS / OR REPLACE / DROP TRIGGER IF EXISTS).
 
 -- =====================================================================

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	pgdb "github.com/chu0119/pojun/db"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
 )
 
-// oastFindingDraft는 port_oast의 콜백 적중 훅: 콜백을 저장한 뒤 Pojun 발견 초안
+// oastFindingDraft는 port_oast의 콜백 적중 훅: 콜백을 저장한 뒤 Artex Strike 발견 초안
 // (findings 테이블, status=pending)을 자동 생성해, 「대역 외 적중」이 oast_interactions에 누워 agent가
 // 떠올리길 기다리지 않고 취약점 원장과 보고 경로로 바로 들어가게 함.
 //

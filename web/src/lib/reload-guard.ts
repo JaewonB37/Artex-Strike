@@ -12,7 +12,7 @@
 /** 같은 탭에서 두 번의 자동 다시 로드 사이의 최소 간격. */
 export const RELOAD_COOLDOWN_MS = 30_000;
 
-const STORAGE_KEY = "pojun:last-reload-at";
+const STORAGE_KEY = "artex-strike:last-reload-at";
 
 /** 이번 페이지 수명 안에서 이미 다시 로드를 한 번 예약했다. */
 let scheduled = false;

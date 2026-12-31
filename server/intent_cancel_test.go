@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // v0.12.76: 사용자 피드백 「헛도는 의도가 안 지워지고 계속 남음」 — exhausted/blocked/stopped의

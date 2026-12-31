@@ -48,7 +48,7 @@ func aptSourceArgs(aptDir, preset string) (args []string, cleanup func(), err er
 		return nil, func() {}, nil
 	}
 	host := "mirror.kakao.com"
-	dir, err := os.MkdirTemp("", "pojun-apt-sources-")
+	dir, err := os.MkdirTemp("", "artex-strike-apt-sources-")
 	if err != nil {
 		return nil, nil, err
 	}

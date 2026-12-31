@@ -46,7 +46,7 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 const (
@@ -730,7 +730,7 @@ func (t *ToolSet) taintSpec() actool.CoreTool {
 			}
 			ruleID := strings.TrimSpace(a.RuleID)
 			if ruleID == "" {
-				ruleID = fmt.Sprintf("pojun-%s-%d", lang, time.Now().Unix())
+				ruleID = fmt.Sprintf("artex-strike-%s-%d", lang, time.Now().Unix())
 			}
 			severity := strings.ToUpper(strings.TrimSpace(a.Severity))
 			if severity == "" {
@@ -797,7 +797,7 @@ func findSemgrep() (string, error) {
 	if p, err := exec.LookPath("semgrep"); err == nil {
 		return p, nil
 	}
-	return "", fmt.Errorf("semgrep을 찾지 못했습니다: 먼저 설치하세요(pipx install semgrep / pojun-hostd의 호스트 도구 설치)," +
+	return "", fmt.Errorf("semgrep을 찾지 못했습니다: 먼저 설치하세요(pipx install semgrep / artex-strike-hostd의 호스트 도구 설치)," +
 		"또는 code_trace로 순수 정적 호출 체인 분석을 하세요")
 }
 

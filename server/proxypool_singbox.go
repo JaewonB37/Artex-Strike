@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/singbox"
-	"github.com/chu0119/pojun/traffic"
+	"github.com/JaewonB37/Artex-Strike/singbox"
+	"github.com/JaewonB37/Artex-Strike/traffic"
 )
 
 const settingProxySingboxPath = "proxypool_singbox_path"

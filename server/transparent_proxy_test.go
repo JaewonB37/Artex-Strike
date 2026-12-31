@@ -9,7 +9,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/chu0119/pojun/egress"
+	"github.com/JaewonB37/Artex-Strike/egress"
 )
 
 // startFakeSocks5Upstream은 최소 가짜 업스트림을 띄운다. greeting/no-auth + CONNECT

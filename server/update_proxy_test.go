@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/selfupdate"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/selfupdate"
 )
 
 func TestPickUpdateProxyOrder(t *testing.T) {
@@ -45,7 +45,7 @@ func TestUpdateProxyInfoReadsSettingsAndEnv(t *testing.T) {
 	}
 	defer d.Close()
 	s := &Server{m: &Manager{pg: d}}
-	t.Setenv("POJUN_UPDATE_PROXY", "")
+	t.Setenv("ARTEX_UPDATE_PROXY", "")
 	t.Cleanup(func() {
 		_ = d.SetSetting(settingUpdateProxy, "")
 		_ = d.SetSetting(settingInstallProxy, "")
@@ -57,7 +57,7 @@ func TestUpdateProxyInfoReadsSettingsAndEnv(t *testing.T) {
 	if saved != "" || effective != "" || source != "direct" {
 		t.Fatalf("无任何代理配置时应为 direct，得到 (%q,%q,%q)", saved, effective, source)
 	}
-	t.Setenv("POJUN_UPDATE_PROXY", "http://env-proxy:8080")
+	t.Setenv("ARTEX_UPDATE_PROXY", "http://env-proxy:8080")
 	// Manager.GlobalProxy는 설정 초기화가 필요하다. 설정이 없으면 비어 있고 installProxy도 비어 있으므로
 	// 여기서는 env로 떨어져야 한다.
 	_, effective, source = s.updateProxyInfo()

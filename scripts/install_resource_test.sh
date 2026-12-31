@@ -18,7 +18,7 @@ check(){ # desc expected actual
 
 # clear_resource_env: 호출자 환경에서 상속될 수 있는 값을 제거해 테스트 케이스 간 간섭 방지.
 clear_resource_env(){
-  unset POJUN_RESOURCE_LIMITS POJUN_MEM_HIGH POJUN_MEM_MAX POJUN_CPU_QUOTA POJUN_TASKS_MAX
+  unset ARTEX_RESOURCE_LIMITS ARTEX_MEM_HIGH ARTEX_MEM_MAX ARTEX_CPU_QUOTA ARTEX_TASKS_MAX
 }
 
 # run_build MEM CPU [K=V ...]
@@ -82,7 +82,7 @@ MemoryHigh=16G
 MemoryMax=24G
 CPUQuota=320%'
   check "대소문자 및 B 접미사 정규화 (16g/24GB)" "$expected" \
-    "$(run_build 8192 4 POJUN_MEM_HIGH=16g POJUN_MEM_MAX=24GB)"
+    "$(run_build 8192 4 ARTEX_MEM_HIGH=16g ARTEX_MEM_MAX=24GB)"
 
   expected='MemoryAccounting=yes
 CPUAccounting=yes
@@ -92,13 +92,13 @@ TasksMax=4096
 MemoryHigh=5324M
 MemoryMax=6553M
 CPUQuota=600%'
-  check "CPU 코어 수 표기 6 → 600%" "$expected" "$(run_build 8192 4 POJUN_CPU_QUOTA=6)"
+  check "CPU 코어 수 표기 6 → 600%" "$expected" "$(run_build 8192 4 ARTEX_CPU_QUOTA=6)"
 
   check "CPU 백분율 표기 그대로 유지" "CPUQuota=600%" "$(
-    clear_resource_env; export POJUN_CPU_QUOTA=600%; build_resource_limits 8192 4 | tail -n1
+    clear_resource_env; export ARTEX_CPU_QUOTA=600%; build_resource_limits 8192 4 | tail -n1
   )"
   check "단위 없는 600은 백분율로 간주" "CPUQuota=600%" "$(
-    clear_resource_env; export POJUN_CPU_QUOTA=600; build_resource_limits 8192 4 | tail -n1
+    clear_resource_env; export ARTEX_CPU_QUOTA=600; build_resource_limits 8192 4 | tail -n1
   )"
 
   expected='MemoryAccounting=yes
@@ -108,10 +108,10 @@ IOWeight=100
 MemoryHigh=5324M
 MemoryMax=6553M
 CPUQuota=320%'
-  check "TasksMax=off 시 해당 지시어 미기록" "$expected" "$(run_build 8192 4 POJUN_TASKS_MAX=off)"
+  check "TasksMax=off 시 해당 지시어 미기록" "$expected" "$(run_build 8192 4 ARTEX_TASKS_MAX=off)"
 
-  check "전체 비활성화 시 출력 비어 있음" "" "$(run_build 8192 4 POJUN_RESOURCE_LIMITS=0)"
-  check "전체 비활성화 (소문자 off) 시 출력 비어 있음" "" "$(run_build 8192 4 POJUN_RESOURCE_LIMITS=off)"
+  check "전체 비활성화 시 출력 비어 있음" "" "$(run_build 8192 4 ARTEX_RESOURCE_LIMITS=0)"
+  check "전체 비활성화 (소문자 off) 시 출력 비어 있음" "" "$(run_build 8192 4 ARTEX_RESOURCE_LIMITS=off)"
 
   expected='MemoryAccounting=yes
 CPUAccounting=yes
@@ -120,23 +120,23 @@ IOWeight=100
 TasksMax=4096'
   check "메모리/CPU 감지 불가 시 accounting만 기록" "$expected" "$(run_build "" "")"
 
-  if run_fail 8192 4 POJUN_MEM_HIGH=12X 2>/tmp/pojun-res-test-err.$$; then
+  if run_fail 8192 4 ARTEX_MEM_HIGH=12X 2>/tmp/artex-strike-res-test-err.$$; then
     fail_case "잘못된 메모리 값은 반드시 실패" "rc!=0" "rc=0"
   else
-    if grep -q 'POJUN_MEM_HIGH' /tmp/pojun-res-test-err.$$; then
+    if grep -q 'ARTEX_MEM_HIGH' /tmp/artex-strike-res-test-err.$$; then
       ok_case "잘못된 메모리 값 실패 및 변수명 안내"
     else
-      fail_case "잘못된 메모리 값 안내" "POJUN_MEM_HIGH 포함" "$(cat /tmp/pojun-res-test-err.$$)"
+      fail_case "잘못된 메모리 값 안내" "ARTEX_MEM_HIGH 포함" "$(cat /tmp/artex-strike-res-test-err.$$)"
     fi
   fi
-  rm -f /tmp/pojun-res-test-err.$$
+  rm -f /tmp/artex-strike-res-test-err.$$
 
-  if run_fail 8192 4 POJUN_CPU_QUOTA=abc >/dev/null 2>&1; then
+  if run_fail 8192 4 ARTEX_CPU_QUOTA=abc >/dev/null 2>&1; then
     fail_case "잘못된 CPU 값은 반드시 실패" "rc!=0" "rc=0"
   else
     ok_case "잘못된 CPU 값은 반드시 실패"
   fi
-  if run_fail 8192 4 POJUN_TASKS_MAX=12.5 >/dev/null 2>&1; then
+  if run_fail 8192 4 ARTEX_TASKS_MAX=12.5 >/dev/null 2>&1; then
     fail_case "잘못된 TasksMax 값은 반드시 실패" "rc!=0" "rc=0"
   else
     ok_case "잘못된 TasksMax 값은 반드시 실패"

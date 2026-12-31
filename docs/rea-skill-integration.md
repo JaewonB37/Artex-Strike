@@ -7,10 +7,10 @@
 
 ## 0. 결론 (TL;DR)
 
-**「스킬 계층 통합」 방식을 채택합니다.** rea 전체(248MB 규모의 무거운 Node 저장소로 Pojun의 Go 모놀리식
-아키텍처와 맞지 않음)를 통째로 가져오지 않고, rea의 가장 가치 있는 리버싱 방법론을 3개의 Pojun 내장 스킬
+**「스킬 계층 통합」 방식을 채택합니다.** rea 전체(248MB 규모의 무거운 Node 저장소로 Artex Strike의 Go 모놀리식
+아키텍처와 맞지 않음)를 통째로 가져오지 않고, rea의 가장 가치 있는 리버싱 방법론을 3개의 Artex Strike 내장 스킬
 (`rea-binary-reversing` / `rea-app-behavior-analysis` / `rea-vuln-verification`)로 정제하여 내재화합니다.
-도구 측면은 모두 Pojun의 기존 역량(Bash + 호스트 도구 + code_audit/js_audit/트래픽/자산/증거 체계)을
+도구 측면은 모두 Artex Strike의 기존 역량(Bash + 호스트 도구 + code_audit/js_audit/트래픽/자산/증거 체계)을
 재사용하며, `scripts/sync-rea-skills.sh`를 통해 pin 기반 스크립트 갱신을 지원합니다.
 rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현하지 않습니다**(사유는 §4 참조).
 
@@ -20,7 +20,7 @@ rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현�
 |---|---|---|
 | `.agents/skills/reverse-engineer-anything/SKILL.md` (34KB) + 8개 references | 핵심 방법론: 타깃 유형 우선 라우팅, 요약 우선, Evidence 대장, 정적/동적 대조, 관찰-추론-미확인 3분법 | **높음**: 방법론 이식 가능 |
 | `bridge/ghidra` `bridge/ida` `bridge/cutter` `hopper_bridge.py` | 외부 디스어셈블러용 MCP/Python 브리지 | 중간: 본질적으로 GUI 도구를 Agent 호출용으로 노출 |
-| `bridge/android` `bridge/mitmproxy` | APK 분해 / 트래픽 캡처 브리지 | 중간: Pojun에 이미 동등 기능 보유 (`apk-reverse` 스킬 + 플랫폼 traffic) |
+| `bridge/android` `bridge/mitmproxy` | APK 분해 / 트래픽 캡처 브리지 | 중간: Artex Strike에 이미 동등 기능 보유 (`apk-reverse` 스킬 + 플랫폼 traffic) |
 | `bridge/pwndbg` `bridge/pwntools` | 디버깅 / 익스플로잇 개발 브리지 | 중간: 호스트 gdb/pwntools로 직접 대체 가능 |
 | `bridge/native` `bridge/nativeaot` `bridge/process` `bridge/agentenv` | 네이티브 분석 / 프로세스 캡처 / 환경 패키징 | 중하: Bash 네이티브 명령으로 동등; AgentEnv는 rea 고유 제품 형태 |
 | `docs/guides/native/*` (ELF/PE/Mach-O/Go/Rust/펌웨어), `docs/guides/runtime/*` (frida/process-capture), `docs/guides/web/*` | 포맷별 심층 분석 매뉴얼 (`native-investigation` 141KB 등) | 높음: 지식 밀도가 높아 필요에 따라 번역 활용 |
@@ -28,9 +28,9 @@ rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현�
 
 ## 2. 역량 매핑표 (의사결정 근거)
 
-### A. 직접 매핑 (코드 이식 불필요, Pojun에 이미 동등 역량 보유)
+### A. 직접 매핑 (코드 이식 불필요, Artex Strike에 이미 동등 역량 보유)
 
-| rea 역량 | Pojun 기존 동등 기능 | 설명 |
+| rea 역량 | Artex Strike 기존 동등 기능 | 설명 |
 |---|---|---|
 | APK 분해 / Jadx / apktool / Frida 브리지 (`bridge/android`) | `apk-reverse` (decode/frida-run/rebuild-sign-install 스크립트 내장) + 호스트 도구 | 이미 보유 중이며 플랫폼 증거 체인에 더 잘 맞음 |
 | 트래픽 캡처 (`bridge/mitmproxy`) | 플랫폼 traffic 캡처 (기본 활성화) + 호스트 mitmproxy | 이미 보유 중, 플랫폼 캡처는 MITM 흔적 기록 포함 |
@@ -46,7 +46,7 @@ rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현�
 | rea 방법론 | 신규 스킬 | 사유 |
 |---|---|---|
 | 네이티브 바이너리/펌웨어/패키징 산출물의 「선 라우팅-후 분해」 워크플로 + 포맷별 매뉴얼 | `rea-binary-reversing` | 기존 `binary-mobile-reversing`은 모바일 중심이고 네이티브 바이너리는 4줄뿐임; rea의 native 매뉴얼이 동종 중 가장 완성도 높음 |
-| 런타임 관찰 (실행 주체 관찰, 정적↔동적 대조, hook/캡처 규율) | `rea-app-behavior-analysis` | Pojun에 독립된 「동적 행위 분석」 방법론 스킬이 없고 frida/strace/playwright가 곳곳에 흩어져 있음 |
+| 런타임 관찰 (실행 주체 관찰, 정적↔동적 대조, hook/캡처 규율) | `rea-app-behavior-analysis` | Artex Strike에 독립된 「동적 행위 분석」 방법론 스킬이 없고 frida/strace/playwright가 곳곳에 흩어져 있음 |
 | 리버싱 결론 → 재현 가능한 최소 검증 (재계산/실제 호출/차이 대조/대장 마감) | `rea-vuln-verification` | `pentest-verification`은 DB 적재 전 영향 단계 자가 점검용이며, 「리버싱→검증」 기술 실행 체인이 부족함 |
 
 ### C. 도구 래핑 평가 (검토 후 미구현 결정)
@@ -54,8 +54,8 @@ rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현�
 | 후보 | 결정 | 사유 |
 |---|---|---|
 | `bridge/ghidra`, `ida`, `cutter`, `hopper`의 Go 래퍼 | **미구현** | 해당 브리지는 호스트 GUI/서버 프로세스(Ghidra/IDA)에 의존하므로 래핑해도 프로토콜 계층만 한 겹 더 씌울 뿐임; Bash에서 headless 명령을 직접 호출하는 것이 동등하며 유지보수 비용이 0임 |
-| rea MCP server 전체 연동 | **미구현** | Pojun의 Go 모놀리스 + norma 스킬 체계와 맞지 않으며, Node 런타임과 MCP 등록 복잡도 대비 효용이 스킬 계층 통합보다 낮음 |
-| AgentEnv 환경 패키징 (`environments/desktop-build`) | **미구현** | rea 고유의 제품 형태이며 Pojun에는 대응 개념(AgentEnv 소비자)이 없음 |
+| rea MCP server 전체 연동 | **미구현** | Artex Strike의 Go 모놀리스 + norma 스킬 체계와 맞지 않으며, Node 런타임과 MCP 등록 복잡도 대비 효용이 스킬 계층 통합보다 낮음 |
+| AgentEnv 환경 패키징 (`environments/desktop-build`) | **미구현** | rea 고유의 제품 형태이며 Artex Strike에는 대응 개념(AgentEnv 소비자)이 없음 |
 | 펌웨어 추출 (`extract_firmware`) | **래핑 안 함, 명령 직접 사용** | `binwalk -e`/`unblob` 한 줄 명령이므로 스킬 문서에 명시하는 것으로 충분함 |
 
 ### D. 향후 선택 사항 (발전 항목으로 기록, 이번 PR 범위 외)
@@ -66,10 +66,10 @@ rea의 bridge 분석기(Ghidra/IDA/Cutter/pwndbg 등)는 **Go 래퍼를 구현�
 ## 3. 취사선택 사유 (전체를 그대로 가져오지 않는 이유)
 
 1. **규모와 구조**: rea 저장소는 약 248MB의 Node/TypeScript 프로젝트이며 다중 에이전트 프레임워크 어댑터
-   (`.claude-plugin`/`.cursor-plugin`/`.codex-plugin`)를 포함합니다. Pojun은 Go 모놀리스 + PostgreSQL이며
+   (`.claude-plugin`/`.cursor-plugin`/`.codex-plugin`)를 포함합니다. Artex Strike은 Go 모놀리스 + PostgreSQL이며
    스킬은 norma가 `skills/` 디렉터리에서 `SKILL.md`로 로드합니다. 전체를 가져오면 무관한 런타임 전체를
    끌어들여야 하며, 대부분의 내용(프레임워크 어댑터, npm 배포, CI)은 침투 테스트 작업에 가치가 없습니다.
-2. **역량 중복**: rea의 APK/트래픽/브라우저 기능은 Pojun이 자체 증거 체인에 더 잘 맞는 구현을 이미 보유하고
+2. **역량 중복**: rea의 APK/트래픽/브라우저 기능은 Artex Strike이 자체 증거 체인에 더 잘 맞는 구현을 이미 보유하고
    있으므로(§2-A), 이식하면 이중 경로와 유지보수 부담만 생깁니다.
 3. **핵심 자산은 방법론**: rea에서 진정으로 희소한 가치는 「리버싱 워크플로 규율」— 선 라우팅, 요약 우선,
    관찰/추론/미확인 3분법, 정적≠실행, 증거 대장입니다. 이를 `SKILL.md` 형태의 로컬 스킬로 번역하는 것이
@@ -108,7 +108,7 @@ skills/rea-version.json       # 버전 기록: pin/commit/fetched_at/파일-blob
   (`fetched_at`은 실제 변경이 있을 때만 갱신).
 - **매핑 화이트리스트**: 3개 스킬 라인과 밀접한 5개 references만 동기화하며,
   `environments`/`desktop-build`/`connection-and-recovery`는 명시적으로 제외합니다(§2-C 사유).
-- 사용법과 캐시 디렉터리(기본 `~/.cache/pojun/rea-upstream`)는 스크립트 상단 주석과
+- 사용법과 캐시 디렉터리(기본 `~/.cache/artex_strike/rea-upstream`)는 스크립트 상단 주석과
   `skills/rea-version.json`의 `note` 필드를 참조하십시오.
 
 ## 6. 프롬프트 및 등록 조정

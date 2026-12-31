@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/chu0119/pojun/i18n"
+	"github.com/JaewonB37/Artex-Strike/i18n"
 )
 
 var uiLocaleLoc atomic.Value // string
@@ -32,9 +32,9 @@ func (s *Server) setUILocale(v string) {
 
 // seedUILocaleFromConfig는 시작 때 settings 테이블에 ui_locale이 없고 config.json에
 // ui.locale이 있으면 한 번 심음(첫 설치 언어 선택의 반영 경로). 이후는 settings 테이블 기준.
-// 환경 변수 POJUN_UI_LOCALE이 config 파일보다 우선(컨테이너 배치에서 파일 수정 없이 언어 선택).
+// 환경 변수 ARTEX_UI_LOCALE이 config 파일보다 우선(컨테이너 배치에서 파일 수정 없이 언어 선택).
 func (s *Server) seedUILocaleFromConfig(cfgLocale string) {
-	if v := strings.TrimSpace(os.Getenv("POJUN_UI_LOCALE")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_UI_LOCALE")); v != "" {
 		cfgLocale = v
 	}
 	if strings.TrimSpace(cfgLocale) == "" {

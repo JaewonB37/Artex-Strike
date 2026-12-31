@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TestListArtifactsResolvesTaskFromFinding v0.4.20: reporter는 작업 컨텍스트가 없으므로

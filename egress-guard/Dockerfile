@@ -1,4 +1,4 @@
-# egress-guard: DNS 기반 아웃바운드 허용 목록(Pojun 포팅판, 원본: BaaRai-ARTEX egress-guard).
+# egress-guard: DNS 기반 아웃바운드 허용 목록(Artex Strike 포팅판, 원본: BaaRai-ARTEX egress-guard).
 # 호스트 네트워크 네임스페이스에서 실행되며(network_mode: host, docker-compose.egress-guard.yml 참조),
 # NET_ADMIN 권한으로 호스트의 DOCKER-USER 체인 + ipset을 관리한다. "평가 대상 + 주요 도구 사이트"에서
 # 해석된 IP만 외부로 나갈 수 있고, 나머지 목적지는 모두 차단한다(enforce 모드).

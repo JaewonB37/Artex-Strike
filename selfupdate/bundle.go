@@ -17,7 +17,7 @@ import (
 
 // 이 파일은 「릴리스 패키지 다운로드 및 검증 / 패키지에서 파일 하나 꺼내기」 두 원자 작업을 제공한다.
 //
-// 분리한 것은 **동반 바이너리**(pojun-hostd)가 같은 보안 검증을 재사용하기 위해서다: root 상주이며
+// 분리한 것은 **동반 바이너리**(artex-strike-hostd)가 같은 보안 검증을 재사용하기 위해서다: root 상주이며
 // /usr/local/bin에 설치돼 주 서비스가 쓸 수 없어 스스로 교체해야 한다. 다운로드 검증 로직을 따로 쓰면
 // 양쪽 중 한 곳에서 검증이 빠지는 일이 언젠가 생긴다.
 //
@@ -151,7 +151,7 @@ func SmokeTestBinary(bin string, args ...string) error {
 const smokeTimeout = 30 * time.Second
 
 // smokeTestWithArgs는 스모크 테스트의 구현이며 호출 측이 탐지 인자를 지정할 수 있다
-// (pojun은 -h, pojun-hostd는 -version — -h도 exit 0이지만 출력이 더 짧아서).
+// (artex-strike은 -h, artex-strike-hostd는 -version — -h도 exit 0이지만 출력이 더 짧아서).
 func smokeTestWithArgs(bin string, args []string) error {
 	if err := os.Chmod(bin, 0o755); err != nil {
 		return fmt.Errorf("실행 권한 부여: %w", err)

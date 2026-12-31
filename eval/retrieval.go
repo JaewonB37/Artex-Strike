@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // GoldenQuery는 수동/반자동 라벨을 붙인 검색 질의다. ExpectedIDs와 ExpectedTitles 중

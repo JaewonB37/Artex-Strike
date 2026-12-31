@@ -21,18 +21,18 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: pojun
-          POSTGRES_PASSWORD: pojuntest
-          POSTGRES_DB: pojun_test
+          POSTGRES_USER: artex-strike
+          POSTGRES_PASSWORD: artex_striketest
+          POSTGRES_DB: artex_strike_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U pojun"
+          --health-cmd "pg_isready -U artex-strike"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      POJUN_PG_DSN: postgres://pojun:pojuntest@localhost:5432/pojun_test?sslmode=disable
+      ARTEX_PG_DSN: postgres://artex_strike:artex_striketest@localhost:5432/artex_strike_test?sslmode=disable
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -106,18 +106,18 @@ jobs:
           go mod download
       - name: Build and package with build.sh
         env:
-          POJUN_TARGET_OS: ${{ matrix.goos }}
-          POJUN_TARGET_ARCH: ${{ matrix.goarch }}
-          POJUN_BUILD_VERSION: ${{ github.ref_name }}
-          POJUN_SKIP_FRONTEND: "1"
-          POJUN_SKIP_NPM_CI: "1"
+          ARTEX_TARGET_OS: ${{ matrix.goos }}
+          ARTEX_TARGET_ARCH: ${{ matrix.goarch }}
+          ARTEX_BUILD_VERSION: ${{ github.ref_name }}
+          ARTEX_SKIP_FRONTEND: "1"
+          ARTEX_SKIP_NPM_CI: "1"
           # UPX 자체 압축 해제 ELF는 일부 Linux 커널, 가상화 및 보안 정책 환경에서 크래시가 발생함.
           # Release는 이식성을 우선하여 Go 링커 스트립과 zip 압축만 사용함.
-          POJUN_COMPRESS: "0"
-          POJUN_PACKAGE: "1"
-          POJUN_PACKAGE_DIR: dist
+          ARTEX_COMPRESS: "0"
+          ARTEX_PACKAGE: "1"
+          ARTEX_PACKAGE_DIR: dist
         run: |
-          ./build.sh --target "${POJUN_TARGET_OS}/${POJUN_TARGET_ARCH}"
+          ./build.sh --target "${ARTEX_TARGET_OS}/${ARTEX_TARGET_ARCH}"
       # 미니프로그램 언패킹 도구: 공식 배포는 darwin/windows만 제공하므로 Linux 버전을 이 워크플로우에서
       # 크로스 컴파일하여 install.sh / hosttools가 다운로드할 Release 에셋으로 포함 (MIT, LICENSE 동봉).
       - name: Build KillWxapkg (linux only)
@@ -131,13 +131,13 @@ jobs:
           cp LICENSE "${{ github.workspace }}/dist/KillWxapkg-LICENSE"
       - name: Smoke test Linux amd64 binary
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
-        run: dist/pojun-linux-amd64/pojun -h
+        run: dist/artex-strike-linux-amd64/artex_strike -h
       # darwin 바이너리는 ubuntu runner에서 실행할 수 없으므로 Mach-O 형식과 내장 프론트엔드 존재 여부만 검증
       - name: Verify darwin binary format
         if: startsWith(matrix.goos, 'darwin')
         run: |
-          file "dist/pojun-${{ matrix.goos }}-${{ matrix.goarch }}/pojun"
-          file "dist/pojun-${{ matrix.goos }}-${{ matrix.goarch }}/pojun" | grep -q "Mach-O"
+          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex_strike"
+          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex_strike" | grep -q "Mach-O"
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
@@ -155,8 +155,8 @@ jobs:
         with:
           name: bin-linux-${{ matrix.goarch }}
           path: |
-            dist/pojun-linux-${{ matrix.goarch }}/pojun
-            dist/pojun-linux-${{ matrix.goarch }}/pojun-hostd
+            dist/artex-strike-linux-${{ matrix.goarch }}/artex_strike
+            dist/artex-strike-linux-${{ matrix.goarch }}/artex-strike-hostd
 
   # ③ 모든 zip 취합 → GitHub Release 생성
   release:
@@ -170,7 +170,7 @@ jobs:
           pattern: pkg-*
           merge-multiple: true
           path: dist
-      # Linux 단일 바이너리(pojun/hostd/killwxapkg)도 Release 에셋에 포함하여 install.sh에서 직접 다운로드 가능하게 함.
+      # Linux 단일 바이너리(artex-strike/hostd/killwxapkg)도 Release 에셋에 포함하여 install.sh에서 직접 다운로드 가능하게 함.
       - uses: actions/download-artifact@v4
         with:
           pattern: wxapkg-tool-linux-*
@@ -238,7 +238,7 @@ jobs:
   # ④ 멀티 아키텍처 이미지 (binaries에서 빌드한 Linux 바이너리 재사용, 이미지에서는 도구 설치 + 바이너리 배치만 수행;
   #    arm64는 apt 레이어만 에뮬레이션하면 되어 빌드가 훨씬 빠름).
   #    항상 GHCR(ghcr.io/jaewonb37/artex-strike)에 배포 — Actions 내장 GITHUB_TOKEN을 사용하므로 별도 secrets 불필요.
-  #    DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets가 추가로 설정되어 있으면 <DockerHub사용자명>/pojun에도 함께 푸시.
+  #    DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets가 추가로 설정되어 있으면 <DockerHub사용자명>/artex_strike에도 함께 푸시.
   docker-cred-check:
     runs-on: ubuntu-latest
     outputs:
@@ -291,7 +291,7 @@ jobs:
         run: |
           imgs="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           if [ "$DOCKERHUB_OK" = "true" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
-            imgs="$imgs,${DOCKERHUB_USERNAME}/pojun"
+            imgs="$imgs,${DOCKERHUB_USERNAME}/artex_strike"
           fi
           echo "images=$imgs" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5

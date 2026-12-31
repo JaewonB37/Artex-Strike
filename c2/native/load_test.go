@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/c2/protocol"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/c2/protocol"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 모사 beacon 100개가 등록해 30초 폴링: 전부 등록 성공, 폴링에 5xx 없음, 끝날 때
 // goroutine이 세션 수에 선형 증가 안 함을 단언. Run:
-//   POJUN_PG_DSN=... go test ./c2/native -tags loadtest -run TestHundredBeacons -v
+//   ARTEX_PG_DSN=... go test ./c2/native -tags loadtest -run TestHundredBeacons -v
 func TestHundredBeacons(t *testing.T) {
 	d := c2TestDB(t)
 	task, err := d.CreateTask("C2 压测", "goal", nil, 0, 0)

@@ -4,7 +4,7 @@ package vault
 //
 // 설계 목표:
 //   - 저장 즉시 암호화(XChaCha20-Poly1305), 마스터 키는 data/vault.key(0600),
-//     환경 변수 POJUN_VAULT_KEY(32바이트 hex/base64)로 덮어쓰기 가능;
+//     환경 변수 ARTEX_VAULT_KEY(32바이트 hex/base64)로 덮어쓰기 가능;
 //   - API/도구는 기본으로 마스크만 반환하며 평문은 명시적 reveal과 감사 기록 필수;
 //   - 작업별 격리: worker는 이 작업 또는 전역(task_id=0) 자격 증명만 볼 수 있음;
 //   - admin/root 등급을 기록해 공격 체인이 「이 자격 증명으로 뭘 할 수 있는지」 판단하기 쉽게.
@@ -26,10 +26,10 @@ import (
 
 	"golang.org/x/crypto/chacha20poly1305"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
-var aad = []byte("pojun-vault-v1")
+var aad = []byte("artex-strike-vault-v1")
 
 type Store struct {
 	key []byte
@@ -89,14 +89,14 @@ func Open(keyDir, dataDir string, pg *db.DB) (*Store, error) {
 }
 
 func loadKey(keyDir, dataDir string) ([]byte, error) {
-	if raw := strings.TrimSpace(os.Getenv("POJUN_VAULT_KEY")); raw != "" {
+	if raw := strings.TrimSpace(os.Getenv("ARTEX_VAULT_KEY")); raw != "" {
 		if b, err := hex.DecodeString(raw); err == nil && len(b) == chacha20poly1305.KeySize {
 			return b, nil
 		}
 		if b, err := base64.StdEncoding.DecodeString(raw); err == nil && len(b) == chacha20poly1305.KeySize {
 			return b, nil
 		}
-		return nil, fmt.Errorf("POJUN_VAULT_KEY는 %d바이트의 hex/base64여야 합니다", chacha20poly1305.KeySize)
+		return nil, fmt.Errorf("ARTEX_VAULT_KEY는 %d바이트의 hex/base64여야 합니다", chacha20poly1305.KeySize)
 	}
 	if keyDir == "" {
 		keyDir = dataDir

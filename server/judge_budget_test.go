@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // scriptedProvider는 스크립트대로 내용을 반환하고 호출마다 MaxTokens 기록.

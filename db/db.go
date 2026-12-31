@@ -1,4 +1,4 @@
-// Package db is the PostgreSQL data source for POJUN (옛 graph 단일 파일 SQLite를 대체).
+// Package db is the PostgreSQL data source for ARTEX (옛 graph 단일 파일 SQLite를 대체).
 // 연결을 열고, schema를 적용하고, 내장 agent와 변수 목록을 seed한다.
 package db
 
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/config"
+	"github.com/JaewonB37/Artex-Strike/config"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib" // pgx database/sql driver ("pgx")
 )
@@ -88,7 +88,7 @@ func coordinateWithSchemaMigration(tx *sql.Tx) error {
 }
 
 // DSN resolves the PostgreSQL connection string and reports where it came from.
-// Precedence: env POJUN_PG_DSN > config file (config.json). There is no
+// Precedence: env ARTEX_PG_DSN > config file (config.json). There is no
 // built-in default — it errors if neither source is configured.
 func DSN() (dsn, source string, err error) {
 	return config.PostgresDSN()
@@ -96,7 +96,7 @@ func DSN() (dsn, source string, err error) {
 
 // TestDSN은 *_test.go 전용이다(엔지니어링 검토 PJ-001 개선): DSN과의 유일한 차이는 **config.json을
 // 절대 읽지 않는다**는 점이다. 운영 업무 설정을 테스트가 조용히 재사용하면 안 된다. 테스트 코드는 모두 이 경로를 쓰며,
-// 우선순위는 POJUN_TEST_PG_DSN > POJUN_PG_DSN이다.
+// 우선순위는 ARTEX_TEST_PG_DSN > ARTEX_PG_DSN이다.
 func TestDSN() (dsn, source string, err error) {
 	return config.TestPostgresDSN()
 }
@@ -717,7 +717,7 @@ func (d *DB) migrateContextWindowK() error {
 // 당시 판단은 「너무 빠듯하게 줬다」였다. 운영 환경에서 89개 인텐트가 exhausted, 8개가 done이었다.
 //
 // 그 원인 분석은 틀렸다. exhausted는 실패 신호가 아니라 「이 작은 단계를 아직 못 끝냈다」는 신호다: 업스트림
-// (POJUN-upstream)의 시드 기본값이 원래 1200s이며, 「짧은 run → exhausted → planner가
+// (ARTEX-upstream)의 시드 기본값이 원래 1200s이며, 「짧은 run → exhausted → planner가
 // trace를 보고 진전 판단 → 이어서 배정하거나 수법 전환」으로 잘게 빠르게 도는 폐루프를 만들어 긴 run이 필요 없었다.
 //
 // 3600s로 늘리자 오히려 이 폐루프가 깨졌다: run이 1시간까지 늘어지면 거의 모두 절대 상한에 부딪히고,

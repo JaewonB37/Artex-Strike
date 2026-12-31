@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/llmpresets"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/llmpresets"
 )
 
 // DTO는 설정 페이지에 보이는 "실제 결론"이다: 삼중 상태(on/off/자동)가 모든 것을 우선하고, 탐지 캐시는 지문(fingerprint) 기준으로 유효하며, 그렇지 않으면

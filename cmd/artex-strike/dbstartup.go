@@ -10,13 +10,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/chu0119/pojun/server"
+	"github.com/JaewonB37/Artex-Strike/server"
 )
 
 // 시작 단계의 데이터베이스 대기(issue #97).
 //
-// 부팅할 때 PostgreSQL이 pojun보다 늦게 준비될 수 있다(Ubuntu의 postgresql.service는 자리표시
-// 유닛일 뿐이고 실제로 시작되는 것은 postgresql@16-main.service다). 옛 로직은 pojun이 즉시 종료하고
+// 부팅할 때 PostgreSQL이 artex-strike보다 늦게 준비될 수 있다(Ubuntu의 postgresql.service는 자리표시
+// 유닛일 뿐이고 실제로 시작되는 것은 postgresql@16-main.service다). 옛 로직은 artex-strike이 즉시 종료하고
 // start.sh가 연속 5번 뒤에 포기해, systemd가 약 96s에 유닛을 failed로 두고 다시 복구하지 않았다.
 // 여기서는 데이터베이스를 실제로 열기 전에 「연결 계열 일시 오류」를 백오프로 재시도한다(기본 6분). 프로세스가
 // 살아 있는 동안 start.sh/systemd는 이를 충돌 재시작으로 여기지 않고, 데이터베이스가 복구되면 바로 시작을 이어 간다.
@@ -25,7 +25,7 @@ import (
 const defaultDBStartupWait = 6 * time.Minute
 
 func dbStartupWait() time.Duration {
-	raw := strings.TrimSpace(os.Getenv("POJUN_DB_WAIT_SECONDS"))
+	raw := strings.TrimSpace(os.Getenv("ARTEX_DB_WAIT_SECONDS"))
 	if raw == "" {
 		return defaultDBStartupWait
 	}
@@ -127,7 +127,7 @@ func retryOpenManager(
 			return nil, err
 		}
 		if now().Sub(lastLog) >= 30*time.Second || attempt == 1 {
-			log.Printf("[db-startup] PostgreSQL 일시 사용 불가(%d번째 시도, 최대 %s까지 대기; POJUN_DB_WAIT_SECONDS로 조정 가능): %v", attempt, timeout.Round(time.Second), err)
+			log.Printf("[db-startup] PostgreSQL 일시 사용 불가(%d번째 시도, 최대 %s까지 대기; ARTEX_DB_WAIT_SECONDS로 조정 가능): %v", attempt, timeout.Round(time.Second), err)
 			lastLog = now()
 		}
 		remaining := deadline.Sub(now())

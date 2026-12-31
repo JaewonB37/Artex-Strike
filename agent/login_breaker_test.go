@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // ── 상태 머신 단위 테스트(DB 없음) ─────────────────────────────────
@@ -88,7 +88,7 @@ func TestClassifyLoginOutcome(t *testing.T) {
 func TestSessionLoginBreakerIntegration(t *testing.T) {
 	dsn, _, err := db.TestDSN()
 	if err != nil || dsn == "" {
-		t.Skip("requires POJUN_PG_DSN")
+		t.Skip("requires ARTEX_PG_DSN")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 // thinking 거부 오류의 식별과 자동 낮춤.
@@ -19,7 +19,7 @@ import (
 //	 adaptive thinking; thinking.type=\"disabled\" (including reasoning.effort=none)
 //	 is not allowed (2013)"}}
 //
-// 이 함정은 POJUN에서 **이미 세 번** 밟았다: 판정 경로(server/intercept.go),
+// 이 함정은 ARTEX에서 **이미 세 번** 밟았다: 판정 경로(server/intercept.go),
 // 압축 경로(agent/compaction.go), 우회 요약 경로(sidequestion/context.go) —
 // 셋 다 각자 thinking 인자를 하드코드해 각자 한 번씩 고쳤지만 새 코드가 thinking을
 // 하나라도 더 담으면 네 번째로 재발한다.

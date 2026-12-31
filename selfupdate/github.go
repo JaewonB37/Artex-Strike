@@ -15,7 +15,7 @@ import (
 //
 // 일부러 **런타임 설정 항목**이 아니라 빌드 시점 변수로 둔다: 업데이트 출처가 설정 가능하면 설정을
 // 바꿀 수 있는 누구에게나 원격 코드 실행 통로를 주는 것이며, 침투 테스트 플랫폼에서는 열면 안 되는 구멍이다.
-// 파생판/미러는 빌드 때 `-ldflags "-X github.com/chu0119/pojun/selfupdate.Repo=owner/name"`로
+// 파생판/미러는 빌드 때 `-ldflags "-X github.com/JaewonB37/Artex-Strike/selfupdate.Repo=owner/name"`로
 // 덮어써야 한다. 바뀌는 것은 산출물 자체이지 실행 중 조작 가능한 스위치가 아니다.
 var Repo = "JaewonB37/Artex-Strike"
 
@@ -113,7 +113,7 @@ func FetchLatest(ctx context.Context, c *http.Client) (*Release, error) {
 // FetchByTag는 지정 tag의 Release를 조회(동반 바이너리 자기 교체 때 주 프로그램 버전에 맞춰 사용).
 //
 // 버전 표기는 두 가지다: Release tag는 v 접두(v0.3.23), 바이너리에 주입한 버전은 접두 없음
-// (build.sh가 `${POJUN_BUILD_VERSION#v}`로 벗김). 둘 다 시도해 표기 차이로 「버전 없음」이 나는 것을
+// (build.sh가 `${ARTEX_BUILD_VERSION#v}`로 벗김). 둘 다 시도해 표기 차이로 「버전 없음」이 나는 것을
 // 피한다 — 실측에서 hostd가 0.3.23으로 조회하다 이것에 걸렸다.
 func FetchByTag(ctx context.Context, c *http.Client, tag string) (*Release, error) {
 	tag = strings.TrimSpace(tag)
@@ -143,7 +143,7 @@ func alternateTag(tag string) string {
 // rate limit from 60/hour to 5000/hour.
 func setAPIHeaders(req *http.Request) {
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "pojun-selfupdate")
+	req.Header.Set("User-Agent", "artex-strike-selfupdate")
 	if githubToken != "" {
 		req.Header.Set("Authorization", "Bearer "+githubToken)
 	}
@@ -211,9 +211,9 @@ func fetchReleaseOnce(ctx context.Context, c *http.Client, apiURL, what string) 
 }
 
 // AssetName은 현재 플랫폼의 릴리스 패키지 이름을 반환하며 build.sh의 package_binary와 일치:
-// pojun-<버전>-<os>-<arch>.zip(버전에 v 접두 없음).
+// artex-strike-<버전>-<os>-<arch>.zip(버전에 v 접두 없음).
 func AssetName(tag, goos, goarch string) string {
-	return fmt.Sprintf("pojun-%s-%s-%s.zip", strings.TrimPrefix(tag, "v"), goos, goarch)
+	return fmt.Sprintf("artex-strike-%s-%s-%s.zip", strings.TrimPrefix(tag, "v"), goos, goarch)
 }
 
 // FindAsset은 Release에서 이름으로 자산을 찾는다.

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/vulnintel"
+	"github.com/JaewonB37/Artex-Strike/vulnintel"
 )
 
 // CWE→방법론 skill 연동(M1 닫힌 고리): relatedSkillsFor는 적중 CWE별로 중복 제거해

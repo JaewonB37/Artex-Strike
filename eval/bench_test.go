@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestScenarioValidate(t *testing.T) {
@@ -70,9 +70,9 @@ func TestCompareRuns(t *testing.T) {
 }
 
 func TestScoreTask(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN not set")
+		t.Skip("ARTEX_PG_DSN not set")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {
@@ -168,9 +168,9 @@ func TestBuiltinScenarios(t *testing.T) {
 // 일시 중지/실행 중 작업은 수십 일 방치될 수 있음. 소요 시간을 max_minutes와 직접 비교하면 안 되며 아니면
 // 중간 스냅샷 하나가 「타임아웃」으로 오판.
 func TestScoreNonTerminalDurationNotComparable(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN not set")
+		t.Skip("ARTEX_PG_DSN not set")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {

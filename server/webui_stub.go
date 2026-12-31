@@ -13,13 +13,13 @@ import (
 //
 //	cd web && npm run build:static     # produces web/out
 //	cp -r web/out server/webui/dist    # (or use the build script)
-//	go build -tags embedui ./cmd/pojun
+//	go build -tags embedui ./cmd/artex-strike
 //
-// Dev-only escape hatch: POJUN_WEBUI_DIST_DIR + POJUN_DEV=1 serves an exported
+// Dev-only escape hatch: ARTEX_WEBUI_DIST_DIR + ARTEX_DEV=1 serves an exported
 // dist directory with the same handler semantics, so E2E tests can swap builds
 // without re-embedding. Both gates are required; never set them in production.
 func (s *Server) webuiHandler() http.Handler {
-	if dir := os.Getenv("POJUN_WEBUI_DIST_DIR"); dir != "" && os.Getenv("POJUN_DEV") == "1" {
+	if dir := os.Getenv("ARTEX_WEBUI_DIST_DIR"); dir != "" && os.Getenv("ARTEX_DEV") == "1" {
 		h := newWebuiHandler(os.DirFS(dir))
 		h.localeFn = s.uiLocale
 		return h

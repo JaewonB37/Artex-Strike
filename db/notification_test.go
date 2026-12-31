@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 // 이 파일의 사례는 모두 PostgreSQL에 실제 연결(DB 없으면 건너뜀). 이 SQL들은

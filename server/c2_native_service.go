@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	c2native "github.com/chu0119/pojun/c2/native"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/vault"
+	c2native "github.com/JaewonB37/Artex-Strike/c2/native"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/vault"
 )
 
 // 네이티브 C2의 서버 구현(Agent 도구와 HTTP API 공용). 모든 메서드는 taskID를 강한 경계로 삼는다:

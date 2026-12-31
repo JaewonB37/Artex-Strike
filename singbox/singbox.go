@@ -1,7 +1,7 @@
 // Package singbox는 로컬 sing-box 프록시 코어를 관리한다.
 //
 // 유료 VPN 구독이나 vmess/vless/trojan/ss/hysteria2/tuic/wireguard 노드를
-// 로컬 mixed(HTTP+SOCKS5) 포트로 열어 Pojun 프록시 풀의 일반 HTTP 상위로 붙인다.
+// 로컬 mixed(HTTP+SOCKS5) 포트로 열어 Artex Strike 프록시 풀의 일반 HTTP 상위로 붙인다.
 // sing-box JSON 설정을 그대로 받거나, Clash YAML 구독을 자동 변환해 실행한다.
 package singbox
 
@@ -139,7 +139,7 @@ func (m *Manager) FindBinary(configured string) (string, error) {
 		}
 	}
 	add(configured)
-	add(os.Getenv("POJUN_SINGBOX_BIN"))
+	add(os.Getenv("ARTEX_SINGBOX_BIN"))
 	add(filepath.Join(m.dir, exe))
 	add(filepath.Join(filepath.Dir(m.dir), "tools", exe))
 	if found, err := exec.LookPath(exe); err == nil {
@@ -510,7 +510,7 @@ func downloadText(ctx context.Context, client *http.Client, rawURL string) ([]by
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "pojun-singbox-installer/1.0")
+	req.Header.Set("User-Agent", "artex-strike-singbox-installer/1.0")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

@@ -86,12 +86,12 @@ check "install.sh에 set -euo pipefail 활성화" \
 
 # 7) 데이터베이스 역할(role)이 이미 존재할 때 비밀번호를 반드시 동기화해야 함.
 #
-# 실제 겪은 함정(2026-10-22 실제 설치): 서버에 기존 pojun 역할이 남아 있을 때 스크립트가
+# 실제 겪은 함정(2026-10-22 실제 설치): 서버에 기존 artex-strike 역할이 남아 있을 때 스크립트가
 # 「이미 존재 → 생성 건너뜀」 분기로 빠지지만 config.json에는 **새로 생성된** 비밀번호가
 # 기록되어 서비스 기동 시 SASL 인증 실패로 반복 종료되며 원인을 찾기 어려웠음.
 check "역할 이미 존재 시 비밀번호 동기화 (ALTER ROLE)" \
   bash -c '
-    grep -v "^[[:space:]]*#" "'"$TARGET"'" | grep -q "ALTER ROLE pojun LOGIN PASSWORD"
+    grep -v "^[[:space:]]*#" "'"$TARGET"'" | grep -q "ALTER ROLE artex-strike LOGIN PASSWORD"
   '
 
 if [ "$fail" -gt 0 ]; then

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // rtDB returns the backing DB for Red/Purple Team operational tools (MITRE ATT&CK tags,

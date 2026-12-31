@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 진단 패키지 v2는 findings를 실제로 내보낼 수 있어야 함(v1의 COALESCE(bigint,”)는 항상 [] 만듦).

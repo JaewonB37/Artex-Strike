@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/hostd"
-	"github.com/chu0119/pojun/selfupdate"
+	"github.com/JaewonB37/Artex-Strike/hostd"
+	"github.com/JaewonB37/Artex-Strike/selfupdate"
 )
 
 // 페이지 원클릭 업데이트의 HTTP 면. 실제 다운로드/검증/교체 로직은 모두 selfupdate 패키지에 있고
@@ -242,7 +242,7 @@ type updateProgress struct {
 // updateHub는 업그레이드 진행을 갖고 SSE 구독자에게 브로드캐스트.
 //
 // running은 상호 배제도 겸함: 업그레이드 중 POST /api/update/apply를 다시 하면 바로 409,
-// 두 goroutine이 같은 pojun.new에 동시에 쓰는 것 방지.
+// 두 goroutine이 같은 artex-strike.new에 동시에 쓰는 것 방지.
 type updateHub struct {
 	mu      sync.Mutex
 	running bool
@@ -478,7 +478,7 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"ok": true, "target": rel.TagName})
 }
 
-// updateRollback은 직전 버전(교체 전 백업한 pojun.old)으로 능동 복귀.
+// updateRollback은 직전 버전(교체 전 백업한 artex-strike.old)으로 능동 복귀.
 func (s *Server) updateRollback(w http.ResponseWriter, r *http.Request) {
 	if _, running := updHub.snapshot(); running {
 		writeErr(w, 409, "업데이트 진행 중이라 롤백할 수 없습니다")

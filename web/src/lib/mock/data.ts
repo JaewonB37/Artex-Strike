@@ -5,11 +5,11 @@
 
 
 // ── mock 데이터는 UI 언어에 맞춰 출력한다(README/데모 스크린샷 기준)──────────────────
-// locale 출처 = pojun_locale cookie(boot 스크립트가 앱 스크립트보다 먼저 기록함).
+// locale 출처 = artex_strike_locale cookie(boot 스크립트가 앱 스크립트보다 먼저 기록함).
 type Locale5 = readonly [zh: string, en: string, ru: string, ja: string, ko: string];
 function mockLocale(): string {
   if (typeof document === "undefined") return "zh-CN";
-  const m = document.cookie.match(/(?:^|; )pojun_locale=([^;]*)/);
+  const m = document.cookie.match(/(?:^|; )artex_strike_locale=([^;]*)/);
   return m ? decodeURIComponent(m[1]) : "zh-CN";
 }
 function L(...v: Locale5): string {
@@ -3195,7 +3195,7 @@ export const trafficDetail: TrafficDetail = {
   req: `GET /v1/orders?id=1002 HTTP/1.1
 Host: api.acme.example
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
-User-Agent: POJUN-worker/1.0
+User-Agent: ARTEX-worker/1.0
 Accept: application/json
 
 `,
@@ -3438,15 +3438,15 @@ const promptVars: PromptVar[] = [
 ];
 
 const promptVersions: PromptVersion[] = [
-  { version: 3, ts: T("2026-07-25T10:00:00Z"), note: "권한 우회 탐침 안내 강화", template_text: L("你是 POJUN 的规划者……","You are POJUN's planner…","Ты — планировщик POJUN…","あなたは POJUN のプランナー……","당신은 POJUN의 플래너……") },
-  { version: 2, ts: T("2026-07-20T10:00:00Z"), note: "초판 미세 조정", template_text: L("你是 POJUN 的规划者(v2)……","You are POJUN's planner (v2)…","Ты — планировщик POJUN (v2)…","あなたは POJUN のプランナー(v2)……","당신은 POJUN의 플래너(v2)……") },
+  { version: 3, ts: T("2026-07-25T10:00:00Z"), note: "권한 우회 탐침 안내 강화", template_text: L("你是 ARTEX 的规划者……","You are ARTEX's planner…","Ты — планировщик ARTEX…","あなたは ARTEX のプランナー……","당신은 ARTEX의 플래너……") },
+  { version: 2, ts: T("2026-07-20T10:00:00Z"), note: "초판 미세 조정", template_text: L("你是 ARTEX 的规划者(v2)……","You are ARTEX's planner (v2)…","Ты — планировщик ARTEX (v2)…","あなたは ARTEX のプランナー(v2)……","당신은 ARTEX의 플래너(v2)……") },
 ];
 
 export function agentDetail(key: string): AgentDetail {
   const a = agents.find((x) => x.key === key) ?? agents[1];
   return {
     agent: a,
-    prompt: `당신은 POJUN의 「${a.name}」입니다.\n목표: {{.Goal}}\n자산 개요: {{.AssetSummary}}\n경로 힌트: {{.RouteHint}}\n위 정보를 바탕으로 탐색을 진행하고, 도구로 결과를 그래프에 기록하십시오.`,
+    prompt: `당신은 ARTEX의 「${a.name}」입니다.\n목표: {{.Goal}}\n자산 개요: {{.AssetSummary}}\n경로 힌트: {{.RouteHint}}\n위 정보를 바탕으로 탐색을 진행하고, 도구로 결과를 그래프에 기록하십시오.`,
     variables: promptVars,
     versions: promptVersions,
     visibility: { mcp: [1, 2], skill: ["api-recon", "playwright-cli"] },
@@ -3842,7 +3842,7 @@ export const skills: SkillItem[] = [
   },
   {
     "name": "rengine",
-    "description": "reNgine-ng REST API 연동 및 Pojun 자산 동기화 가이드. 프로젝트/스캔 이력에서 서브도메인·엔드포인트·IP를 가져올 때 사용.",
+    "description": "reNgine-ng REST API 연동 및 Artex Strike 자산 동기화 가이드. 프로젝트/스캔 이력에서 서브도메인·엔드포인트·IP를 가져올 때 사용.",
     "license": "AGPL-3.0",
     "mcps": [
       "rengine"
@@ -4094,7 +4094,7 @@ export const settings: Settings = {
 // ── 취약점 인텔리전스(시스템 → 취약점 인텔리전스)──────────────────────────────
 export const vulnintelStatus: VulnIntelStatus = {
   enabled: true,
-  nuclei_templates_dir: "/opt/pojun/data/nuclei-templates",
+  nuclei_templates_dir: "/opt/artex_strike/data/nuclei-templates",
   counts: { cves: 424726, kev: 1779, pocs: 1451, epss: 310244 },
   coverage: { epss: { scored: 310244, total: 424726, pct: 73.0 } },
   sync_running: false,
@@ -4160,7 +4160,7 @@ export const vulnintelStatus: VulnIntelStatus = {
     },
   ],
   nuclei: {
-    dir: "/opt/pojun/data/nuclei-templates",
+    dir: "/opt/artex_strike/data/nuclei-templates",
     exists: true,
     is_git: true,
     templates: 12408,

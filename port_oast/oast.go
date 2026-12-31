@@ -5,7 +5,7 @@
 // URL/호스트 이름을 payload에 주입한다. 대상(또는 그 서버 구성요소)이 리스너에 다시 접속하면
 // 요청이 성립함이 증명된다 — WAF가 에코를 삼키거나 앱 계층에 에코가 없는 상황(블라인드 SSRF, XXE,
 // 에코 없는 SQLi/RCE의 HTTP 대역 외 유출)의 「안 보임 = 불확실」 문제를 해결한다. 콜백은 oast_poll로
-// 회수하며, 적중하면 server가 주입한 훅이 Pojun 발견 초안(finding draft)을 자동 생성한다.
+// 회수하며, 적중하면 server가 주입한 훅이 Artex Strike 발견 초안(finding draft)을 자동 생성한다.
 //
 // 보안 성질(원본 구현 계승):
 //   - 기본 꺼짐. 운영자가 config.json의 oast 절에서 명시적으로 켠다.
@@ -13,7 +13,7 @@
 //     직접 해결하며(external_base로 공인 입구 설정), 리스너 자체는 공인에 직접 바인딩하지 않는다.
 //   - 모르거나 만료됐거나 속도 초과인 콜백은 정상 응답을 주되 DB에 저장하지 않아, 미인증 잡음으로
 //     DB가 차지 않는다. 요청 본문은 저장 전 상한에서 자른다.
-//   - Pojun의 기존 listener(리버스 수신기)와 역할 구분: listener는 agent가 필요 시 띄우는 TCP 세션
+//   - Artex Strike의 기존 listener(리버스 수신기)와 역할 구분: listener는 agent가 필요 시 띄우는 TCP 세션
 //     수신기(리버스 shell/OOB 연결 수신)이고, port_oast는 시작 때 설정으로 켜는 HTTP token 콜백
 //     증명기다. 포트, 테이블, 도구가 완전히 독립이라 공존할 수 있다.
 //
@@ -37,7 +37,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TokenLength는 콜백 token의 base32 문자 수. 12자는 60비트 엔트로피로, 수명이 짧은 작업 token에는

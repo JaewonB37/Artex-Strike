@@ -14,15 +14,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/vault"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/vault"
 )
 
 func quotaTestServer(t *testing.T) (*Server, *db.DB) {
 	t.Helper()
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {

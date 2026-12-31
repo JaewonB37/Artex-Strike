@@ -82,4 +82,4 @@
 
 ## 9. 푸시 규칙
 
-- origin = `JaewonB37/Artex-Strike`에만 푸시. 어떤 pojun 원격에도 푸시 금지.
+- origin = `JaewonB37/Artex-Strike`에만 푸시. 어떤 artex-strike 원격에도 푸시 금지.

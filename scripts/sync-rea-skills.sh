@@ -17,7 +17,7 @@
 # 환경 변수:
 #   REA_REPO      업스트림 저장소 (기본값: https://github.com/morluto/rea.git)
 #   REA_PIN       업스트림 pin (commit/tag; 기본: skills/rea-version.json 읽기, 없으면 내장 기본값)
-#   REA_CACHE_DIR 캐시 디렉터리 (기본값: $POJUN_CACHE_DIR/rea-upstream 또는 ~/.cache/pojun/rea-upstream)
+#   REA_CACHE_DIR 캐시 디렉터리 (기본값: $ARTEX_CACHE_DIR/rea-upstream 또는 ~/.cache/artex_strike/rea-upstream)
 #   REA_RETRIES   fetch 재시도 횟수 (기본값: 3)
 #   REA_GIT_PROXY git 프록시 (예: http://127.0.0.1:7897): 기본 설정과 직접 연결이 모두 실패할 때 사용
 set -euo pipefail
@@ -32,8 +32,8 @@ REA_SKILL_PATH=".agents/skills/reverse-engineer-anything"
 
 REA_REPO="${REA_REPO:-$REA_REPO_DEFAULT}"
 REA_RETRIES="${REA_RETRIES:-3}"
-POJUN_CACHE_DIR="${POJUN_CACHE_DIR:-${HOME:-/tmp}/.cache/pojun}"
-REA_CACHE_DIR="${REA_CACHE_DIR:-$POJUN_CACHE_DIR/rea-upstream}"
+ARTEX_CACHE_DIR="${ARTEX_CACHE_DIR:-${HOME:-/tmp}/.cache/artex_strike}"
+REA_CACHE_DIR="${REA_CACHE_DIR:-$ARTEX_CACHE_DIR/rea-upstream}"
 
 # 네트워크가 멈출 때 빠르게 실패 처리(10초간 속도 <1KB/s 시 중단)하여 프록시 폴백 단계로 신속히 전환.
 export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}"

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/tlsmgr"
+	"github.com/JaewonB37/Artex-Strike/tlsmgr"
 )
 
 func TestNormalizeRequestHost(t *testing.T) {

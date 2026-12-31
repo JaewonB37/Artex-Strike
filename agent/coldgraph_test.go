@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // helper: intent/fact node

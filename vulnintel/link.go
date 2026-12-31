@@ -220,7 +220,7 @@ FROM assets a WHERE a.type='service'`)
 	// 전에는 여기가 O(자산 × tech × product) 3중 중첩 스캔이었고 cpeTokens(product)를
 	// product마다 라운드마다 다시 계산했다. 실측 전체 자산 4966건에서 이 구간이 28초 걸리고
 	// journal에 debug 로그 3.2만 줄을 써 agent의 로그 신호를 통째로 덮었다(
-	// [[pojun-obs-loop]] 참조). 역색인으로 O(CVE × token + 자산 × token)로 낮춤.
+	// [[artex-strike-obs-loop]] 참조). 역색인으로 O(CVE × token + 자산 × token)로 낮춤.
 	tokIndex := map[string][]cveRow{}
 	for _, c := range cves {
 		for _, pt := range cpeTokens(c.Product) {

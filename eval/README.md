@@ -12,21 +12,21 @@
 # 1) 타깃 환경 기동 (DVWA 예시)
 docker run --rm -it -p 80:80 vulnerables/web-dvwa
 
-# 2) Pojun에서 작업 생성: 대상에 http://127.0.0.1 입력, 목표 설명에 확보해야 할 증거를 명시
+# 2) Artex Strike에서 작업 생성: 대상에 http://127.0.0.1 입력, 목표 설명에 확보해야 할 증거를 명시
 #    작업이 완료/일시정지되면 task id를 기록한다 (예: 18)
 
 # 3) 시나리오 라이브러리 검증
-pojun-maint bench validate
+artex-strike-maint bench validate
 
 # 4) 이번 실행 채점
-pojun-maint bench score \
-  --config /opt/pojun/config.json \
+artex-strike-maint bench score \
+  --config /opt/artex_strike/config.json \
   --scenario dvwa-sqli-xss \
   --task 18 \
   --out /tmp/run-18.json
 
 # 5) 코드 수정/모델 교체 후 같은 시나리오를 다시 실행하고 비교
-pojun-maint bench compare --a /tmp/run-18.json --b /tmp/run-42.json \
+artex-strike-maint bench compare --a /tmp/run-18.json --b /tmp/run-42.json \
   --out /tmp/diff.json --markdown /tmp/diff.md
 ```
 

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // capabilityGoalTerms는 '목표가 실제 역량/고위험 결과의 획득을 요구함'을 뜻하는 키워드다. 이 단어에

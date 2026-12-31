@@ -264,7 +264,7 @@ func loginGuard(w http.ResponseWriter, r *http.Request, action string) bool {
 	return true
 }
 
-// signJWT issues a 7-day HS256 token for user POJUN. jti(감사 B1)는 세션 식별자:
+// signJWT issues a 7-day HS256 token for user ARTEX. jti(감사 B1)는 세션 식별자:
 // 「현재 세션 폐기」가 이것으로 정확히 무효화해 다른 기기의 로그인에 영향이 없다.
 func signJWT(key []byte) (string, error) {
 	buf := make([]byte, 16)
@@ -272,7 +272,7 @@ func signJWT(key []byte) (string, error) {
 		return "", fmt.Errorf("generate jti: %w", err)
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
-		Subject:   "POJUN",
+		Subject:   "ARTEX",
 		ID:        hex.EncodeToString(buf),
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(jwtTTL)),
 		IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -319,14 +319,14 @@ func queryTokenAllowed(r *http.Request) bool {
 }
 
 // extractToken reads the JWT from Authorization: Bearer header, or the
-// pojun_token cookie. ?token= query is only honored on the SSE stream endpoints
+// artex_strike_token cookie. ?token= query is only honored on the SSE stream endpoints
 // (queryTokenAllowed) — elsewhere the token would leak into access logs and
 // Referer headers without giving up anything the cookie doesn't already do.
 func extractToken(r *http.Request) string {
 	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
 		return strings.TrimPrefix(h, "Bearer ")
 	}
-	if c, err := r.Cookie("pojun_token"); err == nil && c.Value != "" {
+	if c, err := r.Cookie("artex_strike_token"); err == nil && c.Value != "" {
 		return c.Value
 	}
 	if queryTokenAllowed(r) {
@@ -566,7 +566,7 @@ func (s *Server) authLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "요청 형식 오류")
 		return
 	}
-	if req.Username != "POJUN" && req.Username != "ARTEX" { // v0.4.19 이름 변경: 옛 사용자 이름 호환
+	if req.Username != "ARTEX" && req.Username != "ARTEX" { // v0.4.19 이름 변경: 옛 사용자 이름 호환
 		writeErr(w, 401, "사용자 이름 또는 비밀번호가 틀립니다")
 		return
 	}
@@ -593,7 +593,7 @@ func (s *Server) authLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 둘째 요소: 비밀번호가 맞아도 로그인 성공은 아니다. TOTP가 켜져 있으면 JWT를 발급하지 않고
-	// 로그인 실패 카운트도 안 지우며, 5분짜리 불투명 챌린지 티켓만 보낸다(pojun_mfa Cookie).
+	// 로그인 실패 카운트도 안 지우며, 5분짜리 불투명 챌린지 티켓만 보낸다(artex-strike_mfa Cookie).
 	ip := clientIP(r)
 	state, stateErr := s.totp.snapshot()
 	if stateErr != nil {

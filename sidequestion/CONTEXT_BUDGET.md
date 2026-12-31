@@ -15,7 +15,7 @@ ARTEX는 독립 출력 예산, 최근 내용 + 롤링 요약, 제한적 복구 �
 ## 요청 예산 및 실행
 
 - 메시지는 norma의 콘텐츠 블록별 UTF-8 바이트 추정 및 4/3 여유 계수를 그대로 따르며, 시스템 프롬프트, 도구 schema 및 메시지 래핑 오버헤드를 추가로 합산한다. 추정은 모델의 정확한 토큰 수가 아니다.
-- 사이드 출력은 기본 최대 8192 tokens이며 메인 설정의 출력 상한을 초과하지 않는다. 서비스 환경 변수 `POJUN_BTW_MAX_OUTPUT_TOKENS`로 256–32768 범위의 상한을 지정할 수 있으며, 제품 기본 모델이나 메인 작업 파라미터는 변경하지 않는다.
+- 사이드 출력은 기본 최대 8192 tokens이며 메인 설정의 출력 상한을 초과하지 않는다. 서비스 환경 변수 `ARTEX_BTW_MAX_OUTPUT_TOKENS`로 256–32768 범위의 상한을 지정할 수 있으며, 제품 기본 모델이나 메인 작업 파라미터는 변경하지 않는다.
 - 입력 예산은 컨텍스트 윈도우에서 출력 상한과 안전 여유분을 뺀 값이다. 윈도우 크기가 미지정이면 플랫폼 기본값 200K를 사용한다. 안전 여유분은 윈도우의 5%이며 최소 128, 최대 8192 tokens이다.
 - 성공한 문답은 증가하는 순번 기준으로 배치당 최대 20쌍까지 로드한다. 원문은 최대 20쌍까지 보존하며, 토큰 예산은 입력 예산의 1/4 이하이자 16K를 넘지 않는다.
 - 초과한 문답은 롤링 요약으로 갱신한다. 요약에는 이력 출처와 컨텍스트 시각이 포함되며, 과거 어시스턴트 답변은 새로운 도구 증거와 동등하지 않으므로 충돌 시 최신 메인 스냅샷을 우선한다.
@@ -48,7 +48,7 @@ POST는 요청을 먼저 수락해 반환하고, 준비 및 압축은 백그라�
 
 ```sh
 go test -race ./sidequestion ./db ./server -run 'TestSide|TestCheckpoint|TestSnapshot|TestBuildRequest|TestService|TestMainSide|TestTaskArchive' -count=1
-go build ./cmd/pojun
+go build ./cmd/artex-strike
 npx tsc --noEmit
 npm run build -- --webpack
 ```

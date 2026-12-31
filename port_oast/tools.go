@@ -9,7 +9,7 @@ import (
 
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // maxToolBody는 oast_poll 결과에서 콜백 본문 하나의 미리보기 상한(8KiB).

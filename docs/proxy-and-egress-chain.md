@@ -52,7 +52,7 @@
 ## 5. SSH 점프 호스트
 
 - 페이지: 시스템 → SSH 점프 (`/system/egress`)
-- 비밀번호/개인키는 자격 증명 볼트(XChaCha20-Poly1305, 마스터 키 `data/vault.key` 또는 `POJUN_VAULT_KEY`)로 암호화 저장되며 API는 `credential_id`만 반환
+- 비밀번호/개인키는 자격 증명 볼트(XChaCha20-Poly1305, 마스터 키 `data/vault.key` 또는 `ARTEX_VAULT_KEY`)로 암호화 저장되며 API는 `credential_id`만 반환
 - 기동 후 로컬에 랜덤 SOCKS5 포트를 리슨하며, `use` 한 번으로 `socks5://127.0.0.1:<port>`를 프록시 풀에 추가(`ssh-jump` 항목)
 - Clash 노드와 공존 가능하며 비활성화 시 풀에서 즉시 제거
 

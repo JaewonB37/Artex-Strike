@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/evidence"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/evidence"
 )
 
 // 약한 키 병합 후보는 모델에게 돌려줘야 함(대조 실험 실측: 같은 작업에서 LFI×2/CSRF×2/RCE×2 중복 보고

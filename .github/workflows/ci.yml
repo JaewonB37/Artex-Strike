@@ -16,18 +16,18 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: pojun
-          POSTGRES_PASSWORD: pojuntest
-          POSTGRES_DB: pojun_test
+          POSTGRES_USER: artex-strike
+          POSTGRES_PASSWORD: artex_striketest
+          POSTGRES_DB: artex_strike_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U pojun"
+          --health-cmd "pg_isready -U artex-strike"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      POJUN_PG_DSN: postgres://pojun:pojuntest@localhost:5432/pojun_test?sslmode=disable
+      ARTEX_PG_DSN: postgres://artex_strike:artex_striketest@localhost:5432/artex_strike_test?sslmode=disable
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -134,7 +134,7 @@ jobs:
           test -f out/icon.svg
           test -f out/favicon.ico
           # 미인증 HTML에 제품명이 노출되지 않아야 함 (JS chunk 내 로그인 계약 리터럴은 알려진 잔여 항목)
-          ! grep -rIl -e POJUN -e 破军 out --include='*.html' --exclude-dir=_next
+          ! grep -rIl -e ARTEX -e 破军 out --include='*.html' --exclude-dir=_next
           ! grep -rIl '/logo.png' out
           test "$(stat -c%s out/icon.svg)" -lt 4096
           test "$(stat -c%s out/favicon.ico)" -lt 20000
@@ -159,14 +159,14 @@ jobs:
         run: |
           set -euo pipefail
           cfg="$(docker compose -f docker-compose.yml config --format json)"
-          echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+          echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
-          echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+          echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
-          cfg_open="$(POJUN_BIND_IP=0.0.0.0 docker compose -f docker-compose.yml config --format json)"
-          echo "$cfg_open" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+          cfg_open="$(ARTEX_BIND_IP=0.0.0.0 docker compose -f docker-compose.yml config --format json)"
+          echo "$cfg_open" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
             | (.host_ip | if type == "array" then . == ["0.0.0.0"] else . == "0.0.0.0" end)'
-          echo "$cfg_open" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+          echo "$cfg_open" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
       # ports는 리스트 추가 병합 방식이므로 override에서 8787/8788을 중복 선언하면 매핑이 중첩됨.
       # 과거 가장 자주 발생한 중복 바인딩 문제 방지를 위해 병합 후에도 루프백 유지를 확인.
@@ -178,8 +178,8 @@ jobs:
           for ov in docker-compose.windows.yml docker-compose.macos.yml; do
             echo "== $ov =="
             cfg="$(docker compose -f docker-compose.yml -f "$ov" config --format json)"
-            echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8787)
+            echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
               | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
-            echo "$cfg" | jq -e '.services.pojun.ports[] | select(.target == 8788)
+            echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
               | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
           done

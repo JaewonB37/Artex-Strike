@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // ── 배치 7 A10: 종료 원인 DB 저장 ────────────────────────────────────────────────────

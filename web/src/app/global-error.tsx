@@ -14,7 +14,7 @@ type ErrorProps = {
 
 export default function GlobalError({ error, reset }: ErrorProps) {
   React.useEffect(() => {
-    console.error("[pojun] 애플리케이션 수준 오류:", error);
+    console.error("[artex-strike] 애플리케이션 수준 오류:", error);
   }, [error]);
 
   const text = [error?.name, error?.message].filter(Boolean).join(": ") || String(error);

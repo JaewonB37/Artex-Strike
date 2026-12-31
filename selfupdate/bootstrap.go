@@ -14,10 +14,10 @@ import (
 
 // smokeEnv는 스모크 테스트가 띄운 자식 프로세스가 Bootstrap을 바로 건너뛰게 한다.
 //
-// 엄밀히는 안 붙여도 문제없다: 자식의 os.Executable()이 pojun.new라 유도되는 모든 경로에 .new 접두가
+// 엄밀히는 안 붙여도 문제없다: 자식의 os.Executable()이 artex-strike.new라 유도되는 모든 경로에 .new 접두가
 // 붙어 실제 업그레이드 파일에 닿지 않는다. 하지만 이런 우연에 기대는 것은 취약하니, 명시적 단락이
 // 한눈에 알기 쉽고 자식의 불필요한 디스크 탐지도 줄인다.
-const smokeEnv = "POJUN_SELFUPDATE_SMOKE"
+const smokeEnv = "ARTEX_SELFUPDATE_SMOKE"
 
 // Action은 Bootstrap이 main에 주는 지시.
 type Action int
@@ -42,7 +42,7 @@ type State struct {
 //
 // 세 가지 상황:
 //
-//	① 임시 파일 pojun.new 있음  → 검증 + 스모크, 통과하면 교체하고 재시작 요청. 실패하면 버리고 옛 버전 계속 실행
+//	① 임시 파일 artex-strike.new 있음  → 검증 + 스모크, 통과하면 교체하고 재시작 요청. 실패하면 버리고 옛 버전 계속 실행
 //	② 표시 파일만 남음          → 방금 교체 직후라는 뜻이며 시도 횟수를 누적, 연속 실패가 많으면 롤백
 //	③ 아무것도 없음            → 정상 기동
 func Bootstrap() (Action, State) {

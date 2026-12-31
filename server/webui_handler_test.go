@@ -14,7 +14,7 @@ func testWebuiFS() fstest.MapFS {
 		return &fstest.MapFile{Data: []byte(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>` + title + `</title></head><body>` + body + `</body></html>`)}
 	}
 	return fstest.MapFS{
-		"index.html":                     doc("pojun", "root"),
+		"index.html":                     doc("artex-strike", "root"),
 		"404.html":                       doc("404", "not-found-page"),
 		"login/index.html":               doc("login", "login"),
 		"system/agents/chain/index.html": doc("chain", "chain"),
@@ -42,7 +42,7 @@ func TestClassifyWebuiPath(t *testing.T) {
 		want webuiClass
 	}{
 		{"", classDoc},
-		{"_pojun_build.txt", classBuildID},
+		{"_artex-strike_build.txt", classBuildID},
 		{"system/agents/chain/", classDoc},
 		{"system/agents/chain", classDoc},
 		{"login/index.html", classDoc},
@@ -63,7 +63,7 @@ func TestClassifyWebuiPath(t *testing.T) {
 
 func TestWebuiDocuments(t *testing.T) {
 	h := newWebuiHandler(testWebuiFS())
-	buildRe := regexp.MustCompile(`<meta name="pojun-build" content="([0-9a-f]{16})">`)
+	buildRe := regexp.MustCompile(`<meta name="artex-strike-build" content="([0-9a-f]{16})">`)
 
 	for _, target := range []string{"/", "/login/", "/login", "/system/agents/chain", "/system/agents/chain/", "/login/index.html"} {
 		w := serveReq(h, http.MethodGet, target, nil)
@@ -78,12 +78,12 @@ func TestWebuiDocuments(t *testing.T) {
 		}
 		m := buildRe.FindStringSubmatch(w.Body.String())
 		if m == nil {
-			t.Fatalf("GET %s body missing pojun-build meta: %q", target, w.Body.String())
+			t.Fatalf("GET %s body missing artex-strike-build meta: %q", target, w.Body.String())
 		}
 		if m[1] != h.build {
 			t.Errorf("GET %s meta build %q != handler build %q", target, m[1], h.build)
 		}
-		if n := strings.Count(w.Body.String(), `name="pojun-build"`); n != 1 {
+		if n := strings.Count(w.Body.String(), `name="artex-strike-build"`); n != 1 {
 			t.Errorf("GET %s injected %d times, want 1", target, n)
 		}
 		if !strings.Contains(w.Body.String(), "<meta charset") {
@@ -193,7 +193,7 @@ func TestWebuiUnknownDocumentServes404Page(t *testing.T) {
 		if !strings.Contains(w.Body.String(), "not-found-page") {
 			t.Errorf("GET %s did not serve 404.html: %q", target, w.Body.String())
 		}
-		if !strings.Contains(w.Body.String(), `name="pojun-build"`) {
+		if !strings.Contains(w.Body.String(), `name="artex-strike-build"`) {
 			t.Errorf("GET %s 404 page missing build meta", target)
 		}
 	}
@@ -260,7 +260,7 @@ func TestWebuiConditionalRequests(t *testing.T) {
 
 func TestWebuiBuildIDFile(t *testing.T) {
 	h := newWebuiHandler(testWebuiFS())
-	w := serveReq(h, http.MethodGet, "/_pojun_build.txt", nil)
+	w := serveReq(h, http.MethodGet, "/_artex-strike_build.txt", nil)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d", w.Code)
 	}
@@ -274,10 +274,10 @@ func TestWebuiBuildIDFile(t *testing.T) {
 	if body != h.build {
 		t.Errorf("build file %q != handler %q", body, h.build)
 	}
-	if strings.Contains(body, "pojun") {
+	if strings.Contains(body, "artex-strike") {
 		t.Errorf("build id leaks product name: %q", body)
 	}
-	if w := serveReq(h, http.MethodGet, "/_pojun_build.txt", map[string]string{"If-None-Match": w.Header().Get("ETag")}); w.Code != http.StatusNotModified {
+	if w := serveReq(h, http.MethodGet, "/_artex-strike_build.txt", map[string]string{"If-None-Match": w.Header().Get("ETag")}); w.Code != http.StatusNotModified {
 		t.Errorf("If-None-Match = %d, want 304", w.Code)
 	}
 }
@@ -302,11 +302,11 @@ func TestWebuiBuildIDTracksContent(t *testing.T) {
 	}
 }
 
-// POJUN_WEBUI_SHELL_FALLBACK=1 is a one-release escape hatch: it may bring back
+// ARTEX_WEBUI_SHELL_FALLBACK=1 is a one-release escape hatch: it may bring back
 // the app shell for unknown documents, but never for assets — that would restore
 // exactly the defect being fixed.
 func TestWebuiShellFallbackOnlyCoversDocuments(t *testing.T) {
-	t.Setenv("POJUN_WEBUI_SHELL_FALLBACK", "1")
+	t.Setenv("ARTEX_WEBUI_SHELL_FALLBACK", "1")
 	h := newWebuiHandler(testWebuiFS())
 	if !h.shellFallback {
 		t.Fatal("fallback flag not picked up at construction")
@@ -369,7 +369,7 @@ func TestWebuiNextFlatPayloadResolved(t *testing.T) {
 }
 
 // 최초 설치 언어 → 미로그인 첫 화면(Kali 신규 설치 실측): config.ui.locale 주입과 settings
-// 시딩은 모두 맞지만, /setup과 /login의 첫 화면에는 pojun_locale 쿠키가 없어 항상 기본 언어로 렌더링된다.
+// 시딩은 모두 맞지만, /setup과 /login의 첫 화면에는 artex_strike_locale 쿠키가 없어 항상 기본 언어로 렌더링된다.
 // 문서 응답에서 서버가 이 쿠키를 보충 발급하며(pre-paint 적용), 기존 쿠키(사용자 수동 전환)는
 // 절대 덮어쓰지 않고 자산 응답에는 절대 주입하지 않는다.
 func TestWebuiDocSetsLocaleCookie(t *testing.T) {
@@ -377,15 +377,15 @@ func TestWebuiDocSetsLocaleCookie(t *testing.T) {
 	h.localeFn = func() string { return "en" }
 
 	w := serveReq(h, http.MethodGet, "/login", nil)
-	if sc := w.Header().Get("Set-Cookie"); !strings.Contains(sc, "pojun_locale=en") {
-		t.Fatalf("login doc Set-Cookie = %q, want pojun_locale=en", sc)
+	if sc := w.Header().Get("Set-Cookie"); !strings.Contains(sc, "artex_strike_locale=en") {
+		t.Fatalf("login doc Set-Cookie = %q, want artex_strike_locale=en", sc)
 	}
 
 	r := httptest.NewRequest(http.MethodGet, "/login", nil)
-	r.AddCookie(&http.Cookie{Name: "pojun_locale", Value: "ja"})
+	r.AddCookie(&http.Cookie{Name: "artex_strike_locale", Value: "ja"})
 	w2 := httptest.NewRecorder()
 	h.ServeHTTP(w2, r)
-	if sc := w2.Header().Get("Set-Cookie"); strings.Contains(sc, "pojun_locale") {
+	if sc := w2.Header().Get("Set-Cookie"); strings.Contains(sc, "artex_strike_locale") {
 		t.Fatalf("existing cookie must not be overwritten, got %q", sc)
 	}
 

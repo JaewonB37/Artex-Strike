@@ -1,7 +1,7 @@
 #
 # 실행 이미지: 내장 도구를 모두 설치하고, 이미지 내부에서 빌드한 Linux 단일 바이너리를 포함한다.
-# webbuild 단계에서 Next 정적 내보내기를 수행하고, bins 단계에서 go:embed로 프런트엔드를 pojun에 내장한다.
-# 로컬 빌드는 `docker build -t pojun:local .` 또는 `docker compose up -d --build`만으로 충분하며,
+# webbuild 단계에서 Next 정적 내보내기를 수행하고, bins 단계에서 go:embed로 프런트엔드를 artex-strike에 내장한다.
+# 로컬 빌드는 `docker build -t artex-strike:local .` 또는 `docker compose up -d --build`만으로 충분하며,
 # 호스트에 Node/Go를 미리 설치할 필요가 없다.
 # kerbrute / waybackurls는 업스트림이 linux/arm64 아티팩트를 배포하지 않으므로 Go로 직접 빌드해 보완한다
 # (builder가 대상 플랫폼의 golang 이미지를 사용하므로 아키텍처가 자동으로 맞으며, QEMU에서도 이 두 소형 도구만
@@ -21,8 +21,8 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=webbuild /src/web/out server/webui/dist
-RUN CGO_ENABLED=0 go build -tags embedui -o /bins/pojun ./cmd/pojun \
-    && CGO_ENABLED=0 go build -o /bins/pojun-hostd ./cmd/pojun-hostd
+RUN CGO_ENABLED=0 go build -tags embedui -o /bins/artex_strike ./cmd/artex-strike \
+    && CGO_ENABLED=0 go build -o /bins/artex-strike-hostd ./cmd/artex-strike-hostd
 
 FROM golang:1.26-bookworm AS gobuild
 ENV CGO_ENABLED=0 GOBIN=/go/bin
@@ -72,7 +72,7 @@ COPY --from=gobuild /go/bin/waybackurls /usr/local/bin/waybackurls
 COPY --from=gobuild /go/bin/killwxapkg /usr/local/bin/killwxapkg
 COPY --from=gobuild /tmp/killwxapkg/LICENSE /usr/share/licenses/KillWxapkg/LICENSE
 # nuclei(취약점 템플릿 스캔 엔진, /app/nuclei-templates 인텔리전스 템플릿 저장소와 연동):
-# 공식 release 단일 바이너리를 아키텍처별로 다운로드하며, 템플릿 트리는 pojun의 vulnintel 동기화기가 관리한다
+# 공식 release 단일 바이너리를 아키텍처별로 다운로드하며, 템플릿 트리는 artex-strike의 vulnintel 동기화기가 관리한다
 # (/app/nuclei-templates에 git clone --depth 1 후 매 주기 git pull로 업데이트).
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
@@ -102,15 +102,15 @@ RUN npm install -g @playwright/mcp@latest @playwright/cli@latest playwright@late
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 # 해당 아키텍처의 주 바이너리(bins 단계에서 이미지 내 빌드, 프런트엔드 내장)
-COPY --from=bins /bins/pojun /app/pojun
+COPY --from=bins /bins/artex_strike /app/artex_strike
 # 특권 설치 도우미: 컨테이너 내 root로 unix socket 상주, 「호스트 환경」 페이지에서 런타임 도구 설치/재설치 지원.
 # 빌드 시에도 이를 사용해 catalog 누락 항목을 한 번에 설치할 수 있다(즉시 사용 가능, 아래 install-all 참조).
-COPY --from=bins /bins/pojun-hostd /app/pojun-hostd
+COPY --from=bins /bins/artex-strike-hostd /app/artex-strike-hostd
 # 데몬 시작 스크립트: 프로세스 종료 시 종료 코드에 따라 재기동 여부를 결정하며, UI 원클릭 업데이트 교체를 담당한다.
-# 동시에 SIGTERM을 pojun으로 전달한다 — docker stop은 PID 1에만 시그널을 보내므로
-# 전달하지 않으면 pojun이 시그널을 받지 못해 정상 종료하지 못하고 10초 후 SIGKILL로 강제 종료된다.
+# 동시에 SIGTERM을 artex-strike으로 전달한다 — docker stop은 PID 1에만 시그널을 보내므로
+# 전달하지 않으면 artex-strike이 시그널을 받지 못해 정상 종료하지 못하고 10초 후 SIGKILL로 강제 종료된다.
 COPY start.sh /app/start.sh
-RUN chmod +x /app/pojun /app/pojun-hostd /app/start.sh
+RUN chmod +x /app/artex_strike /app/artex-strike-hostd /app/start.sh
 COPY skills/ /app/skills/
 # 공문서 글꼴: docx→PDF 렌더링에 필요(install.sh 바이너리 형태는 raw에서 다운로드하며, 이미지는 저장소 파일을 직접 COPY)
 COPY report/fonts/ /usr/share/fonts/gongwen/
@@ -128,7 +128,7 @@ RUN bash /tmp/install-tools.sh && rm -f /tmp/install-tools.sh
 # 참고: catalog 전체 90개 항목 보완은 **빌드 시점에 수행하지 않는다**(이미지가 1~2GB 더 커지고 빌드 시간이 두 배가 됨).
 # 대신 컨테이너 최초 기동 시 백그라운드 사전 설치로 처리한다(docker/docker-entrypoint.sh 참조): 주 서비스가 차단되지 않으며,
 # 설치 로그는 data/tools-preinstall.log에 기록되고 「호스트 환경」 페이지에 진행률이 실시간 표시된다.
-# 이미 설치된 항목은 건너뛴다(멱등). 백그라운드 사전 설치를 끄려면 environment에 POJUN_PREINSTALL_TOOLS=0을 설정한다.
+# 이미 설치된 항목은 건너뛴다(멱등). 백그라운드 사전 설치를 끄려면 environment에 ARTEX_PREINSTALL_TOOLS=0을 설정한다.
 # entrypoint: 먼저 백그라운드로 hostd를 기동(root 상주, 「호스트 환경」 페이지 원클릭 도구 설치)한 뒤 start.sh를 exec한다
 COPY docker/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
@@ -141,10 +141,10 @@ VOLUME ["/app/data"]
 # 권한 상승/드라이버 설치/시스템 파일 변경이 모두 차단된다. 사용자를 미리 생성하고 데이터 디렉터리 권한을 부여해
 # 비 root 상태에서도 주 프로그램이 /app/data를 읽고 쓸 수 있다(호스트 측 bind mount된 data/ 디렉터리는 직접
 # chown 10001:10001을 적용해야 함, docs/honeypot-counterattack-defense.md 참조).
-RUN groupadd -g 10001 pojun \
-    && useradd -u 10001 -g pojun -d /app -s /bin/bash pojun \
+RUN groupadd -g 10001 artex-strike \
+    && useradd -u 10001 -g artex-strike -d /app -s /bin/bash artex-strike \
     && mkdir -p /app/data \
-    && chown -R pojun:pojun /app/data /app/skills \
+    && chown -R artex-strike:artex-strike /app/data /app/skills \
     && chmod 0755 /app
 # EXPOSE는 이미지 메타데이터일 뿐 바인딩을 제어하지 않는다. 실제 접근 가능 여부는 compose의 호스트 측 포트 게시가 결정한다.
 # CMD는 컨테이너 내부 0.0.0.0(:8787)을 유지해야 한다 — 127.0.0.1로 바꾸면 published port에

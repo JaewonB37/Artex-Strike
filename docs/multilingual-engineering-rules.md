@@ -7,7 +7,7 @@
 
 - 사전 단일 진실 공급원(SSOT): 저장소 루트 `i18n/locales/{zh-CN,en,ru,ja,ko}.json`. `scripts/sync-i18n.mjs`가 이를 `web/src/lib/i18n/dictionaries/`로 동기화합니다.
 - 폴백 체인: 현재 언어 → en → zh-CN → 키 이름. **컴포넌트 폴백은 `tf(key, 중국어 원문, params?)`를 사용하여 키가 누락되더라도 키 이름이 그대로 노출되지 않게 합니다**(`t()`의 두 번째 인자는 fallback이 아니라 params입니다—흔한 오용 사례).
-- 상태 관리: 쿠키 `pojun_locale`(클라이언트 빠른 경로) + settings 테이블 `ui_locale`(서버 진실 공급원, 업그레이드 시 절대 초기화되지 않음) + `install.sh --lang`(최초 설치 시 기록).
+- 상태 관리: 쿠키 `artex_strike_locale`(클라이언트 빠른 경로) + settings 테이블 `ui_locale`(서버 진실 공급원, 업그레이드 시 절대 초기화되지 않음) + `install.sh --lang`(최초 설치 시 기록).
 - 마운트: `LocaleGate`(루트 layout) → `useT()`가 `{ locale, t, tf }` 반환.
 
 ## 1. 신규 기능/카피 대응 체크리스트
@@ -26,7 +26,7 @@
 
 ## 3. README 5개 언어판
 
-- 5개 파일 구조 정렬: `README.md`(중국어 메인판) + `README.{en,ru,ja,ko}.md`. 각 파일은 **자기 언어**의 `screenshots/{locale}/`를 참조합니다(예외: 공용 `screenshots/pojun-logo.png`).
+- 5개 파일 구조 정렬: `README.md`(중국어 메인판) + `README.{en,ru,ja,ko}.md`. 각 파일은 **자기 언어**의 `screenshots/{locale}/`를 참조합니다(예외: 공용 `screenshots/artex-strike-logo.png`).
 - 헤더 구조 확정: 언어 전환 줄 → logo(88px) → H1 → 부제목 → 인용문 → badges → 기술 스택 → CTA → 실전 베이스라인 훅 줄 → 860px 대형 이미지 → 캡션. **대형 이미지는 logo와 제목 사이에 두지 마십시오.**
 - 신규 기능 릴리스 3종 세트: ①「🆕 최근 주목할 만한 업데이트」표에 행 추가(중국어 먼저 작성 후 4개 언어 동기화); ②숫자 기준 변경 시 5개 언어 전문 동기화(295개 취약점 / 12개 작업 / 56k 호출 / 2,752개 노드 / 24개 스킬 / 92개 도구 / **13개 MCP 프리셋**(과거 10개로 오기된 이력 있음) / 20개 평가 / 5개 언어); ③스크린샷이 구버전이면 재촬영.
 - 업데이트 후 리뷰 에이전트로 5개 차원(이미지 참조 유효성, 언어 순수성, 앵커/표/코드 펜스, 숫자 일치, 오역)을 점검하고 P1을 모두 수정한 뒤 푸시합니다.
@@ -34,7 +34,7 @@
 ## 4. 릴리스 공지 (GitHub Issue)
 
 - 언어별 독립 이슈 5개를 운영하며 상단 언어 전환 줄로 상호 링크합니다:
-  中文 [#133](https://github.com/chu0119/Pojun/issues/133) · English [#157](https://github.com/chu0119/Pojun/issues/157) · Русский [#158](https://github.com/chu0119/Pojun/issues/158) · 日本語 [#159](https://github.com/chu0119/Pojun/issues/159) · 한국어 [#160](https://github.com/chu0119/Pojun/issues/160).
+  中文 [#133](https://github.com/JaewonB37/Artex-Strike/issues/133) · English [#157](https://github.com/JaewonB37/Artex-Strike/issues/157) · Русский [#158](https://github.com/JaewonB37/Artex-Strike/issues/158) · 日本語 [#159](https://github.com/JaewonB37/Artex-Strike/issues/159) · 한국어 [#160](https://github.com/JaewonB37/Artex-Strike/issues/160).
 - #133/#157/#158이 고정(pin)되어 있습니다(GitHub 고정 상한 3개).
 - 공개 채널에는 **가격을 기재하지 않습니다**. 획득 경로 = 개발자 기여 + Telegram `@xingchuan1314` / `xc@xingchuan.org`; 컴플라이언스(준법) 단락은 반드시 유지합니다.
 - 내부판 신규 기능 출시 시 5개 이슈 본문에 동기화하여 단락을 추가합니다(`gh issue edit <n> --body-file`).

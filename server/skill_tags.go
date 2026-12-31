@@ -31,7 +31,7 @@ import (
 // norma의 skill.LoadDir는 tags 필드를 모르지만 yaml.Unmarshal은 기본으로 모르는
 // 필드를 무시하므로 태그를 붙인 SKILL.md는 norma에 완전히 투명(db의
 // TestShippedSkillsLoadWithNormaLoader가 이를 지킴).
-// POJUN은 태그를 스스로 해석: 이 파일의 ParseSkillTags.
+// ARTEX은 태그를 스스로 해석: 이 파일의 ParseSkillTags.
 //
 // ## 세 태그의 용도
 //

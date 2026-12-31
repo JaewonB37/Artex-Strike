@@ -75,7 +75,7 @@ const CATEGORY_LABEL: Record<HostTool["category"], string> = {
 };
 
 // 호스트 환경: 도구 점검. 바이너리 배포에서는 시스템에 설치된 것을 agent가 Bash로
-// 바로 호출할 수 있다. 이 페이지는 가진 도구를 드러내고, 없는 항목은 원클릭으로 설치한다(특권 도우미 pojun-hostd가 실행).
+// 바로 호출할 수 있다. 이 페이지는 가진 도구를 드러내고, 없는 항목은 원클릭으로 설치한다(특권 도우미 artex-strike-hostd가 실행).
 export default function HostEnvPage() {
   const { t, tf } = useT();
   const [inv, setInv] = React.useState<HostenvStatus | null>(null);
@@ -417,7 +417,7 @@ export default function HostEnvPage() {
                   </p>
                 )}
                 <p className="text-muted-foreground text-xs">
-                  {tfNow("he.i063", "비워두면 다음을 사용합니다.")} <code>POJUN_INSTALL_PROXY</code>
+                  {tfNow("he.i063", "비워두면 다음을 사용합니다.")} <code>ARTEX_INSTALL_PROXY</code>
                   {tfNow("he.i064", "(설정된 경우). 수정 후 \"테스트\"를 클릭하여 프록시 경로를 확인하고 저장한 후 \"버전 및 업데이트\"로 돌아가 GitHub 연결을 다시 시도할 수 있습니다.")}
                 </p>
               </div>

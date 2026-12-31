@@ -1,12 +1,12 @@
 # 프로젝트 개명: 영향 범위 점검 및 실행 계획 (2026-11-02)
 
-> 상태: **실행 완료**. 2026-11-02에 **破军 / Pojun (`pojun`)**으로 확정되었으며, 코드 식별자·바이너리·설치 디렉터리·환경변수·이미지·GitHub 저장소 모두 전환 완료(v0.4.19). 본 문서는 개명 영향 범위 점검 기록 및 마이그레이션 참고 자료로 보존합니다.
+> 상태: **실행 완료**. 2026-11-02에 **破军 / Artex Strike (`artex-strike`)**으로 확정되었으며, 코드 식별자·바이너리·설치 디렉터리·환경변수·이미지·GitHub 저장소 모두 전환 완료(v0.4.19). 본 문서는 개명 영향 범위 점검 기록 및 마이그레이션 참고 자료로 보존합니다.
 
 ## 1. 후보명 및 중복 조회 (확정 전 완료)
 
 | 중국어 | 영문/저장소명 | 의미 | 추천도 |
 |---|---|---|---|
-| 破军 | Pojun / `pojun` | 북두칠성 제7성 · 공격/돌파 상징 | ★★★★★ |
+| 破军 | Artex Strike / `artex-strike` | 북두칠성 제7성 · 공격/돌파 상징 | ★★★★★ |
 | 烛龙 | Zhulong / `zhulong` | 산해경 · 눈을 뜨면 낮이 됨 | ★★★★ |
 | 伯劳 | Shrike / `shrike` | 정밀하고 사나운 맹금 | ★★★☆ |
 | 长缨 | Changying / `changying` | 창룡을 묶는 긴 끈 | ★★★ |
@@ -20,13 +20,13 @@
 
 | 계층 | 위치 | 규모 | 설명 |
 |---|---|---|---|
-| Go module | `github.com/chu0119/pojun` | **177개 `.go` 파일** | module path 변경 = 전체 저장소 import 치환 |
-| 바이너리 | `artex` / `pojun-hostd` / `pojun-maint` | 13개 파일(`build.sh`, `install.sh`, CI, docs) | 메인 프로그램 / 특권 헬퍼 / 유지보수 도구 |
-| 배포 저장소 | `chu0119/Pojun`(`install.sh` `REPO`) | 상수 1곳 + README/문서 링크 | GitHub 저장소명 변경 시 URL 전체 변경 |
-| 자가 업데이트 | `selfupdate.Repo = "chu0119/pojun"` | 변수 1개(`ldflags`로 재정의 가능) | 저장소명 변경 시 반드시 동기화 |
-| 이미지 | `ghcr.io/chu0119/pojun`(`install.sh` `IMAGE`) | 1곳 + Dockerfile/compose | 이미지 재푸시 필요 |
-| 설치 레이아웃 | `INSTALL_DIR=/opt/pojun`, `SERVICE=artex`, `RUN_USER=artex` | `install.sh` + systemd 템플릿 | 디렉터리/서비스명 변경 시 마이그레이션 필요 |
-| 환경변수 | `POJUN_*` | 35개 파일 | 예: `POJUN_PG_DSN` 등 |
+| Go module | `github.com/JaewonB37/Artex-Strike` | **177개 `.go` 파일** | module path 변경 = 전체 저장소 import 치환 |
+| 바이너리 | `artex` / `artex-strike-hostd` / `artex-strike-maint` | 13개 파일(`build.sh`, `install.sh`, CI, docs) | 메인 프로그램 / 특권 헬퍼 / 유지보수 도구 |
+| 배포 저장소 | `JaewonB37/Artex-Strike`(`install.sh` `REPO`) | 상수 1곳 + README/문서 링크 | GitHub 저장소명 변경 시 URL 전체 변경 |
+| 자가 업데이트 | `selfupdate.Repo = "JaewonB37/Artex-Strike"` | 변수 1개(`ldflags`로 재정의 가능) | 저장소명 변경 시 반드시 동기화 |
+| 이미지 | `ghcr.io/JaewonB37/Artex-Strike`(`install.sh` `IMAGE`) | 1곳 + Dockerfile/compose | 이미지 재푸시 필요 |
+| 설치 레이아웃 | `INSTALL_DIR=/opt/artex_strike`, `SERVICE=artex`, `RUN_USER=artex` | `install.sh` + systemd 템플릿 | 디렉터리/서비스명 변경 시 마이그레이션 필요 |
+| 환경변수 | `ARTEX_*` | 35개 파일 | 예: `ARTEX_PG_DSN` 등 |
 | 프론트엔드 브랜딩 | 11개 파일(사이드바/로그인 페이지/app-config/auth/mock/문서 제목 등) | 11 | 별도로 favicon/logo/HTML title 포함 |
 | 문서 | README 21곳, 배포 매뉴얼 61곳 | 대형 파일 2개 + docs 나머지 | README는 새 브랜드 기준으로 재작성 필요 |
 | DB / 데이터 | 테이블명, 설정 키, `data/` 디렉터리 | 테이블명 유지; 데이터 디렉터리는 설치 레이아웃 따름 | 마이그레이션 스크립트는 §4 배치 4 참조 |
@@ -37,18 +37,18 @@
 
 | 항목 | 기존 값 | 신규 값 |
 |---|---|---|
-| Go module | `github.com/chu0119/pojun` | `github.com/chu0119/{en}` (또는 신규 조직) |
+| Go module | `github.com/JaewonB37/Artex-Strike` | `github.com/chu0119/{en}` (또는 신규 조직) |
 | 메인 바이너리 | `artex` | `{en}` |
-| 특권 헬퍼 | `pojun-hostd` | `{en}-hostd` |
-| 유지보수 도구 | `pojun-maint` | `{en}-maint` |
-| 설치 디렉터리 | `/opt/pojun` | `/opt/{en}` |
+| 특권 헬퍼 | `artex-strike-hostd` | `{en}-hostd` |
+| 유지보수 도구 | `artex-strike-maint` | `{en}-maint` |
+| 설치 디렉터리 | `/opt/artex_strike` | `/opt/{en}` |
 | systemd | `artex.service` | `{en}.service` |
 | 실행 사용자 | `artex` | `{en}` |
-| 환경변수 | `POJUN_*` | `{EN}_*` |
+| 환경변수 | `ARTEX_*` | `{EN}_*` |
 | 데이터 디렉터리 | `data/` | 설치 디렉터리 따름(호환용 심볼릭 링크 선택 유지) |
 | 프론트엔드 title/브랜드 | ARTEX | `{CN}` / `{EN}` |
-| GitHub 저장소 | `chu0119/Pojun` | `chu0119/{EN}` (또는 `{CN}` 병음) |
-| 이미지 | `ghcr.io/chu0119/pojun` | `ghcr.io/chu0119/{en}` |
+| GitHub 저장소 | `JaewonB37/Artex-Strike` | `chu0119/{EN}` (또는 `{CN}` 병음) |
+| 이미지 | `ghcr.io/JaewonB37/Artex-Strike` | `ghcr.io/chu0119/{en}` |
 
 ## 4. 실행 계획 (5개 배치, 의존성 순서)
 
@@ -69,12 +69,12 @@
 ### 배치 3: 코드 식별자 (가장 큰 변경)
 - `go.mod` module path 변경 + 전체 저장소 import 치환(177개 파일; `gofmt -w` + 전체 `go build ./...`로 안전망 확보)
 - 바이너리명/빌드 스크립트/설치 스크립트/서비스 템플릿/로그 접두사
-- `POJUN_*` → `{EN}_*`, **동시에 1개 버전 동안 구 변수명 호환 읽기 유지**(업그레이드 후 환경변수 무효화 방지)
+- `ARTEX_*` → `{EN}_*`, **동시에 1개 버전 동안 구 변수명 호환 읽기 유지**(업그레이드 후 환경변수 무효화 방지)
 - 프론트엔드 API 상수, `localStorage` 키, 페이지 제목
 - 검증: `go test ./...`(로컬 임시 PG 기동) + CI 통과 + `build:static`
 
 ### 배치 4: 배포 마이그레이션 (Kali 실기)
-- 데이터 디렉터리: `/opt/pojun` → `/opt/{en}`(심볼릭 링크 유지 또는 일괄 `mv` + systemd 갱신)
+- 데이터 디렉터리: `/opt/artex_strike` → `/opt/{en}`(심볼릭 링크 유지 또는 일괄 `mv` + systemd 갱신)
 - 서비스: 구 `artex` 중지 → 신규 `{en}` 시작(롤백용으로 구 unit 파일 1개 버전 유지)
 - 구버전 업그레이드 경로: 구 `install.sh`로 설치된 머신을 신버전 `install.sh`가 구 디렉터리를 인식해 마이그레이션할 수 있도록 지원
 - 데이터베이스: 테이블명 불변(마이그레이션 불필요); 연결 문자열/설정 키 유지
@@ -87,9 +87,9 @@
 
 ## 5. 사전 의사결정 항목
 
-1. **GitHub 저장소**: 기존 `chu0119/Pojun`을 개명할지(star/issue 이력 보존, 구 링크 301) 아니면 새 저장소를 만들지? (권장: 개명)
+1. **GitHub 저장소**: 기존 `JaewonB37/Artex-Strike`을 개명할지(star/issue 이력 보존, 구 링크 301) 아니면 새 저장소를 만들지? (권장: 개명)
 2. **Go module**: `github.com/chu0119/{en}`으로 변경할지, 아니면 기존 path를 유지하고 바이너리/브랜드만 바꿀지? (권장: 함께 변경해 코드 내 불일치 방지)
-3. **데이터 디렉터리**: `/opt/{en}` 신규 디렉터리 + 일괄 마이그레이션으로 갈지, `/opt/pojun`을 유지하고 브랜드만 바꿀지? (권장: 마이그레이션하되 호환 심볼릭 링크 유지)
+3. **데이터 디렉터리**: `/opt/{en}` 신규 디렉터리 + 일괄 마이그레이션으로 갈지, `/opt/artex_strike`을 유지하고 브랜드만 바꿀지? (권장: 마이그레이션하되 호환 심볼릭 링크 유지)
 4. **`artex` 명령 별칭**(신규 바이너리로의 심볼릭 링크)을 1개 버전 동안 유지할지 여부?
 5. **영문명 대소문자**: 저장소에 `{EN}`(가독성)을 쓸지 `{en}`(관례)을 쓸지?
 

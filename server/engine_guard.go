@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 의도 수준 소프트 예산 + 반복 호출 감지(v0.4.28, 동종 비교 분석 P0 #3/#5).

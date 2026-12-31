@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // SRC/크라우드 테스트 program profile(v0.4.112): 작업 수준 읽기 전용 메타데이터 + 통제된 쓰기 입구 하나.

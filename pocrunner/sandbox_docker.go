@@ -23,7 +23,7 @@ func DockerAvailable() bool {
 //   - 모든 capability drop + no-new-privileges + 비루트 UID.
 //   - pids/메모리/CPU 상한 + --rm(흔적 제거). 벽시계 상한은 context로 건다.
 type DockerSandbox struct {
-	// RunnerImage는 PoC 러너가 들어있는 이미지다(nuclei/python 등 포함). 비면 "pojun/pocrunner:latest".
+	// RunnerImage는 PoC 러너가 들어있는 이미지다(nuclei/python 등 포함). 비면 "artex-strike/pocrunner:latest".
 	RunnerImage string
 	// Network는 컨테이너 네트워크 모드다. 비면 "none"(egress 차단). 대상 연동 시 내부 전용망 이름.
 	Network string
@@ -35,7 +35,7 @@ func (d DockerSandbox) Available() bool { return DockerAvailable() }
 
 func (d DockerSandbox) image() string {
 	if strings.TrimSpace(d.RunnerImage) == "" {
-		return "pojun/pocrunner:latest"
+		return "artex-strike/pocrunner:latest"
 	}
 	return d.RunnerImage
 }

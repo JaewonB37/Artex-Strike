@@ -11,7 +11,7 @@ package agent
 //     모델이 이미 권한을 받은 업무로 작업을 바라보게 한다.
 //  3. 기본적으로 최대 두 번 재시도하며(두 번째는 중단된 곳부터 기술 내용을 이어서 출력하도록 요구) 그래도 거부하면 그대로 반환하고
 //     절대 반복하지 않는다.
-//  4. POJUN_REFUSAL_GUARD=0으로 전체를 끌 수 있고, POJUN_REFUSAL_RETRIES=0..3으로 재시도 횟수를 조정할 수 있다.
+//  4. ARTEX_REFUSAL_GUARD=0으로 전체를 끌 수 있고, ARTEX_REFUSAL_RETRIES=0..3으로 재시도 횟수를 조정할 수 있다.
 //
 // 이것은 모델 안전 정책을 우회하는 것이 아니다. 요청 내용, 도구 권한, 플랫폼 차단 규칙은 모두 그대로이고,
 // 권한 부여 정보와 필요한 산출물을 분명히 설명해 잘못된 거부를 줄일 뿐이다.
@@ -27,7 +27,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Autumn-27/norma/llm"
-	"github.com/chu0119/pojun/llmguard"
+	"github.com/JaewonB37/Artex-Strike/llmguard"
 )
 
 // LooksLikeRefusal은 기존 내보내기 이름을 유지하고 구현은 llmguard에 위임한다(테스트/외부 호출용).
@@ -44,16 +44,16 @@ type refusalGuard struct {
 }
 
 // GuardRefusal은 provider를 감싸 「거부→표현 최적화 재시도」를 켠다. 기본값은 켜짐이며
-// POJUN_REFUSAL_GUARD=0으로 끈다. POJUN_REFUSAL_RETRIES로 재시도 횟수를 제어한다(기본 2).
+// ARTEX_REFUSAL_GUARD=0으로 끈다. ARTEX_REFUSAL_RETRIES로 재시도 횟수를 제어한다(기본 2).
 func GuardRefusal(p llm.Provider) llm.Provider {
 	if p == nil {
 		return p
 	}
-	if v := strings.TrimSpace(os.Getenv("POJUN_REFUSAL_GUARD")); v == "0" || strings.EqualFold(v, "off") {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_REFUSAL_GUARD")); v == "0" || strings.EqualFold(v, "off") {
 		return p
 	}
 	retries := 2
-	if v := strings.TrimSpace(os.Getenv("POJUN_REFUSAL_RETRIES")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_REFUSAL_RETRIES")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			if n < 0 {
 				n = 0

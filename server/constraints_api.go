@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 개요의 「제약 관리」 수동 CRUD API + 주입 범위 스위치 해석. 작업 제약(allow/deny)은 agent 쪽

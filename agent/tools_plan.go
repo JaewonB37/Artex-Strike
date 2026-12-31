@@ -9,7 +9,7 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 계획 교정(S2, 내부 버전 tools_plan.go에서 하향 배포): 작업에 바인딩된 세션의 읽기 전용+제어면 도구 세트.

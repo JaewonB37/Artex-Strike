@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // 「명령 금지」와 「Agent 판단」이 **실제 호출 경로**에서 분기함을 종단 검증.

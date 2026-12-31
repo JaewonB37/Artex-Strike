@@ -71,7 +71,7 @@ import {
   UNASSIGNED_TASK,
 } from "./_components/findings-table";
 
-const FINDING_LIST_PREFERENCE_KEY = "pojun_finding_list_preferences";
+const FINDING_LIST_PREFERENCE_KEY = "artex-strike_finding_list_preferences";
 
 // 목록 뷰: flat = 여러 작업을 아우르는 평면 표(기본값), grouped = 작업별로 묶어 접기,
 // asset = 왼쪽 자산 트리 + 오른쪽 해당 하위 트리의 발견 항목.

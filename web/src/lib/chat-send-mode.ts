@@ -10,7 +10,7 @@ import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.
 // 여기서 옛 키 설정을 선택 항목으로 되돌려 놓는다.
 export type ChatSendMode = "enter" | "ctrl-enter";
 
-export const CHAT_SEND_MODE_KEY = "pojun_chat_send_mode";
+export const CHAT_SEND_MODE_KEY = "artex-strike_chat_send_mode";
 export const DEFAULT_CHAT_SEND_MODE: ChatSendMode = "enter";
 
 export const CHAT_SEND_MODE_OPTIONS: { value: ChatSendMode; label: string }[] = [

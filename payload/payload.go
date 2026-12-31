@@ -222,7 +222,7 @@ var scanRules = []struct {
 	re    *regexp.Regexp
 	msg   string
 }{
-	{"high", "platform-marker", regexp.MustCompile(`(?i)pojun|破军|spa-api-recon`), "플랫폼 식별자 포함(대상 측 식별자 제거 회귀 항목)"},
+	{"high", "platform-marker", regexp.MustCompile(`(?i)artex-strike|破军|spa-api-recon`), "플랫폼 식별자 포함(대상 측 식별자 제거 회귀 항목)"},
 	{"high", "private-key", regexp.MustCompile(`-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----`), "개인 키 포함"},
 	{"warn", "hardcoded-secret", regexp.MustCompile(`(?i)(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{6,}`), "하드코딩 의심 자격 증명 포함"},
 	{"info", "exec-surface", regexp.MustCompile(`(?i)\b(eval|exec|assert|Runtime\.getRuntime|Process\.Start|IEX)\b`), "명령/코드 실행 표면 포함(인가된 테스트 용도 예상)"},
@@ -252,7 +252,7 @@ func mergeScan(parts ...ScanResult) ScanResult {
 
 func Scan(source string) ScanResult {
 	// 스캔 API가 받는 것은 「최종 텍스트」라 호출 측이 이미 base64/hex를 한 겹 씌웠을 수 있다.
-	// 평문만 스캔하면 인코딩된 플랫폼 식별자/개인 키가 새어 나간다(A6 실측: base64("pojun")이 clean 판정).
+	// 평문만 스캔하면 인코딩된 플랫폼 식별자/개인 키가 새어 나간다(A6 실측: base64("artex-strike")이 clean 판정).
 	parts := []ScanResult{scanText(source)}
 	for _, decoded := range decodeCandidates(source) {
 		parts = append(parts, scanText(decoded))

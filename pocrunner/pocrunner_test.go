@@ -158,7 +158,7 @@ func TestHardenedRunArgsEnforcesIsolation(t *testing.T) {
 		Candidate: Candidate{Runner: RunnerNuclei, Payload: "cves/2024/CVE-2024-1234.yaml"},
 		Marker:    "PJ-POC-3-CVE-2024-1234",
 	}
-	args := hardenedRunArgs("pojun/pocrunner:latest", "none", spec)
+	args := hardenedRunArgs("artex-strike/pocrunner:latest", "none", spec)
 	joined := strings.Join(args, " ")
 
 	must := []string{

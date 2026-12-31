@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // ctxKey is the unexported context key type to avoid collisions.

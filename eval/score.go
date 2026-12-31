@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/pricing"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/pricing"
 )
 
 // RunResult는 작업 실행 한 번의 비교 가능한 스냅샷이다(JSON으로 저장하면 A/B diff에 쓸 수 있다).

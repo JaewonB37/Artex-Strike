@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 개요 「목표 관리」의 수동 CRUD API. agent 쪽 set_goals 도구와 같은 goal 노드를 쓰지만 입구는 사람이 UI에서

@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // ProgramProfileBlock은 program profile 프롬프트 블록을 렌더링한다. profile이 비어 있으면 빈 문자열을 반환하여,

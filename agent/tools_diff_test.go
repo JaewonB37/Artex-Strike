@@ -17,7 +17,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // 차분의 핵심 판정: **구조적** 차이만 남기고 잡음을 거름.

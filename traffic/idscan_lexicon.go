@@ -20,8 +20,8 @@ const IdentityLexiconVersion = "idscan-1"
 //   - C: generic framework / security-tool defaults (low confidence).
 //
 // Boundary=false makes the term a plain substring. Boundary=true rejects a hit
-// whose neighbouring ASCII byte is a letter or digit, so "pojun" matches
-// "pojun-hostd" and "POJUN_WORKER_CHAT" but not "pojunk" or "Pojunior".
+// whose neighbouring ASCII byte is a letter or digit, so "artex-strike" matches
+// "artex-strike-hostd" and "ARTEX_WORKER_CHAT" but not "artex-strikek" or "Artex Strikeior".
 // Underscore is deliberately not a boundary character: the platform's env
 // prefixes are themselves brand evidence.
 type IdentityTerm struct {
@@ -50,10 +50,10 @@ type IdentityLexicon struct {
 // by #37 stay out of the binary and can only be loaded with --wordlist.
 func BuiltinLexicon() *IdentityLexicon {
 	terms := []IdentityTerm{
-		// A. Brand and namespace. Overlapping substrings (pojun-hostd,
-		// /opt/pojun, ghcr.io/chu0119/pojun) are intentionally not duplicated:
+		// A. Brand and namespace. Overlapping substrings (artex-strike-hostd,
+		// /opt/artex_strike, ghcr.io/JaewonB37/Artex-Strike) are intentionally not duplicated:
 		// the base token already covers them, and one span must not count twice.
-		{ID: "A-brand-pojun", List: "A", Pattern: "pojun", Boundary: true, Note: "제품명(대소문자 폴딩 후 통일 매칭)"},
+		{ID: "A-brand-artex-strike", List: "A", Pattern: "artex-strike", Boundary: true, Note: "제품명(대소문자 폴딩 후 통일 매칭)"},
 		{ID: "A-brand-cjk", List: "A", Pattern: "破军", CJK: true, Note: "중국어 제품명"},
 		{ID: "A-namespace-chu0119", List: "A", Pattern: "chu0119", Boundary: true, Note: "상류 GitHub 네임스페이스"},
 		{ID: "A-namespace-jaewonb37", List: "A", Pattern: "JaewonB37", Boundary: true, Note: "배포 GitHub 네임스페이스"},

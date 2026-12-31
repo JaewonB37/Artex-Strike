@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // 자율 추진(Autopilot) 프롬프트의 꼬리 부분.

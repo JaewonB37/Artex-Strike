@@ -5,7 +5,7 @@ import (
 	"log"
 	"sync"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // auto_rounds의 「산출이 있으면 연장」(v0.12.71).

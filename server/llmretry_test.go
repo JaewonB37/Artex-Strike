@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 설정이 하나도 없으면 해석 결과는 전부 0이어야 함 —— 즉 SDK와 task_llm 각자의 내장 기본으로,

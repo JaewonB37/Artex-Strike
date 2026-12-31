@@ -8,7 +8,7 @@ package server
 import (
 	"net/http"
 
-	"github.com/chu0119/pojun/i18n"
+	"github.com/JaewonB37/Artex-Strike/i18n"
 )
 
 // writeErrT는 key로 카탈로그에서 현재 인스턴스 언어의 문구를 가져와 writeErr(기본 400).

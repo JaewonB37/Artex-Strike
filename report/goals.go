@@ -3,7 +3,7 @@ package report
 import (
 	"encoding/json"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // GoalLine은 보고서의 작업 목표 하나와 달성 현황(v0.6.31).

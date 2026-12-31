@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const mfaCookieName = "pojun_mfa"
+const mfaCookieName = "artex-strike_mfa"
 
 // requestIsHTTPS는 이번 요청이 HTTPS인지 판정: 직접 TLS 또는 신뢰 리버스 프록시가 전달한
 // X-Forwarded-Proto(의미는 securityHeaders의 HSTS 판정과 동일).
@@ -285,7 +285,7 @@ func (s *Server) mfaRegenerateRecovery(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "recovery_codes": codes})
 }
 
-// authMFAVerify는 로그인 2단계. pojun_mfa 챌린지 Cookie만 인정하고 Authorization/pojun_token은
+// authMFAVerify는 로그인 2단계. artex-strike_mfa 챌린지 Cookie만 인정하고 Authorization/artex_strike_token은
 // 받지 않으며 성공해야 정식 JWT 발급.
 func (s *Server) authMFAVerify(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)

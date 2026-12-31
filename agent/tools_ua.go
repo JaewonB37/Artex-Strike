@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/chu0119/pojun/opsec"
+	"github.com/JaewonB37/Artex-Strike/opsec"
 )
 
 // toolUserAgentMaxBytes는 선택적 user_agent 파라미터의 상한이다.

@@ -7,26 +7,26 @@
 **PJ-001 방안 비교**
 | 방안 | 내용 | 평가 |
 |---|---|---|
-| A(엄격한 이중 변수) | 테스트는 `POJUN_TEST_PG_DSN`만 인식, CI/스크립트 전체를 새 변수로 교체 | 격리는 가장 철저하나 CI+devtest+문서를 동시 수정해야 해 파급 범위가 큼 |
-| B(2단계 우선순위+폴백 차단) ✅권장 | `POJUN_TEST_PG_DSN` > `POJUN_PG_DSN`, `config.json` 절대 미참조; TestMain 센티넬로 런타임 경로 폴백 차단 | 격리 목표 100% 달성; CI/devtest 변경 0건; 신규 환경 1줄 설정 가능 |
+| A(엄격한 이중 변수) | 테스트는 `ARTEX_TEST_PG_DSN`만 인식, CI/스크립트 전체를 새 변수로 교체 | 격리는 가장 철저하나 CI+devtest+문서를 동시 수정해야 해 파급 범위가 큼 |
+| B(2단계 우선순위+폴백 차단) ✅권장 | `ARTEX_TEST_PG_DSN` > `ARTEX_PG_DSN`, `config.json` 절대 미참조; TestMain 센티넬로 런타임 경로 폴백 차단 | 격리 목표 100% 달성; CI/devtest 변경 0건; 신규 환경 1줄 설정 가능 |
 | C(테스트 내장 설정 화이트리스트) | DB명이 `*_test`/`*_ci`인지 검증 | DB 수준 오연결만 방지하며 동일 DB 오용 방어 불가, 명명 규칙 드리프트 취약 |
 
 B안 채택. 실행 항목:
 1. `config.TestPostgresDSN()`: env-only; `db.TestDSN()`에서 위임 호출;
 2. 36개 `_test.go` 일괄 전환(정규식 `db.DSN()`→`db.TestDSN()`, `db` 패키지 내 단독 `DSN()`→`TestDSN()`, `evidence`의 env 직접 읽기 패턴은 제외);
-3. TestMain 어댑터: `POJUN_TEST_PG_DSN`이 있으면 프로세스 내에서 `POJUN_PG_DSN`으로 승격(`NewManager` 등 런타임 경로 테스트 호출 34곳을 한 지점에서 일괄 처리); 두 env가 모두 없으면 `POJUN_TEST_NO_CONFIG_DSN=1` 설정, `PostgresDSN()`은 센티넬 감지 시 `config.json` 폴백 거부;
+3. TestMain 어댑터: `ARTEX_TEST_PG_DSN`이 있으면 프로세스 내에서 `ARTEX_PG_DSN`으로 승격(`NewManager` 등 런타임 경로 테스트 호출 34곳을 한 지점에서 일괄 처리); 두 env가 모두 없으면 `ARTEX_TEST_NO_CONFIG_DSN=1` 설정, `PostgresDSN()`은 센티넬 감지 시 `config.json` 폴백 거부;
 4. 회귀 테스트 `TestPostgresDSNNoConfigFallback`(env-only + 센티넬 두 경로 모두 검증).
 
 **PJ-004 방안**: `defer`를 순차적 명시적 정리로 교체 — `code := m.Run(); unlock; conn.Close(); os.Exit(code)`; `evidence` 패키지는 원래 `return m.Run()`의 올바른 패턴이므로 참조 기준으로 유지.
 
-**N-CI-1 방안**: `devtest.ps1` 변수명 수정 + 컨테이너/DB명을 bash 버전과 통일(`pojun-devtest-pg`/`pojun_ci`/`pojun:pojuntest`)하여 양 플랫폼 간 드리프트 제거.
+**N-CI-1 방안**: `devtest.ps1` 변수명 수정 + 컨테이너/DB명을 bash 버전과 통일(`artex-strike-devtest-pg`/`artex_strike_ci`/`artex-strike:artex_striketest`)하여 양 플랫폼 간 드리프트 제거.
 
 ## 2차: 백업·복구 신뢰성 확보(실행 완료, `fd6cde8f`)
 
 **방안 비교(백업 구현 수단)**
 | 방안 | 평가 |
 |---|---|
-| A: `pojun-maint`에 `backup`/`restore` 서브커맨드 추가 ✅장기 최적 | Go 설정 파서 재사용 가능; 다만 이번에는 최소 diff 원칙에 따라 shell로 우선 구현하고 `08-technical-debt-governance-plan.md` §6 장기 항목으로 등록 |
+| A: `artex-strike-maint`에 `backup`/`restore` 서브커맨드 추가 ✅장기 최적 | Go 설정 파서 재사용 가능; 다만 이번에는 최소 diff 원칙에 따라 shell로 우선 구현하고 `08-technical-debt-governance-plan.md` §6 장기 항목으로 등록 |
 | B: 독립 shell 스크립트 ✅이번 채택 | 릴리스 없이 즉시 적용 가능; `pipefail`+sha256+종료 코드 규칙 완비; `--dsn`/`--as-postgres`로 두 인증 방식 모두 지원 |
 | C: 순수 문서 명령 | 현행 방식이며 드리프트에 취약함이 입증됨(DB명 하드코딩), 폐기 |
 
@@ -45,7 +45,7 @@ B안 채택: `release`에 선행 `backend-tests` job 신설(`build`/`vet`/`test 
 
 ## 4차: 설정 통일 및 문서 보완(실행 완료, `cdc7ec71`)
 
-배포 매뉴얼 24곳의 운영 명령 `artex`→`pojun` 수정(§0b 마이그레이션 구간 / 이력 기록 구간 / `egress-guard` 호환 명명 3가지 호환 로직은 유지); `install.sh` + `README` 제거 안내에 `pojun-hostd` 유닛/바이너리 정리 및 `daemon-reload` 보강, Docker `down -v` DB 삭제 경고 추가.
+배포 매뉴얼 24곳의 운영 명령 `artex`→`artex-strike` 수정(§0b 마이그레이션 구간 / 이력 기록 구간 / `egress-guard` 호환 명명 3가지 호환 로직은 유지); `install.sh` + `README` 제거 안내에 `artex-strike-hostd` 유닛/바이너리 정리 및 `daemon-reload` 보강, Docker `down -v` DB 삭제 경고 추가.
 
 ## 5차: 프론트엔드 누적 이슈 1차(실행 완료, `610f8e06`)
 
@@ -58,7 +58,7 @@ B안 채택: `release`에 선행 `backend-tests` job 신설(`build`/`vet`/`test 
 
 - `truncate` 계열 14곳 → `textutil`(또는 `report`) 단일 `Truncate` 신설;
 - TestMain advisory-lock 4벌 → `internal/testutil`(Go 1.24+ `internal/` 제약 활용), `evidence` 패턴 기준;
-- 단독 `os.Getenv("POJUN_PG_DSN")` 테스트 파일 11개 → `db.TestDSN()`(skip 규칙 보강);
+- 단독 `os.Getenv("ARTEX_PG_DSN")` 테스트 파일 11개 → `db.TestDSN()`(skip 규칙 보강);
 - `fmtTime` 15곳 → `lib/time.ts` 단일 구현; `/api/version` 4곳 → `api.ts` 단일 메서드.
 
 각 차수 공통 절차: Git diff 자가 점검(무관한 변경 없음 확인) → 회귀 테스트 보강 → 관련 패키지 테스트 → 빌드 검증 → `STATUS`/05 기록 갱신.

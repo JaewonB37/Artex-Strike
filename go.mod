@@ -1,4 +1,4 @@
-module github.com/chu0119/pojun
+module github.com/JaewonB37/Artex-Strike
 
 go 1.26.11
 

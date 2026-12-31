@@ -3,7 +3,7 @@ package intercept
 import (
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 규칙 수준 적용 도구: 같은 글이 파일 쓰기 도구 본문에 있으면 데이터이고 shell 도구의

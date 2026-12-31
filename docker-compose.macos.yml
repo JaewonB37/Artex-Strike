@@ -21,13 +21,13 @@
 # skill 수정 시 이미지를 다시 빌드할 필요가 없다).
 
 services:
-  pojun:
+  artex-strike:
     volumes:
       # 메인 compose의 ./data:/app/data 덮어쓰기 — 동일 target일 때 본 파일이 우선한다
-      - pojun-data-macos:/app/data
+      - artex-strike-data-macos:/app/data
     ports:
       # 콜백 포트 범위 매핑(필요에 따라 증감; manual 모드에서 LHOST에는 호스트 LAN IP 입력):
       - "4444-4450:4444-4450"
 
 volumes:
-  pojun-data-macos:
+  artex-strike-data-macos:

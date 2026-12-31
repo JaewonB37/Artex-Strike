@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/pricing"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/pricing"
 )
 
 // estimateUSDCost는 모델 이름으로 사용 한 건의 비용을 추정. 가격표는 pricing 패키지(server와

@@ -60,7 +60,7 @@ func Generate(ctx context.Context, src, outDir string, maxPages int) (int, error
 	if !Supports(src) {
 		return 0, fmt.Errorf("지원되지 않는 파일 유형: %s", filepath.Ext(src))
 	}
-	tmp, err := os.MkdirTemp("", "pojun-preview-")
+	tmp, err := os.MkdirTemp("", "artex-strike-preview-")
 	if err != nil {
 		return 0, fmt.Errorf("임시 디렉터리 생성: %w", err)
 	}
@@ -107,7 +107,7 @@ func officeToPDF(ctx context.Context, src, tmp string) (string, error) {
 	cmd := exec.CommandContext(runCtx, bin, args...)
 	cmd.Env = append(os.Environ(), "HOME="+tmp)
 	// cwd는 접근 가능한 디렉터리여야 한다: soffice 래퍼 스크립트는 시작 디렉터리로 cd해 돌아간다
-	// (root가 /root에서 시작하고 sudo -u pojun으로 실행하면 pojun이 /root에 못 들어가 바로 실패).
+	// (root가 /root에서 시작하고 sudo -u artex-strike으로 실행하면 artex-strike이 /root에 못 들어가 바로 실패).
 	cmd.Dir = tmp
 	out, runErr := cmd.CombinedOutput()
 	if runErr != nil {

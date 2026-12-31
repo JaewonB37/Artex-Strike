@@ -20,7 +20,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // KBStore는 지식 베이스의 최소 인터페이스다(*db.KBStore가 구현). 테스트 대역을 쓰기 쉽게 인터페이스로 뽑았다.

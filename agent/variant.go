@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 변형 분석 인텐트군(v0.4.94 경험 계층, 방향 조사 배치 3): validator PASS인 critical/high

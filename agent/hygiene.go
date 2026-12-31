@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // renderBacklogHygiene는 '너무 오래 대기'했거나 '전제가 무효로 의심되는' open 인텐트를 이번 라운드 계획 입력에 나열하고,

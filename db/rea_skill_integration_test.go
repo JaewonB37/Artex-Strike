@@ -90,7 +90,7 @@ func TestReaSkillsVisibilityBound(t *testing.T) {
 	}
 }
 
-// 라이선스 준수(품질 문턱): rea는 MIT이며 Pojun skill로 번역하면 출처 표시를 유지해야 함.
+// 라이선스 준수(품질 문턱): rea는 MIT이며 Artex Strike skill로 번역하면 출처 표시를 유지해야 함.
 func TestReaSkillsKeepUpstreamAttribution(t *testing.T) {
 	skillDir := shippedSkillDir(t)
 	for name := range reaSkills {

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestPayloadLabBuildScanAndDownload(t *testing.T) {
@@ -71,7 +71,7 @@ func TestPayloadLabBuildScanAndDownload(t *testing.T) {
 
 	// 플랫폼 식별자는 자가 점검 게이트에 의해 차단되어야 하며, 디스크에 저장되지 않아야 한다.
 	code, _, _ = do("POST", "/api/payload-lab/build", map[string]any{
-		"task_id": taskID, "template": "py-exec", "params": map[string]string{"url": "https://pojun.example/x"},
+		"task_id": taskID, "template": "py-exec", "params": map[string]string{"url": "https://artex_strike.example/x"},
 	})
 	if code != 400 {
 		t.Fatalf("platform marker should be rejected, got %d", code)

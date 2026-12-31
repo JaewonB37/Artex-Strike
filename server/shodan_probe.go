@@ -117,7 +117,7 @@ func probeShodanInternetDB(ctx context.Context, client *http.Client) (string, in
 		return err.Error(), 0
 	}
 	probe.Header.Set("Accept", "application/json")
-	probe.Header.Set("User-Agent", "pojun-shodan-probe/1.0")
+	probe.Header.Set("User-Agent", "artex-strike-shodan-probe/1.0")
 	resp, err := client.Do(probe)
 	if err != nil {
 		return "연결 실패: " + err.Error(), 0
@@ -149,7 +149,7 @@ func probeShodanAPIOnce(ctx context.Context, client *http.Client, base string, a
 		return nil, err.Error(), 0
 	}
 	probe.Header.Set("Accept", "application/json")
-	probe.Header.Set("User-Agent", "pojun-shodan-probe/1.0")
+	probe.Header.Set("User-Agent", "artex-strike-shodan-probe/1.0")
 	resp, err := client.Do(probe)
 	if err != nil {
 		return nil, "연결 실패: " + err.Error(), 0

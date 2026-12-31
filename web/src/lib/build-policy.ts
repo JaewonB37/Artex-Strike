@@ -5,7 +5,7 @@
  * `node --experimental-strip-types --test`로 바로 테스트하기 쉽다. 컴포넌트는 브라우저 이벤트를 넘겨주기만 한다.
  */
 
-/** 서버가 주입하는 `<meta name="pojun-build">`와 `/_pojun_build.txt`가 모두 이 형태다. */
+/** 서버가 주입하는 `<meta name="artex-strike-build">`와 `/_artex-strike_build.txt`가 모두 이 형태다. */
 export const BUILD_ID_RE = /^[0-9a-f]{16}$/;
 /** 열려 있는 페이지의 자체 점검 간격(페이지가 보일 때만 시간을 잰다). */
 export const BUILD_POLL_INTERVAL_MS = 60_000;
@@ -22,7 +22,7 @@ export function isValidBuildId(value: unknown): value is string {
 /**
  * 서버가 준 원본 텍스트/속성을 올바른 신원으로 좁힌다.
  *
- * 엄격히 검증해야 한다. 옛 서버는 없는 경로(`/_pojun_build.txt` 포함)에 모두 HTML을 돌려주므로
+ * 엄격히 검증해야 한다. 옛 서버는 없는 경로(`/_artex-strike_build.txt` 포함)에 모두 HTML을 돌려주므로
  * trim만 하면 "새 세대"로 취급되어 모든 탭에 만료 배너가 영구히 붙는다.
  */
 export function normalizeBuildId(raw: string | null | undefined): string | null {
@@ -58,7 +58,7 @@ export function isChainPath(pathname: string | null | undefined): boolean {
  */
 export function readEmbeddedBuildId(): string | null {
   if (typeof document === "undefined") return null;
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="pojun-build"]');
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="artex-strike-build"]');
   return normalizeBuildId(meta?.content);
 }
 

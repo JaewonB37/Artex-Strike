@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 네이티브 C2 관리 면. 공인 beacon 엔드포인트는 리스너 자체 포트에 있어 requireAuth를 거치지 않는다.

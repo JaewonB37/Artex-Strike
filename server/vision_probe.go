@@ -9,7 +9,7 @@ package server
 // 자동 탐지: 설정 저장 후 백그라운드에서 한 번 탐지하고 결과를 설정 지문(format|base_url|model)으로 저장.
 // 「비전=자동」이고 「안 잰 적/지문 변경」일 때만 요청하며 같은 설정은 token을 다시 안 씀.
 // 같은 profile의 동시 저장은 id로 중복 제거. 네트워크/게이트웨이 오류는 저장 안 함(「비전 미지원」의 증거 아님).
-// POJUN_VISION_AUTOPROBE=0으로 끌 수 있음(테스트와 오프라인 환경).
+// ARTEX_VISION_AUTOPROBE=0으로 끌 수 있음(테스트와 오프라인 환경).
 
 import (
 	"bytes"
@@ -26,9 +26,9 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/llmpresets"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/llmpresets"
 )
 
 const (
@@ -220,7 +220,7 @@ func visionProbeNeeded(p *db.LLMProfile) bool {
 // visionAutoprobeEnabled lets tests and offline environments turn the automatic
 // probe off (it costs one tiny image request per changed configuration).
 func visionAutoprobeEnabled() bool {
-	return strings.TrimSpace(os.Getenv("POJUN_VISION_AUTOPROBE")) != "0"
+	return strings.TrimSpace(os.Getenv("ARTEX_VISION_AUTOPROBE")) != "0"
 }
 
 // startVisionProbeBackfill schedules the one-off upgrade sweep: 20s after boot,

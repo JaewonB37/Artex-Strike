@@ -341,7 +341,7 @@ export default function NotifyPage() {
             <Label htmlFor="n-base">{tfNow("ntf.i073", "콜백 링크 주소")}</Label>
             <Input
               id="n-base"
-              placeholder="https://pojun.example.com"
+              placeholder="https://artex_strike.example.com"
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
             />

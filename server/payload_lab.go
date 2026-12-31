@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/payload"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/payload"
 )
 
 // Payload Lab: 템플릿/인코딩/해시/자체 점검. 파일만 생성하고 실행하거나 자동 전달하지 않음.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // Agent의 범위 자율 관리(scope_auto_approve 하향): 자신이 추가한 행을 나열하고 철회 가능.

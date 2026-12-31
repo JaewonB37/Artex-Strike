@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 발견 페이지 「내보내기」용 렌더: findings 행 묶음을 요약 Markdown, 단일 Markdown,

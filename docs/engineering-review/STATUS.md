@@ -4,7 +4,7 @@
 
 ## 현재 검토 기준
 
-- **저장소**: https://github.com/chu0119/Pojun(로컬 `D:\xiangmu\aiai\ARTEX`)
+- **저장소**: https://github.com/JaewonB37/Artex-Strike(로컬 `D:\xiangmu\aiai\ARTEX`)
 - **검토 시작 Commit**: `7bd23d7e`(2026-12-24)
 - **개선 후 기준 Commit**: `dd141313`(2026-12-25, 로컬 main, **미푸시 — 푸시는 사용자 확인 필요**)
 
@@ -68,7 +68,7 @@
 | P1 | 보고서 미리보기 중복 집계(내보내기 기준과 불일치) | `server/server.go:5436` | `d6f3b1d0` |
 | P1 | manual finish 후 reopen 영구 409(`settling` 미초기화) | `server/engine_timeout.go:408-415` + `task_finish.go:81` | `8b582652` |
 | P1 | 모델 타임아웃 단일 기준(첫 패킷=스트림 유휴, 느린 모델 오탐 강제 종료) | `agent/provider.go:748-750` | `8b582652` |
-| P1 | 기동 시 DB 미준비 상태에서 즉시 종료(systemd 자동 복구 불가, issue#97 동일) | `cmd/pojun/main.go:159-161` | `b5b9002d` |
+| P1 | 기동 시 DB 미준비 상태에서 즉시 종료(systemd 자동 복구 불가, issue#97 동일) | `cmd/artex-strike/main.go:159-161` | `b5b9002d` |
 | P2 | 로그인 오류에 `err.message` 직접 노출(계정 상태 유출) | `web login/page.tsx:86-96` | `1ca14c3d` |
 | P2 | 테마 전환 낙관적 커밋으로 사용자 설정 유실 | `theme-switcher.tsx:19-20` | `c9ae6912` |
 | P2 | 좁은 화면에서 탭 바 넘침 및 스크롤 불가 | `findings/page.tsx:869` + `llm/page.tsx:453` | `526b58e9` |

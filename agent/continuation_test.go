@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // summary 길이 상한: 초장문은 잘라야 하며 머리(목표+무엇을 할지가 앞)를 유지.

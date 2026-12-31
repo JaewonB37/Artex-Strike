@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // ValidateProxy는 「외부 문자열」을 받는 유일한 입구라 주입 면을 반드시 막아야 함.

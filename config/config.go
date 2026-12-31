@@ -130,7 +130,7 @@ func isGoRunDir(dir string) bool {
 }
 
 // Path returns the config file path. Resolution order:
-//  1. env POJUN_CONFIG (explicit override)
+//  1. env ARTEX_CONFIG (explicit override)
 //  2. ./config.json in the current working directory (running from the project
 //     dir — robust no matter where `go run` placed the temp/cached binary)
 //  3. config.json next to the executable (a distributed binary keeps it beside)
@@ -138,7 +138,7 @@ func isGoRunDir(dir string) bool {
 // The first existing file wins. If none exist, the CWD path is returned so the
 // "not found" message points at the project dir the user most likely expected.
 func Path() string {
-	if v := strings.TrimSpace(os.Getenv("POJUN_CONFIG")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_CONFIG")); v != "" {
 		return v
 	}
 	var candidates []string
@@ -177,12 +177,12 @@ func Load() Config {
 
 // SkillDir returns the skill root directory with precedence:
 //
-//	env POJUN_SKILL_DIR  >  config file (skill_dir)  >  BaseDir()/skills
+//	env ARTEX_SKILL_DIR  >  config file (skill_dir)  >  BaseDir()/skills
 //
 // The directory is created if it does not exist.
 func SkillDir() string {
 	var d string
-	if v := strings.TrimSpace(os.Getenv("POJUN_SKILL_DIR")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_SKILL_DIR")); v != "" {
 		d = v
 	} else if v := strings.TrimSpace(Load().SkillDir); v != "" {
 		d = v
@@ -195,20 +195,20 @@ func SkillDir() string {
 
 // PostgresDSN resolves the connection string with precedence:
 //
-//	env POJUN_PG_DSN  >  config file (database.dsn, or assembled from fields)
+//	env ARTEX_PG_DSN  >  config file (database.dsn, or assembled from fields)
 //
 // There is NO built-in fallback: when neither source supplies a database config,
 // it returns an error naming the config path it inspected, so startup fails loudly
 // instead of silently connecting to a wrong default. source describes where the
 // DSN came from (for startup logging).
 func PostgresDSN() (dsn, source string, err error) {
-	if v := strings.TrimSpace(os.Getenv("POJUN_PG_DSN")); v != "" {
-		return v, "환경 변수 POJUN_PG_DSN", nil
+	if v := strings.TrimSpace(os.Getenv("ARTEX_PG_DSN")); v != "" {
+		return v, "환경 변수 ARTEX_PG_DSN", nil
 	}
 	// 테스트 프로세스 표식(엔지니어링 검토 PJ-001): 두 DSN env가 모두 없을 때 TestMain이 켜며,
 	// 테스트가 config.json을 통해 조용히 운영 업무 DB에 연결하는 것을 금지한다.
-	if os.Getenv("POJUN_TEST_NO_CONFIG_DSN") == "1" {
-		return "", "", fmt.Errorf("테스트용 독립 데이터베이스가 설정되지 않았습니다: POJUN_TEST_PG_DSN(권장) 또는 POJUN_PG_DSN을 설정하세요. 테스트 프로세스는 config.json으로 폴백할 수 없습니다(PJ-001)")
+	if os.Getenv("ARTEX_TEST_NO_CONFIG_DSN") == "1" {
+		return "", "", fmt.Errorf("테스트용 독립 데이터베이스가 설정되지 않았습니다: ARTEX_TEST_PG_DSN(권장) 또는 ARTEX_PG_DSN을 설정하세요. 테스트 프로세스는 config.json으로 폴백할 수 없습니다(PJ-001)")
 	}
 	db := Load().Database
 	if d := strings.TrimSpace(db.DSN); d != "" {
@@ -217,21 +217,21 @@ func PostgresDSN() (dsn, source string, err error) {
 	if db.Host != "" || db.DBName != "" || db.User != "" {
 		return db.buildDSN(), "설정 파일 " + Path() + " (database 필드)", nil
 	}
-	return "", "", fmt.Errorf("데이터베이스 설정을 찾지 못함: 환경 변수 POJUN_PG_DSN이 설정되지 않았고, 설정 파일 %s에 database(dsn 또는 host/user/dbname)가 없습니다. 이 설정 파일을 만들거나 환경 변수를 설정한 뒤 다시 시도하세요", Path())
+	return "", "", fmt.Errorf("데이터베이스 설정을 찾지 못함: 환경 변수 ARTEX_PG_DSN이 설정되지 않았고, 설정 파일 %s에 database(dsn 또는 host/user/dbname)가 없습니다. 이 설정 파일을 만들거나 환경 변수를 설정한 뒤 다시 시도하세요", Path())
 }
 
 // TestPostgresDSN은 *_test.go 전용이다(엔지니어링 검토 PJ-001 개선):
-// POJUN_TEST_PG_DSN(권장)과 POJUN_PG_DSN 두 환경 변수만 인정하며 config.json으로는 절대 되돌아가지 않는다.
+// ARTEX_TEST_PG_DSN(권장)과 ARTEX_PG_DSN 두 환경 변수만 인정하며 config.json으로는 절대 되돌아가지 않는다.
 // 그렇지 않으면 테스트가 조용히 운영 업무 DB에 연결된다(개발/운영을 같은 머신에 배포하면
 // 실제 업무 데이터를 테스트 대상으로 쓰는 셈이다). 둘 다 없으면 오류를 반환하고 호출자가 skip한다.
 func TestPostgresDSN() (dsn, source string, err error) {
-	if v := strings.TrimSpace(os.Getenv("POJUN_TEST_PG_DSN")); v != "" {
-		return v, "환경 변수 POJUN_TEST_PG_DSN", nil
+	if v := strings.TrimSpace(os.Getenv("ARTEX_TEST_PG_DSN")); v != "" {
+		return v, "환경 변수 ARTEX_TEST_PG_DSN", nil
 	}
-	if v := strings.TrimSpace(os.Getenv("POJUN_PG_DSN")); v != "" {
-		return v, "환경 변수 POJUN_PG_DSN", nil
+	if v := strings.TrimSpace(os.Getenv("ARTEX_PG_DSN")); v != "" {
+		return v, "환경 변수 ARTEX_PG_DSN", nil
 	}
-	return "", "", fmt.Errorf("테스트에는 독립 데이터베이스가 필요합니다: POJUN_TEST_PG_DSN(권장) 또는 POJUN_PG_DSN을 설정하세요. 테스트는 config.json으로 폴백할 수 없습니다")
+	return "", "", fmt.Errorf("테스트에는 독립 데이터베이스가 필요합니다: ARTEX_TEST_PG_DSN(권장) 또는 ARTEX_PG_DSN을 설정하세요. 테스트는 config.json으로 폴백할 수 없습니다")
 }
 
 func (d Database) buildDSN() string {

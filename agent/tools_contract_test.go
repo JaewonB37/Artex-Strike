@@ -15,7 +15,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // 진짜 OpenAPI 3 계약 샘플(Swagger/OpenAPI 3 규격대로 작성).

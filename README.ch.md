@@ -19,11 +19,11 @@
 
 **Go 单体后端** · **Next.js 内嵌前端** · **PostgreSQL** · **多 Agent 自主推进** · **全程证据留痕**
 
-📦 [一条命令安装](#快速开始) · 🧠 [单技能版 pojun-skill](https://github.com/chu0119/pojun-skill) —— 本平台方法论的单 skill 版，任意 AI Agent 即装即用
+📦 [一条命令安装](#快速开始) · 🧠 [单技能版 artex-strike-skill](https://github.com/JaewonB37/Artex-Strike-skill) —— 本平台方法论的单 skill 版，任意 AI Agent 即装即用
 
 📊 **实战基线（真实授权项目，Kali 部署）**：12 任务 · 56,000+ 工具调用 · **295 个确认漏洞**（严重 28 / 高危 140）· 全程无人值守
 
-<img src="screenshots/zh-CN/pojun-dashboard.png" width="860" alt="破军 Artex Strike — 战情指挥台"/>
+<img src="screenshots/zh-CN/artex-strike-dashboard.png" width="860" alt="破军 Artex Strike — 战情指挥台"/>
 
 <sub>↑ 战情指挥台 · 界面支持한국어 / English / 日本語 / Русский / 中文（图为合成演示数据，见[界面速览](#界面速览)）</sub>
 
@@ -62,7 +62,7 @@ curl -fsSL https://github.com/JaewonB37/Artex-Strike/releases/latest/download/in
 **Windows / 已有 Docker（工具链全在镜像里，宿主机零安装）：**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
 cp .env.example .env    # Windows 用 copy；至少改 POSTGRES_PASSWORD
 # Windows（Docker Desktop，WSL2 后端）：
 docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
@@ -188,57 +188,57 @@ docker compose up -d
 
 | 战情总览：待处置发现、异常任务、Token 消耗、活动流一屏统览 | 任务列表：状态、目标进度、漏洞分布、Worker 一屏可见 |
 | :---: | :---: |
-| ![战情总览](screenshots/zh-CN/pojun-dashboard.png) | ![任务列表](screenshots/zh-CN/pojun-tasks.png) |
+| ![战情总览](screenshots/zh-CN/artex-strike-dashboard.png) | ![任务列表](screenshots/zh-CN/artex-strike-tasks.png) |
 
 **任务执行与人在环路**
 
 | 任务详情·作战台：planner 研判与 worker 执行会话流实时可见 | 任务总览：目标达成、出口回执、Program Profile、目标登录凭据 |
 | :---: | :---: |
-| ![任务详情](screenshots/zh-CN/pojun-task-detail.png) | ![任务总览](screenshots/zh-CN/pojun-task-overview.png) |
+| ![任务详情](screenshots/zh-CN/artex-strike-task-detail.png) | ![任务总览](screenshots/zh-CN/artex-strike-task-overview.png) |
 
 | 资产覆盖图：已测/未测与覆盖缺口，力导向图交互探索 | 跨任务发现：严重度统计、任务归属、复测/深入入口 |
 | :---: | :---: |
-| ![资产覆盖图](screenshots/zh-CN/pojun-task-coverage.png) | ![发现](screenshots/zh-CN/pojun-findings.png) |
+| ![资产覆盖图](screenshots/zh-CN/artex-strike-task-coverage.png) | ![发现](screenshots/zh-CN/artex-strike-findings.png) |
 
 **发现、证据与红队**
 
 | 漏洞详情：摘要、复现命令、证据 PoC、状态卡、导出 Word | 全局流量：所有 HTTP(S) 往来逐请求留存，可按漏洞绑定回放 |
 | :---: | :---: |
-| ![漏洞详情](screenshots/zh-CN/pojun-finding-detail.png) | ![流量](screenshots/zh-CN/pojun-traffic.png) |
+| ![漏洞详情](screenshots/zh-CN/artex-strike-finding-detail.png) | ![流量](screenshots/zh-CN/artex-strike-traffic.png) |
 
 | 原生 C2：监听器、植入体注册审批、任务控制台与出口形态 | 全局资产：企业 / 根域名 / IP / 子域名 / 应用 / 服务 / 接口统一台账 |
 | :---: | :---: |
-| ![C2](screenshots/zh-CN/pojun-c2.png) | ![资产](screenshots/zh-CN/pojun-assets.png) |
+| ![C2](screenshots/zh-CN/artex-strike-c2.png) | ![资产](screenshots/zh-CN/artex-strike-assets.png) |
 
 **平台配置与质量运营**
 
 | 漏洞情报：NVD / KEV / GHSA / PoC 时间流、EPSS 评分与同步水位 | 技能库：方法论技能、调用排行与未命中告警 |
 | :---: | :---: |
-| ![漏洞情报](screenshots/zh-CN/pojun-vulnintel.png) | ![技能库](screenshots/zh-CN/pojun-skills.png) |
+| ![漏洞情报](screenshots/zh-CN/artex-strike-vulnintel.png) | ![技能库](screenshots/zh-CN/artex-strike-skills.png) |
 
 | MCP：常用预设、按 Agent 授权可见、健康检查与延迟 | Agents：内置多角色 + 自定义，按角色配模型 / Skill / MCP / 工具 |
 | :---: | :---: |
-| ![MCP](screenshots/zh-CN/pojun-mcp.png) | ![Agent](screenshots/zh-CN/pojun-agents.png) |
+| ![MCP](screenshots/zh-CN/artex-strike-mcp.png) | ![Agent](screenshots/zh-CN/artex-strike-agents.png) |
 
 | 模型与路由：多通道轮询、熔断、故障转移、额度与窗口 | 宿主环境：92 项工具/协议库体检、装机代理与镜像源、一键安装 |
 | :---: | :---: |
-| ![LLM](screenshots/zh-CN/pojun-llm.png) | ![宿主环境](screenshots/zh-CN/pojun-hostenv.png) |
+| ![LLM](screenshots/zh-CN/artex-strike-llm.png) | ![宿主环境](screenshots/zh-CN/artex-strike-hostenv.png) |
 
 | 系统配置：安全加固、通知保留、界面语言（五语）切换 | 登录：首装即选界面语言，五语开箱即用 |
 | :---: | :---: |
-| ![系统配置](screenshots/zh-CN/pojun-settings.png) | ![登录](screenshots/zh-CN/pojun-login.png) |
+| ![系统配置](screenshots/zh-CN/artex-strike-settings.png) | ![登录](screenshots/zh-CN/artex-strike-login.png) |
 
 | 对话与协同：任务问答、即席分析、多会话上下文引用 | 出口状态：录制代理/代理池/全局代理/直连形态与泄露判定 |
 | :---: | :---: |
-| ![对话](screenshots/zh-CN/pojun-chat.png) | ![出口状态](screenshots/zh-CN/pojun-egress.png) |
+| ![对话](screenshots/zh-CN/artex-strike-chat.png) | ![出口状态](screenshots/zh-CN/artex-strike-egress.png) |
 
 | Shodan/Censys MCP 配置：免费 InternetDB IP 查询、多 Key 轮换、一键测试连通 | 系统日志：引擎/服务事件流，审计与排障 |
 | :---: | :---: |
-| — | ![系统日志](screenshots/zh-CN/pojun-logs.png) |
+| — | ![系统日志](screenshots/zh-CN/artex-strike-logs.png) |
 
 | 高级设置：约束注入/意图软预算/峰谷调度/压缩参数/实验功能按需开启 | 移动端：390 宽度下对话/任务/设置可用 |
 | :---: | :---: |
-| ![高级设置](screenshots/zh-CN/pojun-settings-advanced.png) | ![移动端](screenshots/zh-CN/pojun-mobile-chat.png) |
+| ![高级设置](screenshots/zh-CN/artex-strike-settings-advanced.png) | ![移动端](screenshots/zh-CN/artex-strike-mobile-chat.png) |
 
 ---
 
@@ -462,7 +462,7 @@ flowchart LR
 - 当 Agent 工具 schema 过多时，可按上限注入核心工具，其余通过 BM25 检索 +
   deferred tools 按需加载；
 - BM25 分词支持中文单字/二元组与 ASCII 单词，`search_tools` 返回匹配工具；
-- **默认 `POJUN_TOOL_VISIBILITY_LIMIT=0`（关闭）**：这是刻意的保守选择——schema
+- **默认 `ARTEX_TOOL_VISIBILITY_LIMIT=0`（关闭）**：这是刻意的保守选择——schema
   裁剪会改变模型行为，必须先证明不降低产出再默认开。
 
 ### 8. 范围与出口：把「授权边界」落到代码
@@ -585,7 +585,7 @@ Agent 在目标页面发现「同一个集团的新域名」时，用 `add_task_
   凭据获取 → 横向移动 → 数据获取回传 → 收尾）+ 证据纪律。
 - **后渗透工具**：impacket / netexec / evil-winrm / chisel / ligolo-ng / proxychains /
   socat / linpeas / pspy / responder / sqlmap / hydra / hashcat / nuclei / ffuf …
-  92 项工具/协议库在「宿主环境」页统一体检与安装（可一键的自动装，仅手工的显示安装提示；特权助手 pojun-hostd 串行排队）。
+  92 项工具/协议库在「宿主环境」页统一体检与安装（可一键的自动装，仅手工的显示安装提示；特权助手 artex-strike-hostd 串行排队）。
 - **移动端与中间件**：APK 逆向（jadx/apktool/aapt/adb/frida/objection）、微信小程序
   解包、MQTT/AMQP/数据库/SOAP 等协议客户端库，覆盖 Web 之外的攻击面。
 
@@ -599,14 +599,14 @@ Agent 在目标页面发现「同一个集团的新域名」时，用 `add_task_
 
 ```bash
 # 校验全部内置场景
-pojun-maint bench validate
+artex-strike-maint bench validate
 
 # 对某个真实任务按指定场景打分（只读 DB，不重跑 agent、不发网络请求）
-pojun-maint bench score --config /opt/pojun/config.json \
+artex-strike-maint bench score --config /opt/artex_strike/config.json \
   --scenario dvwa-sqli-xss --task 18 --out run-a.json
 
 # A/B 对比两次运行；出现回归时退出码非 0，可直接接 CI
-pojun-maint bench compare --a run-a.json --b run-b.json --markdown diff.md
+artex-strike-maint bench compare --a run-a.json --b run-b.json --markdown diff.md
 ```
 
 - `score` 使用只读数据库连接，不会修改任务数据；这是「评测不污染生产」的硬约束。
@@ -623,7 +623,7 @@ pojun-maint bench compare --a run-a.json --b run-b.json --markdown diff.md
 
 - 默认 no-op，不引入额外开销；设置 `OTEL_TRACES_EXPORTER=otlp` 或
   `OTEL_EXPORTER_OTLP_ENDPOINT` 后启用 OTLP/HTTP 导出；
-- span：`pojun.plan` / `pojun.worker` / `pojun.main_agent` / `execute_tool.<name>`；
+- span：`artex-strike.plan` / `artex-strike.worker` / `artex-strike.main_agent` / `execute_tool.<name>`；
 - 工具 span 带工具名、参数摘要、错误状态；可与现有 activity 日志对照排障。
 
 #### 11.4 价值看门狗
@@ -1087,22 +1087,22 @@ curl -fsSL .../install.sh | sudo bash -s -- --mode=docker
 ```
 
 幂等：重复执行 = 原地升级；`config.json` / `jwt.key` / 数据 / 数据库不动。
-卸载：`systemctl disable --now pojun pojun-hostd && rm -rf /opt/pojun`。
+卸载：`systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike`。
 
 ### 方式二：Docker Compose 直跑（ghcr 已发布镜像）
 
 已经会用 Docker 的话，不需要 install.sh：
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
-cp .env.example .env      # 至少改 POSTGRES_PASSWORD；POJUN_TAG 可钉到具体版本 tag（默认跟随最新发布）
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
+cp .env.example .env      # 至少改 POSTGRES_PASSWORD；ARTEX_TAG 可钉到具体版本 tag（默认跟随最新发布）
 docker compose up -d      # → http://127.0.0.1:8787
 ```
 
 **Windows（Docker Desktop，WSL2 后端）**：
 
 ```powershell
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun; cd pojun
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike; cd artex-strike
 copy .env.example .env    # 至少改 POSTGRES_PASSWORD
 docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
 # → http://127.0.0.1:8787
@@ -1114,11 +1114,11 @@ docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
 - **回连接收器**：容器内 direct 模式解析出的 LHOST 是容器网段 IP，外部目标连不到——
   在「监听器 / C2」页把出口形态设为 **manual**、地址填 Windows 宿主机的局域网 IP
   （`ipconfig` 查看），监听端口与映射端口 1:1 对应；Windows 防火墙放行对应端口；
-- 数据备份：`docker run --rm -v <项目名>_pojun-data:/data -v "%cd%:/backup" alpine tar czf /backup/pojun-data.tgz -C /data .`；
+- 数据备份：`docker run --rm -v <项目名>_artex-strike-data:/data -v "%cd%:/backup" alpine tar czf /backup/artex-strike-data.tgz -C /data .`；
 - 其余与 Linux 相同：镜像内置常用渗透工具链 / LibreOffice / Playwright，无需在
   Windows 宿主机安装任何工具链。建议 Docker Desktop 分配 ≥8G 内存。
 
-- 镜像 `ghcr.io/jaewonb37/artex-strike`，amd64/arm64 双架构，`POJUN_TAG` 默认 `latest`；
+- 镜像 `ghcr.io/jaewonb37/artex-strike`，amd64/arm64 双架构，`ARTEX_TAG` 默认 `latest`；
   渗透工具随镜像内置（与二进制 `--with-tools` 同一套）：nmap / masscan /
   sqlmap / hydra / whatweb / nikto / ffuf / john / impacket / socat /
   proxychains / nuclei / httpx / subfinder / naabu / dnsx / katana / tlsx /
@@ -1132,7 +1132,7 @@ docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
 ### 方式三：下载预编译包（Linux / macOS，amd64 与 arm64）
 
 到 [Releases](https://github.com/JaewonB37/Artex-Strike/releases) 下载对应平台包
-`pojun-<版本>-<平台>-<架构>.zip`（附 SHA256SUMS），解压后：
+`artex-strike-<版本>-<平台>-<架构>.zip`（附 SHA256SUMS），解压后：
 
 ```bash
 cp config.example.json config.json   # 填好 database 连接
@@ -1152,7 +1152,7 @@ Homebrew + launchd，与 Linux 同款体验；下面的手动方式适合不想�
   Node ≥ 20（Playwright MCP）与 `uv`（Shodan/Censys MCP）按需安装；
 - 渗透工具链（nmap/sqlmap/nuclei 等）用 `brew install` 按需装，没有的工具
   「宿主环境」页会如实显示缺失——agent 会绕开缺失工具改用可用的；
-- 特权助手 `pojun-hostd` 与批量装工具是 Linux 体系，macOS 上不可用（影响：
+- 特权助手 `artex-strike-hostd` 与批量装工具是 Linux 体系，macOS 上不可用（影响：
   「一键装齐」按钮不可用，其余功能完整）；
 - `masscan`/`nmap -sS` 等特权扫描需要 root/sudo，与 Linux 同理。
 
@@ -1161,11 +1161,11 @@ Homebrew + launchd，与 Linux 同款体验；下面的手动方式适合不想�
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o pojun ./cmd/pojun
-CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # 可选：特权安装助手（Linux）
+CGO_ENABLED=0 go build -tags embedui -o artex-strike ./cmd/artex-strike
+CGO_ENABLED=0 go build -o artex-strike-hostd ./cmd/artex-strike-hostd   # 可选：特权安装助手（Linux）
 ./start.sh
 # 交叉编译其他平台示例（macOS Apple Silicon）：
-# CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags embedui -o pojun-darwin-arm64 ./cmd/pojun
+# CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags embedui -o artex-strike-darwin-arm64 ./cmd/artex-strike
 ```
 
 ### 公网部署
@@ -1182,20 +1182,20 @@ CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # 可选：特权安�
 - **进度跨刷新**：下载进度在进程内，但「进行中/阶段/百分比/版本」与「上次结果
   （running/staged/failed）」都会随 `/api/update/check` 返回；刷新页面后会自动
   接回 SSE，重复点更新遇到 409 也会接入现有进度，而不是只弹一句错误。
-- **更新专用代理**：`更新专用代理` 设置（或 `POJUN_UPDATE_PROXY`）只作用于
-  版本检查 / 整包下载 / hostd 跟随升级。解析顺序：页面设置 → `POJUN_UPDATE_PROXY`
-  → 装机代理（`POJUN_INSTALL_PROXY`）→ 全局代理 → 直连。**不改变任务的目标流量
+- **更新专用代理**：`更新专用代理` 设置（或 `ARTEX_UPDATE_PROXY`）只作用于
+  版本检查 / 整包下载 / hostd 跟随升级。解析顺序：页面设置 → `ARTEX_UPDATE_PROXY`
+  → 装机代理（`ARTEX_INSTALL_PROXY`）→ 全局代理 → 直连。**不改变任务的目标流量
   出口**；页面「测试」会真实请求一次 GitHub Release（20s 超时，固定地址）。
 
 ---
 
 ## 配置速查
 
-**数据库**（`config.json` 或 `POJUN_PG_DSN`）：
+**数据库**（`config.json` 或 `ARTEX_PG_DSN`）：
 
 ```json
-{ "database": { "host": "127.0.0.1", "port": 5432, "user": "pojun",
-                "password": "…", "dbname": "pojun", "sslmode": "disable" } }
+{ "database": { "host": "127.0.0.1", "port": 5432, "user": "artex-strike",
+                "password": "…", "dbname": "artex-strike", "sslmode": "disable" } }
 ```
 
 **LLM**：环境变量 `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` 可兜底，UI「LLM 配置」页
@@ -1220,7 +1220,7 @@ CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # 可选：特权安�
 
 ```bash
 # 默认 0 = 关闭；设置为 30 表示最多注入 30 个工具 schema，其余按需检索
-POJUN_TOOL_VISIBILITY_LIMIT=30 ./start.sh
+ARTEX_TOOL_VISIBILITY_LIMIT=30 ./start.sh
 ```
 
 **OpenTelemetry（可选）**：
@@ -1274,16 +1274,16 @@ HTTP-01 / TLS-ALPN-01，IP 证书 shortlived 自动续期）。
 - **安装器**：`install.sh` 默认 `127.0.0.1:8787`；`--listen=0.0.0.0:8787` 放开所有
   接口，`--listen=<局域网IP>:8787` 只绑该网卡，`--listen=:8787` 等价所有接口（会告警）。
 - **Docker**：仓库根的 `docker-compose.yml` 宿主侧默认 `127.0.0.1:8787:8787`；
-  局域网直连用 `POJUN_BIND_IP=0.0.0.0 docker compose up -d`（不推荐）。容器内始终
+  局域网直连用 `ARTEX_BIND_IP=0.0.0.0 docker compose up -d`（不推荐）。容器内始终
   监听 `0.0.0.0:8787`，宿主限制只由 compose 的绑定地址负责。
 - **安装器生成的 compose**（`install.sh --mode=docker`）：宿主地址在生成时已展开成
-  字面量（如 `127.0.0.1:8787:8787`），因此 `POJUN_BIND_IP` **对它不生效**。放开需
+  字面量（如 `127.0.0.1:8787:8787`），因此 `ARTEX_BIND_IP` **对它不生效**。放开需
   重跑 `install.sh --mode=docker --listen=0.0.0.0:<端口>`，或直接修改
-  `/opt/pojun/docker-compose.yml` 的 ports 后 `docker compose up -d`。
+  `/opt/artex_strike/docker-compose.yml` 的 ports 后 `docker compose up -d`。
 - **推荐**：公网只暴露 HTTPS 反向代理（上面的 nginx），后端继续绑回环。
 - **升级须知**：重跑 `install.sh` 会重写 systemd unit / launchd plist / 生成的
   compose 并重启服务，监听地址会回到 `127.0.0.1:8787`。保留旧的局域网直连必须
-  显式传 `--listen=0.0.0.0:<端口>`（仓库 compose 部署可用 `POJUN_BIND_IP=0.0.0.0`；
+  显式传 `--listen=0.0.0.0:<端口>`（仓库 compose 部署可用 `ARTEX_BIND_IP=0.0.0.0`；
   安装器生成的 compose 只认 `--listen`，见上一条）。
 - `docker-compose.bench.yml` 是测评镜像的有意例外：`network_mode: host` + 镜像
   CMD 的 `-addr :8787`，不受上述宿主发布限制。
@@ -1450,22 +1450,22 @@ go test ./...   # 连 PG 跑全量（CI 用 -p 1 串行防跨包死锁）
 cd web && npx tsc --noEmit && NEXT_EXPORT=1 npx next build
 ```
 
-- 后端：`go run ./cmd/pojun`（`-tags embedui` 内嵌前端）
+- 后端：`go run ./cmd/artex-strike`（`-tags embedui` 内嵌前端）
 - 前端：`cd web && npm run dev`（`/api` 反代热更新）
 - Mock 预览：`cd web && NEXT_PUBLIC_MOCK=1 npm run dev`
 
 评测：
 
 ```bash
-go run ./cmd/pojun-maint bench validate
-go run ./cmd/pojun-maint bench score --config config.json --scenario <id> --task <id>
-go run ./cmd/pojun-maint bench compare --a a.json --b b.json
+go run ./cmd/artex-strike-maint bench validate
+go run ./cmd/artex-strike-maint bench score --config config.json --scenario <id> --task <id>
+go run ./cmd/artex-strike-maint bench compare --a a.json --b b.json
 ```
 
 项目结构：
 
 ```
-cmd/            程序入口（pojun 主服务 / pojun-hostd 特权助手 / pojun-maint 维护工具）
+cmd/            程序入口（artex-strike 主服务 / artex-strike-hostd 特权助手 / artex-strike-maint 维护工具）
 agent/          多 Agent 层：planner / worker / mainagent / 领域工具（tools_*.go）
 db/             PostgreSQL 唯一存储：schema.sql（幂等迁移）+ 全部表 Store
 server/         HTTP 服务：路由 / 引擎调度 / Manager / 会话 / 报告 / 更新
@@ -1527,7 +1527,7 @@ docs/           设计文档 / 部署手册 / 能力对照
   覆盖情报运营 / 目标闸门 / 攻击链 / 执行面 / 去重合并 / 证据链 / 技能体系 /
   上下文经济 / 评测与回归等整条能力线，与原项目已无代码级关联。
 
-本仓库 fork 自完成上述工作的 [chu0119/Pojun](https://github.com/chu0119/Pojun)，在其基础上进行了韩语化和修改。
+本仓库 fork 自完成上述工作的 [JaewonB37/Artex-Strike](https://github.com/JaewonB37/Artex-Strike)，在其基础上进行了韩语化和修改。
 
 ---
 

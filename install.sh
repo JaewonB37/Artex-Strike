@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# POJUN 설치 / 배포 스크립트 (단일 진입점)
+# ARTEX 설치 / 배포 스크립트 (단일 진입점)
 #
 # 실행 후 배포 방식을 선택하여 해당 절차를 진행하며, --mode로 직접 지정할 수도 있습니다.
 #
@@ -14,11 +14,11 @@
 #
 # 멱등성: 반복 실행 시 프로그램을 업그레이드하며 데이터(config.json / jwt.key / data / 데이터베이스 / .env)를 보존합니다.
 #
-# 제거: 바이너리 systemctl disable --now pojun pojun-hostd && rm -rf /opt/pojun \
-#       /etc/systemd/system/pojun.service /etc/systemd/system/pojun-hostd.service \
-#       /usr/local/bin/pojun-hostd && systemctl daemon-reload
-#       (엔지니어링 리뷰 PJ-008: 기존 안내에서 pojun-hostd 서비스 유닛과 바이너리가 누락되어 제거 시 잔여 파일 발생)
-#       Docker   cd /opt/pojun && docker compose down -v && rm -rf /opt/pojun
+# 제거: 바이너리 systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike \
+#       /etc/systemd/system/artex_strike.service /etc/systemd/system/artex-strike-hostd.service \
+#       /usr/local/bin/artex-strike-hostd && systemctl daemon-reload
+#       (엔지니어링 리뷰 PJ-008: 기존 안내에서 artex-strike-hostd 서비스 유닛과 바이너리가 누락되어 제거 시 잔여 파일 발생)
+#       Docker   cd /opt/artex_strike && docker compose down -v && rm -rf /opt/artex_strike
 #       ⚠️ Docker의 down -v는 데이터베이스 볼륨까지 함께 삭제합니다(모든 작업/발견 항목 복구 불가) — 먼저 백업하세요.
 set -euo pipefail
 
@@ -28,9 +28,9 @@ set -euo pipefail
 export GIT_CONFIG_NOSYSTEM=1 GIT_PROTOCOL_FROM_USER=0 GIT_TERMINAL_PROMPT=0
 
 REPO="JaewonB37/Artex-Strike"
-INSTALL_DIR="/opt/pojun"
-SERVICE="pojun"
-RUN_USER="pojun"
+INSTALL_DIR="/opt/artex_strike"
+SERVICE="artex-strike"
+RUN_USER="artex-strike"
 VERSION="latest"
 MODE="${MODE:-}"
 WITH_TOOLS=0
@@ -47,7 +47,7 @@ INSTALL_PROXY="${INSTALL_PROXY:-${HTTPS_PROXY:-}}"
 # GitHub 가속 미러 접두사 후보(쉼표/세미콜론 구분, 예: https://mirror.example.com).
 # 비우면 내장 후보와 공식 소스만 시도합니다. 미러는 대용량 zip 다운로드 가속에만 사용되며,
 # SHA256SUMS는 항상 공식 소스에서 받습니다(미러 파일은 공식 체크섬을 통과해야만 저장되므로 공급망 신뢰 앵커가 약화되지 않음).
-MIRROR="${POJUN_MIRROR:-}"
+MIRROR="${ARTEX_MIRROR:-}"
 # macOS 기본 bash 3.2(${var,,} 소문자 변환 미지원) 호환을 위해 tr 사용
 IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"
 # 도구 체인 설치 그룹 스위치(choose_tool_groups에서 대화형 변경; ASSUME_YES/기본값=전체 설치)
@@ -55,7 +55,7 @@ TOOLS_BASE=1; TOOLS_PENTEST=1; TOOLS_DOCS=1; TOOLS_GITHUB=1; TOOLS_CATALOG=1
 TOOLS_CHOSEN=0
 ASSUME_YES=0
 UI_LANG=""   # 비어 있음=$LANG에서 자동 감지; ask=대화형 선택; zh-CN/en/ru/ja/ko=명시적 지정
-# 권한 보조 데몬 pojun-hostd 설치 여부(웹「시스템 → 호스트 환경」페이지의 원클릭 설치 제공).
+# 권한 보조 데몬 artex-strike-hostd 설치 여부(웹「시스템 → 호스트 환경」페이지의 원클릭 설치 제공).
 # 기본값은 설치; 웹에서 패키지 설치 기능을 끄려면 --no-installer 사용.
 WITH_INSTALLER=1
 
@@ -71,7 +71,7 @@ die(){  printf '\033[31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
 
 usage(){
   cat <<EOF
-POJUN 설치 스크립트
+ARTEX 설치 스크립트
 
 사용법: $0 [옵션]
 
@@ -85,7 +85,7 @@ POJUN 설치 스크립트
 
 공통:
   --version=VER          버전, 기본값 latest (예: v0.3.20)
-  --dir=PATH             설치 디렉터리 (기본값 /opt/pojun)
+  --dir=PATH             설치 디렉터리 (기본값 /opt/artex_strike)
   --listen=ADDR          리슨 주소 (기본값 127.0.0.1:8787, 로컬 전용; 0.0.0.0:8787은 모든 인터페이스 개방;
                          Docker 방식은 호스트 게시 주소; 포트만 입력 시 127.0.0.1:포트와 동일)
   --proxy=ADDR           트래픽 기록 프록시 주소 (기본값 127.0.0.1:8788)
@@ -94,17 +94,17 @@ POJUN 설치 스크립트
   -h, --help             도움말 표시
 
 바이너리 방식 전용:
-  --user=NAME            실행 사용자 (기본값 pojun)
+  --user=NAME            실행 사용자 (기본값 artex-strike)
   --pg-super=NAME        PostgreSQL 슈퍼유저 (기본값 postgres)
-  --no-installer         권한 보조 데몬 pojun-hostd 미설치 (웹 원클릭 설치 비활성화)
+  --no-installer         권한 보조 데몬 artex-strike-hostd 미설치 (웹 원클릭 설치 비활성화)
 
 리소스 가드레일 (환경 변수, 바이너리/systemd 전용; 앱 내 자동 스케줄링은 설정 페이지에서 별도 제어):
-  POJUN_RESOURCE_LIMITS=0   install.sh가 기록하는 systemd 리소스 제한 비활성화
-  POJUN_MEM_HIGH=16G        메모리 소프트 제한 (기본값 물리 메모리의 65%)
-  POJUN_MEM_MAX=24G         메모리 하드 제한 (기본값 물리 메모리의 80%; 초과 시 OOM이 본 서비스만 종료)
-  POJUN_CPU_QUOTA=6         6코어 → 600% (600% 직접 입력도 가능); 기본값 CPU 코어 수 ×80%
-  POJUN_TASKS_MAX=4096      프로세스/스레드 상한; 0/off = 제한 없음 (기본값 4096)
-  예: sudo POJUN_MEM_MAX=24G POJUN_CPU_QUOTA=600% ./install.sh --mode=binary
+  ARTEX_RESOURCE_LIMITS=0   install.sh가 기록하는 systemd 리소스 제한 비활성화
+  ARTEX_MEM_HIGH=16G        메모리 소프트 제한 (기본값 물리 메모리의 65%)
+  ARTEX_MEM_MAX=24G         메모리 하드 제한 (기본값 물리 메모리의 80%; 초과 시 OOM이 본 서비스만 종료)
+  ARTEX_CPU_QUOTA=6         6코어 → 600% (600% 직접 입력도 가능); 기본값 CPU 코어 수 ×80%
+  ARTEX_TASKS_MAX=4096      프로세스/스레드 상한; 0/off = 제한 없음 (기본값 4096)
+  예: sudo ARTEX_MEM_MAX=24G ARTEX_CPU_QUOTA=600% ./install.sh --mode=binary
 
 Docker 방식 전용:
   --image=REF            이미지 이름 (기본값 $IMAGE)
@@ -152,7 +152,7 @@ ARCH="$(uname -m)"
 if [ "$IS_MAC" = "1" ]; then
   # macOS: brew와 사용자 수준 launchd 모두 현재 사용자 체계이므로 sudo가 전혀 필요 없습니다.
   # 명시적으로 sudo를 쓰면 root의 brew/HOME이 사용자와 불일치하여 서비스가 root의
-  # LaunchAgents에 생성되어 실행되지 않습니다. 기본 디렉터리도 $HOME/pojun을 사용합니다(/opt는 권한 필요).
+  # LaunchAgents에 생성되어 실행되지 않습니다. 기본 디렉터리도 $HOME/artex_strike을 사용합니다(/opt는 권한 필요).
   [ "$(id -u)" = "0" ] && die "macOS에서는 이 스크립트를 직접 실행하세요 (sudo를 붙이지 마세요)"
   case "$ARCH" in
     arm64)  PKG_ARCH="darwin-arm64" ;;
@@ -161,7 +161,7 @@ if [ "$IS_MAC" = "1" ]; then
   esac
   # macOS에서 /opt는 권한이 필요하므로 기본값은 홈 디렉터리이며, --dir 지정 시 우선 적용
   if [ "$DIR_EXPLICIT" != "1" ]; then
-    INSTALL_DIR="$HOME/pojun"
+    INSTALL_DIR="$HOME/artex_strike"
   fi
 else
   [ "$(id -u)" = "0" ] || die "root/sudo 권한으로 실행하세요"
@@ -470,11 +470,11 @@ t(){
     ru:apt.switch) printf 'Переключить apt на зеркало Kakao и повторить? (старые источники сохранены) [y/N]: ' ;;
     ja:apt.switch) printf 'apt ソースを Kakao ミラーに切り替えて再試行しますか？（既存は自動バックアップ）[y/N]: ' ;;
     ko:apt.switch) printf 'apt 소스를 카카오 미러로 전환 후 재시도할까요？（기존 소스 자동 백업）[y/N]: ' ;;
-    zh-CN:port.busy) printf '端口 %s 已被占用：若为旧版 Pojun 服务，安装会自动接管；否则请调整 --listen\n' ;;
-    en:port.busy) printf 'Port %s is already in use: an existing Pojun install will take it over; otherwise adjust --listen\n' ;;
-    ru:port.busy) printf 'Порт %s занят: существующая установка Pojun перехватит его; иначе измените --listen\n' ;;
-    ja:port.busy) printf 'ポート %s は使用中：旧 Pojun ならインストールが引き継ぎます。それ以外は --listen を調整\n' ;;
-    ko:port.busy) printf '포트 %s 사용 중: 기존 Pojun 설치가 인수합니다. 그 외에는 --listen 조정\n' ;;
+    zh-CN:port.busy) printf '端口 %s 已被占用：若为旧版 Artex Strike 服务，安装会自动接管；否则请调整 --listen\n' ;;
+    en:port.busy) printf 'Port %s is already in use: an existing Artex Strike install will take it over; otherwise adjust --listen\n' ;;
+    ru:port.busy) printf 'Порт %s занят: существующая установка Artex Strike перехватит его; иначе измените --listen\n' ;;
+    ja:port.busy) printf 'ポート %s は使用中：旧 Artex Strike ならインストールが引き継ぎます。それ以外は --listen を調整\n' ;;
+    ko:port.busy) printf '포트 %s 사용 중: 기존 Artex Strike 설치가 인수합니다. 그 외에는 --listen 조정\n' ;;
     zh-CN:ready) printf '服务已就绪 → http://%s:%s（首次访问设置管理员密码）\n' ;;
     en:ready) printf 'Service is ready → http://%s:%s (set the admin password on first visit)\n' ;;
     ru:ready) printf 'Сервис готов → http://%s:%s (задайте пароль администратора при первом входе)\n' ;;
@@ -631,25 +631,25 @@ apt_mirror_failover_offer(){
   fi
   [ "$switched" = "1" ] || {
     warn "수동 전환 명령 (참고용):"
-    warn "  sudo cp -r /etc/apt/sources.list.d /tmp/apt-backup-d 2>/dev/null; sudo cp /etc/apt/sources.list /etc/apt/sources.list.pojun-backup"
+    warn "  sudo cp -r /etc/apt/sources.list.d /tmp/apt-backup-d 2>/dev/null; sudo cp /etc/apt/sources.list /etc/apt/sources.list.artex-strike-backup"
     warn "  sudo sed -i -E 's#https?://(archive|security|cn)\.ubuntu\.com#https://mirror.kakao.com#g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null"
     warn "  sudo apt-get update && 이 설치 스크립트를 다시 실행"
     return 1
   }
   local ts="https://mirror.kakao.com/ubuntu/"
   if [ -f /etc/apt/sources.list ]; then
-    cp /etc/apt/sources.list /etc/apt/sources.list.pojun-backup 2>/dev/null || true
+    cp /etc/apt/sources.list /etc/apt/sources.list.artex-strike-backup 2>/dev/null || true
     sed -i -E 's#https?://(archive|security|cn)\.ubuntu\.com#'"$ts"'#g' /etc/apt/sources.list 2>/dev/null || true
   fi
   for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
     [ -f "$f" ] || continue
-    cp "$f" "$f.pojun-backup" 2>/dev/null || true
+    cp "$f" "$f.artex-strike-backup" 2>/dev/null || true
     sed -i -E 's#https?://(archive|security|cn)\.ubuntu\.com#'"$ts"'#g' "$f" 2>/dev/null || true
   done
   local PP=()
   [ -n "$INSTALL_PROXY" ] && PP=(-o "Acquire::http::Proxy=$INSTALL_PROXY" -o "Acquire::https::Proxy=$INSTALL_PROXY")
   apt-get "${PP[@]}" update -qq 2>/dev/null || true
-  ok "apt 소스를 카카오 미러로 전환했습니다 (기존 소스는 *.pojun-backup으로 백업됨)"
+  ok "apt 소스를 카카오 미러로 전환했습니다 (기존 소스는 *.artex-strike-backup으로 백업됨)"
   return 0
 }
 
@@ -901,11 +901,11 @@ normalize_listen(){
 # 안전망을 추가합니다. 허용 형식만 통과시키며 잘못된 값은 unit에 쓰지 않고 즉시 오류를 반환합니다
 # (systemd는 잘못된 값을 조용히 무시해 가드레일 미적용을 알기 어렵습니다).
 #
-#   POJUN_RESOURCE_LIMITS=0     완전 비활성화 (리소스 지시문 미작성)
-#   POJUN_MEM_HIGH=16G          메모리 소프트 제한 (K/M/G/T, 대소문자 및 B 접미사 허용)
-#   POJUN_MEM_MAX=24G           메모리 하드 제한 (초과 시 OOM이 본 서비스만 종료)
-#   POJUN_CPU_QUOTA=6           6코어 → 600%; 600% 직접 입력도 가능
-#   POJUN_TASKS_MAX=4096        프로세스/스레드 상한; 0/off/infinity = 제한 없음
+#   ARTEX_RESOURCE_LIMITS=0     완전 비활성화 (리소스 지시문 미작성)
+#   ARTEX_MEM_HIGH=16G          메모리 소프트 제한 (K/M/G/T, 대소문자 및 B 접미사 허용)
+#   ARTEX_MEM_MAX=24G           메모리 하드 제한 (초과 시 OOM이 본 서비스만 종료)
+#   ARTEX_CPU_QUOTA=6           6코어 → 600%; 600% 직접 입력도 가능
+#   ARTEX_TASKS_MAX=4096        프로세스/스레드 상한; 0/off/infinity = 제한 없음
 # >>> RESOURCE_HELPERS
 # normalize_mem_limit: systemd가 허용하는 크기(예: 16G)로 정규화; 빈 값=미설정; 1=잘못된 형식.
 normalize_mem_limit(){
@@ -963,26 +963,26 @@ normalize_tasks_max(){
 build_resource_limits(){
   local mem_total_mb="${1:-}" cpu_cores="${2:-}"
   local enabled
-  enabled=$(printf '%s' "${POJUN_RESOURCE_LIMITS:-1}" | tr '[:lower:]' '[:upper:]')
+  enabled=$(printf '%s' "${ARTEX_RESOURCE_LIMITS:-1}" | tr '[:lower:]' '[:upper:]')
   case "$enabled" in
     0|OFF|NO|FALSE) printf ''; return 0 ;;
   esac
 
   local mem_high mem_max cpu_quota tasks_max
-  if ! mem_high=$(normalize_mem_limit "${POJUN_MEM_HIGH:-}"); then
-    printf 'POJUN_MEM_HIGH 형식이 잘못되었습니다 (예: 16G / 16384M)\n' >&2
+  if ! mem_high=$(normalize_mem_limit "${ARTEX_MEM_HIGH:-}"); then
+    printf 'ARTEX_MEM_HIGH 형식이 잘못되었습니다 (예: 16G / 16384M)\n' >&2
     return 1
   fi
-  if ! mem_max=$(normalize_mem_limit "${POJUN_MEM_MAX:-}"); then
-    printf 'POJUN_MEM_MAX 형식이 잘못되었습니다 (예: 24G / 24576M)\n' >&2
+  if ! mem_max=$(normalize_mem_limit "${ARTEX_MEM_MAX:-}"); then
+    printf 'ARTEX_MEM_MAX 형식이 잘못되었습니다 (예: 24G / 24576M)\n' >&2
     return 1
   fi
-  if ! cpu_quota=$(normalize_cpu_quota "${POJUN_CPU_QUOTA:-}"); then
-    printf 'POJUN_CPU_QUOTA 형식이 잘못되었습니다 (예: 6 또는 600%%)\n' >&2
+  if ! cpu_quota=$(normalize_cpu_quota "${ARTEX_CPU_QUOTA:-}"); then
+    printf 'ARTEX_CPU_QUOTA 형식이 잘못되었습니다 (예: 6 또는 600%%)\n' >&2
     return 1
   fi
-  if ! tasks_max=$(normalize_tasks_max "${POJUN_TASKS_MAX:-4096}"); then
-    printf 'POJUN_TASKS_MAX 형식이 잘못되었습니다 (양의 정수, 0/off=제한 없음)\n' >&2
+  if ! tasks_max=$(normalize_tasks_max "${ARTEX_TASKS_MAX:-4096}"); then
+    printf 'ARTEX_TASKS_MAX 형식이 잘못되었습니다 (양의 정수, 0/off=제한 없음)\n' >&2
     return 1
   fi
 
@@ -1013,7 +1013,7 @@ warn_legacy_exposure(){
   case "$MODE" in
     binary)
       if [ "$IS_MAC" = "1" ]; then
-        local plist="$HOME/Library/LaunchAgents/com.pojun.plist"
+        local plist="$HOME/Library/LaunchAgents/com.artex-strike.plist"
         [ -f "$plist" ] || return 0
         # 이전 plist는 -addr를 전달하지 않아 start.sh가 기본값 :8787을 사용했습니다.
         # -addr가 있더라도 주소 자체가 루프백인지 확인해야 합니다.
@@ -1115,9 +1115,9 @@ resolve_version(){
 # ── Release 패키지 다운로드 및 검증 (바이너리는 실행 파일, Docker는 skills에 필요) ──
 # 고정 임시 디렉터리 사용(mktemp 랜덤 디렉터리 대신): 스크립트 재실행 시에도 이어받기가
 # 동작하도록 합니다. 시작 시 7일 지난 잔여물을 정리하며 설치 완료 후 삭제합니다.
-TMP="/var/tmp/pojun-install-${PKG_ARCH}"
+TMP="/var/tmp/artex-strike-install-${PKG_ARCH}"
 mkdir -p "$TMP" 2>/dev/null || TMP="$(mktemp -d)"
-find /var/tmp -maxdepth 1 -name 'pojun-install-*' -mtime +7 -exec rm -rf {} \; 2>/dev/null || true
+find /var/tmp -maxdepth 1 -name 'artex-strike-install-*' -mtime +7 -exec rm -rf {} \; 2>/dev/null || true
 
 # mirror_candidates: MIRROR(쉼표/세미콜론 구분) + 내장 후보를 줄바꿈 구분 목록으로 정리합니다.
 mirror_candidates(){
@@ -1153,12 +1153,12 @@ MIRRORS
 fetch_release(){
   resolve_version
   ok "대상 버전: $VERSION"
-  local zip="pojun-${VERSION#v}-${PKG_ARCH}.zip"
+  local zip="artex-strike-${VERSION#v}-${PKG_ARCH}.zip"
   info "$zip 다운로드 중"
   # 원본 파일명으로 저장해야 sha256sum -c가 SHA256SUMS의 파일명과 일치시킬 수 있습니다.
   # -C -는 이어받기 옵션이며, 고정 TMP를 사용해 재실행 시 중단 지점부터 이어받습니다.
   fetch_asset "$zip" \
-    || die "$zip 다운로드 실패 (네트워크 연결 불가 또는 프록시 불안정. --install-proxy로 프록시 지정 또는 POJUN_MIRROR로 미러 지정 가능. 받은 부분은 $TMP에 보존되어 재실행 시 이어받습니다)"
+    || die "$zip 다운로드 실패 (네트워크 연결 불가 또는 프록시 불안정. --install-proxy로 프록시 지정 또는 ARTEX_MIRROR로 미러 지정 가능. 받은 부분은 $TMP에 보존되어 재실행 시 이어받습니다)"
 
   # SHA256SUMS는 공급망 무결성 검증 근거이므로 가져오지 못하면 미검증 바이너리 설치를 거부합니다.
   # 항상 공식 소스에서 다운로드합니다.
@@ -1180,14 +1180,14 @@ deploy_binary(){
   command -v unzip   >/dev/null 2>&1 || { apt-get install -y unzip >/dev/null 2>&1 || dnf install -y unzip >/dev/null 2>&1 || die "unzip이 필요합니다"; }
 
   fetch_release
-  local src="$TMP/unpack/pojun-${VERSION#v}-${PKG_ARCH}"
+  local src="$TMP/unpack/artex-strike-${VERSION#v}-${PKG_ARCH}"
   [ -d "$src" ] || die "배포 패키지 구조 이상: $src를 찾을 수 없습니다"
 
   mkdir -p "$INSTALL_DIR"
   # 프로그램/skills 덮어쓰기; config.json / jwt.key / data는 zip에 포함되지 않아 보존됩니다.
   # 실행 중인 바이너리에 직접 cp하면 Linux에서 ETXTBSY("Text file busy")가 발생하므로
   # 같은 디렉터리에 임시 파일로 복사한 뒤 rename으로 교체합니다.
-  for b in pojun pojun-hostd pojun-maint; do
+  for b in artex-strike artex-strike-hostd artex-strike-maint; do
     [ -f "$src/$b" ] || continue
     cp "$src/$b" "$INSTALL_DIR/.$b.new"
     chmod +x "$INSTALL_DIR/.$b.new"
@@ -1196,11 +1196,11 @@ deploy_binary(){
   # 나머지 파일(skills / README / start.sh / config.example.json) 덮어쓰기
   for f in "$src"/*; do
     base="$(basename "$f")"
-    case "$base" in pojun|pojun-hostd|pojun-maint) continue ;; esac
+    case "$base" in artex-strike|artex-strike-hostd|artex-strike-maint) continue ;; esac
     cp -r "$f" "$INSTALL_DIR/"
   done
   chmod +x "$INSTALL_DIR/start.sh"
-  ok "프로그램 준비 완료: $INSTALL_DIR/pojun"
+  ok "프로그램 준비 완료: $INSTALL_DIR/artex_strike"
 
   # 실행 사용자
   if ! id "$RUN_USER" >/dev/null 2>&1; then
@@ -1231,31 +1231,31 @@ deploy_binary(){
     systemctl is-active --quiet postgresql || systemctl start postgresql
     local DB_PASS
     DB_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
-    # pojun 역할이 이미 존재하면 비밀번호를 새로 생성된 값으로 동기화합니다.
+    # artex-strike 역할이 이미 존재하면 비밀번호를 새로 생성된 값으로 동기화합니다.
     # (기존 config.json이 없는 최초 설치 분기에서만 실행되므로 기존 설치의 비밀번호는 덮어쓰지 않습니다.)
-    if sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='pojun'" | grep -q 1; then
-      info "데이터베이스 역할 pojun이 이미 존재합니다. 비밀번호를 동기화합니다"
-      sudo -u "$PG_SUPER" psql -c "ALTER ROLE pojun LOGIN PASSWORD '$DB_PASS'" >/dev/null
+    if sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex-strike'" | grep -q 1; then
+      info "데이터베이스 역할 artex-strike이 이미 존재합니다. 비밀번호를 동기화합니다"
+      sudo -u "$PG_SUPER" psql -c "ALTER ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     else
-      sudo -u "$PG_SUPER" psql -c "CREATE ROLE pojun LOGIN PASSWORD '$DB_PASS'"
+      sudo -u "$PG_SUPER" psql -c "CREATE ROLE artex-strike LOGIN PASSWORD '$DB_PASS'"
     fi
-    sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_database WHERE datname='pojun'" | grep -q 1 \
-      || sudo -u "$PG_SUPER" createdb -O pojun pojun
+    sudo -u "$PG_SUPER" psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex-strike'" | grep -q 1 \
+      || sudo -u "$PG_SUPER" createdb -O artex-strike artex-strike
     cat > "$INSTALL_DIR/config.json" <<JSON
 {
   "database": {
     "host": "127.0.0.1",
     "port": 5432,
-    "user": "pojun",
+    "user": "artex-strike",
     "password": "$DB_PASS",
-    "dbname": "pojun",
+    "dbname": "artex-strike",
     "sslmode": "disable"
   }$UI_JSON
 }
 JSON
     chown "$RUN_USER:$RUN_USER" "$INSTALL_DIR/config.json"
     chmod 600 "$INSTALL_DIR/config.json"
-    ok "데이터베이스 pojun 준비 완료 (비밀번호가 config.json에 기록됨, 권한 600)"
+    ok "데이터베이스 artex-strike 준비 완료 (비밀번호가 config.json에 기록됨, 권한 600)"
   else
     ok "기존 config.json 유지 (업그레이드 시 덮어쓰지 않음)"
   fi
@@ -1273,13 +1273,13 @@ JSON
   RES_MEM_TOTAL_MB=$(awk '/^MemTotal:/{printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || true)
   RES_CPU_CORES=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || true)
   if ! RESOURCE_LIMITS=$(build_resource_limits "$RES_MEM_TOTAL_MB" "$RES_CPU_CORES"); then
-    die "리소스 가드레일 인자가 잘못되었습니다: POJUN_MEM_HIGH / POJUN_MEM_MAX / POJUN_CPU_QUOTA / POJUN_TASKS_MAX를 확인하세요"
+    die "리소스 가드레일 인자가 잘못되었습니다: ARTEX_MEM_HIGH / ARTEX_MEM_MAX / ARTEX_CPU_QUOTA / ARTEX_TASKS_MAX를 확인하세요"
   fi
   # 덮어쓰기 전에 기존 unit이 모든 인터페이스를 리슨하는지 확인
   warn_legacy_exposure
   cat > "/etc/systemd/system/${SERVICE}.service" <<UNIT
 [Unit]
-Description=POJUN - AI Autonomous Penetration Testing System
+Description=ARTEX - AI Autonomous Penetration Testing System
 Documentation=https://github.com/${REPO}
 After=network-online.target postgresql.service
 Wants=network-online.target postgresql.service
@@ -1351,7 +1351,7 @@ UNIT
 # Linux 버전과의 차이점:
 #   - 패키지 관리자: apt/dnf → Homebrew (postgresql@16 formula 사용, 현재 사용자가 슈퍼유저)
 #   - 서비스 관리: systemd → launchd (LaunchAgents plist로 start.sh 실행, KeepAlive)
-#   - pojun-hostd 미설치, 시스템 사용자 미생성, 전 과정 현재 사용자 권한(sudo 불필요)
+#   - artex-strike-hostd 미설치, 시스템 사용자 미생성, 전 과정 현재 사용자 권한(sudo 불필요)
 deploy_binary_darwin(){
   # Homebrew가 없으면 공식 설치 스크립트로 설치
   if ! command -v brew >/dev/null 2>&1; then
@@ -1386,11 +1386,11 @@ deploy_binary_darwin(){
   export PGDATABASE=postgres
 
   fetch_release
-  local src="$TMP/unpack/pojun-${VERSION#v}-${PKG_ARCH}"
+  local src="$TMP/unpack/artex-strike-${VERSION#v}-${PKG_ARCH}"
   [ -d "$src" ] || die "배포 패키지 구조 이상: $src를 찾을 수 없습니다"
 
   mkdir -p "$INSTALL_DIR"
-  for b in pojun pojun-hostd pojun-maint; do
+  for b in artex-strike artex-strike-hostd artex-strike-maint; do
     [ -f "$src/$b" ] || continue
     cp "$src/$b" "$INSTALL_DIR/.$b.new"
     chmod +x "$INSTALL_DIR/.$b.new"
@@ -1399,45 +1399,45 @@ deploy_binary_darwin(){
   local f base
   for f in "$src"/*; do
     base="$(basename "$f")"
-    case "$base" in pojun|pojun-hostd|pojun-maint) continue ;; esac
+    case "$base" in artex-strike|artex-strike-hostd|artex-strike-maint) continue ;; esac
     cp -r "$f" "$INSTALL_DIR/"
   done
   chmod +x "$INSTALL_DIR/start.sh"
-  ok "프로그램 준비 완료: $INSTALL_DIR/pojun"
+  ok "프로그램 준비 완료: $INSTALL_DIR/artex_strike"
 
   # config.json (최초 설치 시에만; 업그레이드 시 덮어쓰지 않음)
   if [ ! -f "$INSTALL_DIR/config.json" ]; then
     local DB_PASS
     DB_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
     # brew의 PostgreSQL 슈퍼유저는 현재 사용자이므로 sudo -u postgres 불필요
-    if psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='pojun'" 2>/dev/null | grep -q 1; then
-      info "데이터베이스 역할 pojun이 이미 존재합니다. 비밀번호를 동기화합니다"
-      psql -c "ALTER ROLE pojun LOGIN PASSWORD '$DB_PASS'" >/dev/null
+    if psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex-strike'" 2>/dev/null | grep -q 1; then
+      info "데이터베이스 역할 artex-strike이 이미 존재합니다. 비밀번호를 동기화합니다"
+      psql -c "ALTER ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     else
-      psql -c "CREATE ROLE pojun LOGIN PASSWORD '$DB_PASS'" >/dev/null
+      psql -c "CREATE ROLE artex-strike LOGIN PASSWORD '$DB_PASS'" >/dev/null
     fi
-    psql -tAc "SELECT 1 FROM pg_database WHERE datname='pojun'" 2>/dev/null | grep -q 1       || createdb -O pojun pojun
+    psql -tAc "SELECT 1 FROM pg_database WHERE datname='artex-strike'" 2>/dev/null | grep -q 1       || createdb -O artex-strike artex-strike
     cat > "$INSTALL_DIR/config.json" <<JSON
 {
   "database": {
     "host": "127.0.0.1",
     "port": 5432,
-    "user": "pojun",
+    "user": "artex-strike",
     "password": "$DB_PASS",
-    "dbname": "pojun",
+    "dbname": "artex-strike",
     "sslmode": "disable"
   }$UI_JSON
 }
 JSON
     chmod 600 "$INSTALL_DIR/config.json"
-    ok "데이터베이스 pojun 준비 완료 (비밀번호가 config.json에 기록됨, 권한 600)"
+    ok "데이터베이스 artex-strike 준비 완료 (비밀번호가 config.json에 기록됨, 권한 600)"
   else
     ok "기존 config.json 유지 (업그레이드 시 덮어쓰지 않음)"
   fi
 
   # launchd 사용자 수준 서비스 (부팅 시 자동 실행 + KeepAlive 크래시 복구)
   # set -u 환경에서 같은 줄 local 참조로 인한 unbound variable을 피하기 위해 분리 선언합니다.
-  local PLIST_LABEL="com.pojun"
+  local PLIST_LABEL="com.artex-strike"
   local PLIST_DIR="$HOME/Library/LaunchAgents"
   local PLIST="$PLIST_DIR/$PLIST_LABEL.plist"
   mkdir -p "$PLIST_DIR"
@@ -1461,8 +1461,8 @@ JSON
   <key>WorkingDirectory</key><string>$INSTALL_DIR</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>$INSTALL_DIR/pojun.launchd.log</string>
-  <key>StandardErrorPath</key><string>$INSTALL_DIR/pojun.launchd.log</string>
+  <key>StandardOutPath</key><string>$INSTALL_DIR/artex_strike.launchd.log</string>
+  <key>StandardErrorPath</key><string>$INSTALL_DIR/artex_strike.launchd.log</string>
 </dict>
 </plist>
 PLIST
@@ -1492,8 +1492,8 @@ except Exception:
     d = {}
 host = str(d.get("host") or "127.0.0.1")
 port = str(d.get("port") or 5432)
-user = str(d.get("user") or "pojun")
-dbname = str(d.get("dbname") or "pojun")
+user = str(d.get("user") or "artex-strike")
+dbname = str(d.get("dbname") or "artex-strike")
 password = str(d.get("password") or "")
 
 # SQL 문자열 리터럴 이스케이프(작은따옴표 이중화). 프록시 주소는 이미 URL 형식 검증을 통과했습니다.
@@ -1518,21 +1518,21 @@ PYEOF
   fi
 }
 
-# ── 권한 설치 보조 데몬 pojun-hostd ─────────────────────
+# ── 권한 설치 보조 데몬 artex-strike-hostd ─────────────────────
 # 메인 서비스 유닛은 NoNewPrivileges + ProtectSystem=strict로 권한 상승과 /usr 쓰기가 불가하므로
 # 원클릭 설치를 위해 별도 root 보조 데몬을 사용합니다. Unix socket만 리슨하며
 # hosttools의 화이트리스트 도구 ID만 허용하고 임의 명령은 받지 않습니다.
 install_hostd(){
-  if [ ! -f "$INSTALL_DIR/pojun-hostd" ]; then
-    warn "배포 패키지에 pojun-hostd가 없습니다 (구버전 패키지). 건너뜁니다. 환경 점검은 가능하나 원클릭 설치는 사용할 수 없습니다"
+  if [ ! -f "$INSTALL_DIR/artex-strike-hostd" ]; then
+    warn "배포 패키지에 artex-strike-hostd가 없습니다 (구버전 패키지). 건너뜁니다. 환경 점검은 가능하나 원클릭 설치는 사용할 수 없습니다"
     return 0
   fi
   # 실행 중인 바이너리 교체 시 ETXTBSY를 피하기 위해 임시 파일 생성 후 rename
-  install -m 0755 "$INSTALL_DIR/pojun-hostd" /usr/local/bin/.pojun-hostd.new
-  mv -f /usr/local/bin/.pojun-hostd.new /usr/local/bin/pojun-hostd
+  install -m 0755 "$INSTALL_DIR/artex-strike-hostd" /usr/local/bin/.artex-strike-hostd.new
+  mv -f /usr/local/bin/.artex-strike-hostd.new /usr/local/bin/artex-strike-hostd
   cat > "/etc/systemd/system/${SERVICE}-hostd.service" <<UNIT
 [Unit]
-Description=POJUN host tool installer (privileged helper)
+Description=ARTEX host tool installer (privileged helper)
 Documentation=https://github.com/${REPO}
 After=network-online.target
 Wants=network-online.target
@@ -1540,18 +1540,18 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/pojun-hostd -socket /run/pojun/hostd.sock -socket-group ${RUN_USER}
+ExecStart=/usr/local/bin/artex-strike-hostd -socket /run/artex_strike/hostd.sock -socket-group ${RUN_USER}
 ${INSTALL_PROXY_ENV}
 Restart=always
 RestartSec=5
 # 점진적 재시작 백오프(메인 서비스 유닛과 동일; 구버전 systemd는 알 수 없는 키 무시)
 RestartSteps=5
 RestartMaxDelaySec=120
-# /run/pojun은 systemd가 생성/정리하며 소켓 권한은 0660 root:${RUN_USER}로 조정됩니다.
-RuntimeDirectory=pojun
+# /run/artex_strike은 systemd가 생성/정리하며 소켓 권한은 0660 root:${RUN_USER}로 조정됩니다.
+RuntimeDirectory=artex-strike
 RuntimeDirectoryMode=0755
 # ACME 임시 허용 lease를 hostd 재시작 이후에도 유지하기 위한 상태 디렉터리(hostd/firewall.go 참고)
-StateDirectory=pojun-hostd
+StateDirectory=artex-strike-hostd
 StateDirectoryMode=0700
 # apt/dnf 실행 및 /usr/local/bin 쓰기가 필요하므로 루트를 읽기 전용으로 잠그지 않습니다.
 # NoNewPrivileges를 의도적으로 설정하지 않음: 설정 시 apt가 _apt 사용자로 권한을 낮출 때
@@ -1579,7 +1579,7 @@ UNIT
   systemctl enable "${SERVICE}-hostd" 2>/dev/null || true
   # 이미 실행 중일 때도 새 바이너리를 반영하도록 명시적 restart
   systemctl restart "${SERVICE}-hostd"
-  ok "설치 보조 데몬 시작 완료 (${SERVICE}-hostd) → socket /run/pojun/hostd.sock"
+  ok "설치 보조 데몬 시작 완료 (${SERVICE}-hostd) → socket /run/artex_strike/hostd.sock"
 }
 
 # ══════════════════════════════════════════════════
@@ -1593,7 +1593,7 @@ deploy_docker(){
 
   # skills를 컨테이너에 마운트: 빈 디렉터리 마운트 시 이미지 내 /app/skills가 가려지므로 배포 패키지에서 먼저 복사합니다.
   fetch_release
-  local src="$TMP/unpack/pojun-${VERSION#v}-${PKG_ARCH}"
+  local src="$TMP/unpack/artex-strike-${VERSION#v}-${PKG_ARCH}"
   mkdir -p "$INSTALL_DIR/data" "$INSTALL_DIR/skills"
   if [ ! -f "$INSTALL_DIR/skills/.keep" ] && [ -z "$(ls -A "$INSTALL_DIR/skills" 2>/dev/null)" ]; then
     [ -d "$src/skills" ] && cp -r "$src/skills/." "$INSTALL_DIR/skills/"
@@ -1605,12 +1605,12 @@ deploy_docker(){
     local PG_PASS
     PG_PASS="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
     cat > "$INSTALL_DIR/.env" <<ENV
-POSTGRES_USER=pojun
+POSTGRES_USER=artex_strike
 POSTGRES_PASSWORD=$PG_PASS
-POSTGRES_DB=pojun
-POJUN_IMAGE=$IMAGE
-POJUN_TAG=$VERSION
-POJUN_INSTALL_PROXY=$INSTALL_PROXY
+POSTGRES_DB=artex_strike
+ARTEX_IMAGE=$IMAGE
+ARTEX_TAG=$VERSION
+ARTEX_INSTALL_PROXY=$INSTALL_PROXY
 ENV
     chmod 600 "$INSTALL_DIR/.env"
     ok "$INSTALL_DIR/.env 생성 완료 (랜덤 DB 비밀번호 포함, 권한 600)"
@@ -1618,10 +1618,10 @@ ENV
     ok "기존 .env 유지 (업그레이드 시 덮어쓰지 않음)"
     # 프록시 설정은 업그레이드 시에도 현재 설치 옵션에 맞게 동기화합니다.
     if [ -n "$INSTALL_PROXY" ]; then
-      if grep -q '^POJUN_INSTALL_PROXY=' "$INSTALL_DIR/.env"; then
-        sed -i "s|^POJUN_INSTALL_PROXY=.*|POJUN_INSTALL_PROXY=$INSTALL_PROXY|" "$INSTALL_DIR/.env"
+      if grep -q '^ARTEX_INSTALL_PROXY=' "$INSTALL_DIR/.env"; then
+        sed -i "s|^ARTEX_INSTALL_PROXY=.*|ARTEX_INSTALL_PROXY=$INSTALL_PROXY|" "$INSTALL_DIR/.env"
       else
-        printf 'POJUN_INSTALL_PROXY=%s\n' "$INSTALL_PROXY" >> "$INSTALL_DIR/.env"
+        printf 'ARTEX_INSTALL_PROXY=%s\n' "$INSTALL_PROXY" >> "$INSTALL_DIR/.env"
       fi
       ok ".env의 설치 프록시를 동기화했습니다"
     fi
@@ -1639,36 +1639,36 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: \${POSTGRES_USER:-pojun}
+      POSTGRES_USER: \${POSTGRES_USER:-artex-strike}
       POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?.env 파일에 POSTGRES_PASSWORD를 설정하세요}
-      POSTGRES_DB: \${POSTGRES_DB:-pojun}
+      POSTGRES_DB: \${POSTGRES_DB:-artex-strike}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-pojun} -d \${POSTGRES_DB:-pojun}"]
+      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-artex-strike} -d \${POSTGRES_DB:-artex-strike}"]
       interval: 5s
       timeout: 3s
       retries: 10
     restart: unless-stopped
 
-  pojun:
-    image: \${POJUN_IMAGE}:\${POJUN_TAG}
+  artex-strike:
+    image: \${ARTEX_IMAGE}:\${ARTEX_TAG}
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      POJUN_PG_DSN: postgres://\${POSTGRES_USER:-pojun}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-pojun}?sslmode=disable
+      ARTEX_PG_DSN: postgres://\${POSTGRES_USER:-artex-strike}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-artex-strike}?sslmode=disable
       ANTHROPIC_API_KEY: \${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: \${OPENAI_API_KEY:-}
-      POJUN_LLM_PROVIDER: \${POJUN_LLM_PROVIDER:-}
-      POJUN_LLM_MODEL: \${POJUN_LLM_MODEL:-}
-      POJUN_LLM_BASE_URL: \${POJUN_LLM_BASE_URL:-}
-      POJUN_LLM_PROXY: \${POJUN_LLM_PROXY:-}
+      ARTEX_LLM_PROVIDER: \${ARTEX_LLM_PROVIDER:-}
+      ARTEX_LLM_MODEL: \${ARTEX_LLM_MODEL:-}
+      ARTEX_LLM_BASE_URL: \${ARTEX_LLM_BASE_URL:-}
+      ARTEX_LLM_PROXY: \${ARTEX_LLM_PROXY:-}
       # 업데이트 전용 프록시: 버전 확인/패키지 다운로드/hostd 업그레이드에만 적용됩니다.
       # 비어 있으면 설치 프록시 → 전역 프록시 → 직접 연결 순으로 폴백합니다.
-      POJUN_UPDATE_PROXY: \${POJUN_UPDATE_PROXY:-}
+      ARTEX_UPDATE_PROXY: \${ARTEX_UPDATE_PROXY:-}
       # 설치 프록시: 호스트 환경 페이지의 원클릭 설치 및 백그라운드 인텔리전스 동기화용.
-      POJUN_INSTALL_PROXY: \${POJUN_INSTALL_PROXY:-}
+      ARTEX_INSTALL_PROXY: \${ARTEX_INSTALL_PROXY:-}
     ports:
       - "${PORTMAP}"
       - "127.0.0.1:${PROXY_PORT}:8788"
@@ -1771,16 +1771,16 @@ install_tools(){
 # ── catalog 사전 설치: hostd의 화이트리스트 레시피와 직렬 큐 재사용 ──────────
 # 마지막 단계에 배치해 apt 기본 패키지 및 GitHub 도구가 설치되지 않은 항목만 멱등적으로 보충합니다.
 install_catalog_tools(){
-  local bin="/usr/local/bin/pojun-hostd"
+  local bin="/usr/local/bin/artex-strike-hostd"
   if [ ! -x "$bin" ]; then
-    warn "  pojun-hostd가 설치되지 않아 catalog 사전 설치를 건너뜁니다 (웹에서는 원클릭 설치 가능)"
+    warn "  artex-strike-hostd가 설치되지 않아 catalog 사전 설치를 건너뜁니다 (웹에서는 원클릭 설치 가능)"
     return 0
   fi
   info "catalog 기준으로 누락 도구 사전 설치 중 (최초 실행 시 시간이 걸릴 수 있음)..."
   local was_active=0
-  if systemctl is-active --quiet pojun-hostd 2>/dev/null; then
+  if systemctl is-active --quiet artex-strike-hostd 2>/dev/null; then
     was_active=1
-    systemctl stop pojun-hostd 2>/dev/null || true
+    systemctl stop artex-strike-hostd 2>/dev/null || true
   fi
   # 불안정 네트워크를 고려해 실패 항목을 최대 3회 자동 재시도합니다(이미 설치된 항목은 건너뜀).
   local attempt ok_any=0
@@ -1798,7 +1798,7 @@ install_catalog_tools(){
   if [ "$ok_any" != "1" ]; then
     warn "catalog 도구 사전 설치에 일부 실패 항목이 남았습니다. 웹「시스템 → 호스트 환경」에서 개별 재시도할 수 있습니다"
   fi
-  [ "$was_active" = "1" ] && systemctl start pojun-hostd 2>/dev/null || true
+  [ "$was_active" = "1" ] && systemctl start artex-strike-hostd 2>/dev/null || true
 }
 
 # ── 공문서 글꼴: 보고서 PDF 렌더링용 ────────────────────────
@@ -1996,7 +1996,7 @@ uv|uv"
 }
 
 # Playwright MCP: browser MCP는 `npx @playwright/mcp`로 실행되므로 node+npx 및 chromium 사전 배치가 필요합니다.
-# pojun 서비스 사용자가 접근할 수 있도록 /opt/ms-playwright에 설치합니다.
+# artex-strike 서비스 사용자가 접근할 수 있도록 /opt/ms-playwright에 설치합니다.
 install_browser_mcp(){
   command -v node >/dev/null 2>&1 || { warn "  node가 없어 browser MCP 설치를 건너뜁니다"; return 0; }
   command -v npm >/dev/null 2>&1 || { warn "  npm이 없어 browser MCP 설치를 건너뜁니다"; return 0; }
@@ -2104,8 +2104,8 @@ for _n in $(seq 1 30); do
     t next.steps
     if [ "$MODE" = "binary" ]; then
       if [ "$IS_MAC" = "1" ]; then
-        tail -5 "$INSTALL_DIR/pojun.launchd.log" 2>/dev/null || true
-        info "서비스 관리: launchctl kickstart -k gui/$(id -u)/com.pojun (재시작) | launchctl bootout gui/$(id -u)/com.pojun (중지) | tail -f $INSTALL_DIR/pojun.launchd.log (로그)"
+        tail -5 "$INSTALL_DIR/artex_strike.launchd.log" 2>/dev/null || true
+        info "서비스 관리: launchctl kickstart -k gui/$(id -u)/com.artex-strike (재시작) | launchctl bootout gui/$(id -u)/com.artex-strike (중지) | tail -f $INSTALL_DIR/artex_strike.launchd.log (로그)"
       else
         systemctl --no-pager status "$SERVICE" | head -5
       fi
@@ -2120,7 +2120,7 @@ for _n in $(seq 1 30); do
 done
 if [ "$MODE" = "binary" ]; then
   if [ "$IS_MAC" = "1" ]; then
-    warn "60초 내에 준비되지 않았습니다. 로그 확인: tail -n 50 $INSTALL_DIR/pojun.launchd.log"
+    warn "60초 내에 준비되지 않았습니다. 로그 확인: tail -n 50 $INSTALL_DIR/artex_strike.launchd.log"
   else
     warn "60초 내에 준비되지 않았습니다. 로그 확인: journalctl -u $SERVICE -n 50"
   fi

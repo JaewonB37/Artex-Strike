@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/chu0119/pojun/selfupdate"
+	"github.com/JaewonB37/Artex-Strike/selfupdate"
 )
 
 // ValidVersionTag는 tag가 허용되는 버전 형태인지 알려준다. 검사 구현은 selfupdate에 두어
@@ -72,10 +72,10 @@ func (s *Server) UpgradeSelf(ctx context.Context, tag, proxy string, mirrors []s
 	}
 	defer func() { _ = os.Remove(zipPath) }()
 
-	tmp := filepath.Join(dir, ".pojun-hostd.new")
+	tmp := filepath.Join(dir, ".artex-strike-hostd.new")
 	defer func() { _ = os.Remove(tmp) }()
-	if err := selfupdate.ExtractMember(zipPath, "pojun-hostd", tmp); err != nil {
-		return fmt.Errorf("배포 패키지에 pojun-hostd가 없음: %w", err)
+	if err := selfupdate.ExtractMember(zipPath, "artex-strike-hostd", tmp); err != nil {
+		return fmt.Errorf("배포 패키지에 artex-strike-hostd가 없음: %w", err)
 	}
 	if err := selfupdate.SmokeTestBinary(tmp, "-version"); err != nil {
 		return fmt.Errorf("새 버전을 현재 시스템에서 실행할 수 없음: %w", err)

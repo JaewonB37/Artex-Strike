@@ -46,8 +46,8 @@ CPU와 메모리를 모두 점유당하고, 대형 머신은 장시간 자원을
   추정하고 설정 페이지에 「과대 추정될 수 있으므로 `mem_limit`/`cpus` 설정을 권장」 경고를 표시합니다.
 - 비-Linux: CPU 코어 수만 탐지합니다. 메모리/디스크/로드는 알 수 없음(unknown)으로 표시하며, 플랜은 8G 기준으로 보수적 추정 후 경고를 출력합니다.
 - 어떤 단일 항목 탐지가 실패하더라도 `warnings`에만 추가하고 **기동을 차단하지 않으며**, 시스템 설정을 수정하지 않습니다.
-- 환경변수 `POJUN_RESOURCE_PROC` / `POJUN_RESOURCE_SYSFS`로 탐지 루트 경로를 재정의할 수 있습니다
-  (테스트 또는 비표준 마운트용). `POJUN_RESOURCE_CONTAINER=1`은 컨테이너 환경으로 강제 처리합니다.
+- 환경변수 `ARTEX_RESOURCE_PROC` / `ARTEX_RESOURCE_SYSFS`로 탐지 루트 경로를 재정의할 수 있습니다
+  (테스트 또는 비표준 마운트용). `ARTEX_RESOURCE_CONTAINER=1`은 컨테이너 환경으로 강제 처리합니다.
 
 ## 4. 플랜 등급
 
@@ -96,8 +96,8 @@ CPU와 메모리를 모두 점유당하고, 대형 머신은 장시간 자원을
   `MemoryHigh/MemoryMax/CPUQuota/TasksMax`를 기록하며, 환경변수로 재정의하거나 끌 수 있습니다.
 
   ```bash
-  sudo POJUN_MEM_HIGH=16G POJUN_MEM_MAX=24G POJUN_CPU_QUOTA=600% ./install.sh --mode=binary
-  sudo POJUN_RESOURCE_LIMITS=0 ./install.sh --mode=binary   # 리소스 제한 지시어를 추가하지 않음
+  sudo ARTEX_MEM_HIGH=16G ARTEX_MEM_MAX=24G ARTEX_CPU_QUOTA=600% ./install.sh --mode=binary
+  sudo ARTEX_RESOURCE_LIMITS=0 ./install.sh --mode=binary   # 리소스 제한 지시어를 추가하지 않음
   ```
 
   입력 값은 정규화됩니다: `16g`/`16GB` → `16G`, `6` → `600%`, `0/off` → `TasksMax` 미기록.
@@ -120,8 +120,8 @@ CPU와 메모리를 모두 점유당하고, 대형 머신은 장시간 자원을
 1. 설정 페이지에서 「자동 튜닝 활성화」를 끄고 수동 재정의를 비우면 즉시 기본 동작으로 복귀합니다(작업 제한 해제,
    스캔 스케일링 해제, worker는 명시적 설정 값 또는 3으로 복귀).
 2. systemd 기존 배포: `sudo ./scripts/apply-systemd-limits.sh --disable` 실행 후
-   `systemctl daemon-reload && systemctl restart pojun`.
-3. 재설치 시 `POJUN_RESOURCE_LIMITS=0`을 지정하면 시스템 수준 리소스 지시어를 작성하지 않습니다.
+   `systemctl daemon-reload && systemctl restart artex-strike`.
+3. 재설치 시 `ARTEX_RESOURCE_LIMITS=0`을 지정하면 시스템 수준 리소스 지시어를 작성하지 않습니다.
 4. DB 마이그레이션이나 신규 백그라운드 작업이 없으므로 스위치를 끄면 `resource_*` 설정 키만 남아 있을 뿐
    동작에 아무런 영향을 주지 않습니다.
 

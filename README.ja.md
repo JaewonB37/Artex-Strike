@@ -19,11 +19,11 @@
 
 **Go モノリスバックエンド** · **Next.js 組み込みフロントエンド** · **PostgreSQL** · **マルチエージェント自律実行** · **完全なエビデンストレイル**
 
-📦 [ワンコマンドインストール](#クイックスタート) · 🧠 [単一スキル版 pojun-skill](https://github.com/chu0119/pojun-skill) — 本プラットフォームの手法を 1 スキルに凝縮、任意の AI エージェントで即利用可
+📦 [ワンコマンドインストール](#クイックスタート) · 🧠 [単一スキル版 artex-strike-skill](https://github.com/JaewonB37/Artex-Strike-skill) — 本プラットフォームの手法を 1 スキルに凝縮、任意の AI エージェントで即利用可
 
 📊 **実環境での実測ベースライン（実際の許可案件、Kali 配備）**：12 タスク · 56,000+ ツール呼び出し · **295 件の確認済み脆弱性**（重大 28 / 高危険 140）· 完全無人
 
-<img src="screenshots/ja/pojun-dashboard.png" width="860" alt="Artex Strike — 戦況ステータス"/>
+<img src="screenshots/ja/artex-strike-dashboard.png" width="860" alt="Artex Strike — 戦況ステータス"/>
 
 <sub>↑ 戦況コンソール · UI は 中文 / English / Русский / 日本語 / 한국語 対応（合成デモデータ、[スクリーンショット](#スクリーンショット)参照）</sub>
 
@@ -59,7 +59,7 @@ curl -fsSL https://github.com/JaewonB37/Artex-Strike/releases/latest/download/in
 **Windows / Docker（ツールチェーンはイメージ内、ホストはゼロインストール）：**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
 cp .env.example .env    # Windows は copy。最低限 POSTGRES_PASSWORD を変更
 # Windows（Docker Desktop、WSL2 バックエンド）：
 docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
@@ -172,57 +172,57 @@ Artex Strike の設計目標は「AI にもっとツールを呼ばせること�
 
 | 戦況サマリ：未処理の発見・異常タスク・Token 消費・活動ストリームを一画面で | タスク一覧：状態・目標進捗・脆弱性分布・Worker を一覧 |
 | :---: | :---: |
-| ![戦況サマリ](screenshots/ja/pojun-dashboard.png) | ![タスク一覧](screenshots/ja/pojun-tasks.png) |
+| ![戦況サマリ](screenshots/ja/artex-strike-dashboard.png) | ![タスク一覧](screenshots/ja/artex-strike-tasks.png) |
 
 **タスク実行とヒューマンインループ**
 
 | タスク作戦台：planner の状況判断と worker の実行セッションをリアルタイム表示 | タスク概要：目標達成・出口受領書・Program Profile・ログイン認証情報 |
 | :---: | :---: |
-| ![タスク詳細](screenshots/ja/pojun-task-detail.png) | ![タスク概要](screenshots/ja/pojun-task-overview.png) |
+| ![タスク詳細](screenshots/ja/artex-strike-task-detail.png) | ![タスク概要](screenshots/ja/artex-strike-task-overview.png) |
 
 | アセットカバレッジグラフ：検証済み/未検証とカバレッジの隙間を力学的グラフで探索 | タスク横断の発見：深刻度統計・帰属タスク・再テスト/深掘り入口 |
 | :---: | :---: |
-| ![カバレッジ](screenshots/ja/pojun-task-coverage.png) | ![発見](screenshots/ja/pojun-findings.png) |
+| ![カバレッジ](screenshots/ja/artex-strike-task-coverage.png) | ![発見](screenshots/ja/artex-strike-findings.png) |
 
 **発見・証跡・レッドチーム**
 
 | 脆弱性詳細：要約・再現コマンド・証跡 PoC・ステータスカード・Word エクスポート | 全局トラフィック：すべての HTTP(S) 通信をリクエスト単位で保管 |
 | :---: | :---: |
-| ![脆弱性詳細](screenshots/ja/pojun-finding-detail.png) | ![トラフィック](screenshots/ja/pojun-traffic.png) |
+| ![脆弱性詳細](screenshots/ja/artex-strike-finding-detail.png) | ![トラフィック](screenshots/ja/artex-strike-traffic.png) |
 
 | ネイティブ C2：リスナー・インプラント承認・タスクコンソール・出口形態 | 全局アセット：企業 / ルートドメイン / IP / サブドメイン / アプリ / サービス / エンドポイントの統合台帳 |
 | :---: | :---: |
-| ![C2](screenshots/ja/pojun-c2.png) | ![アセット](screenshots/ja/pojun-assets.png) |
+| ![C2](screenshots/ja/artex-strike-c2.png) | ![アセット](screenshots/ja/artex-strike-assets.png) |
 
 **プラットフォーム設定と品質運用**
 
 | 脆弱性インテリジェンス：NVD / KEV / GHSA / PoC の時系列、EPSS スコアと同期水位 | スキルライブラリ：手法スキル・呼び出しランキング・未ヒット警告 |
 | :---: | :---: |
-| ![脆弱性インテル](screenshots/ja/pojun-vulnintel.png) | ![スキル](screenshots/ja/pojun-skills.png) |
+| ![脆弱性インテル](screenshots/ja/artex-strike-vulnintel.png) | ![スキル](screenshots/ja/artex-strike-skills.png) |
 
 | MCP：定番プリセット・Agent 別の可視性・ヘルスチェックとレイテンシ | Agents：内蔵ロール + カスタム、ロールごとにモデル / スキル / MCP / ツールを設定 |
 | :---: | :---: |
-| ![MCP](screenshots/ja/pojun-mcp.png) | ![Agents](screenshots/ja/pojun-agents.png) |
+| ![MCP](screenshots/ja/artex-strike-mcp.png) | ![Agents](screenshots/ja/artex-strike-agents.png) |
 
 | モデルとルーティング：マルチチャネルローテーション・サーキットブレーカ・フェイルオーバー・クォータ | ホスト環境：92 ツール/プロトコル検査・導入プロキシとミラー・ワンクリック導入 |
 | :---: | :---: |
-| ![モデル](screenshots/ja/pojun-llm.png) | ![ホスト環境](screenshots/ja/pojun-hostenv.png) |
+| ![モデル](screenshots/ja/artex-strike-llm.png) | ![ホスト環境](screenshots/ja/artex-strike-hostenv.png) |
 
 | システム設定：セキュリティ強化・通知保持・表示言語（5 言語）切り替え | ログイン：初回インストール時に言語を選択 — 5 言語をすぐに利用可能 |
 | :---: | :---: |
-| ![システム設定](screenshots/ja/pojun-settings.png) | ![ログイン](screenshots/ja/pojun-login.png) |
+| ![システム設定](screenshots/ja/artex-strike-settings.png) | ![ログイン](screenshots/ja/artex-strike-login.png) |
 
 | チャット & 協働：タスクへの質問、アドホック分析、複数セッションのコンテキスト参照 | Egress 状態：録画プロキシ / プール / グローバル / 直接の形態とリーク判定 |
 | :---: | :---: |
-| ![チャット](screenshots/ja/pojun-chat.png) | ![Egress 状態](screenshots/ja/pojun-egress.png) |
+| ![チャット](screenshots/ja/artex-strike-chat.png) | ![Egress 状態](screenshots/ja/artex-strike-egress.png) |
 
 | Shodan/Censys MCP 設定：無料 InternetDB 参照、API キーローテーション、接続テスト | システムログ：エンジン/サービスのイベントストリーム（監査とトラブルシュート） |
 | :---: | :---: |
-| — | ![システムログ](screenshots/ja/pojun-logs.png) |
+| — | ![システムログ](screenshots/ja/artex-strike-logs.png) |
 
 | 詳細設定：制約注入 / インテント軟予算 / ピークバレースケジュール / 圧縮 / 実験機能を必要に応じて表示 | モバイル：390px 幅でチャット / タスク / 設定が利用可能 |
 | :---: | :---: |
-| ![詳細設定](screenshots/ja/pojun-settings-advanced.png) | ![モバイル](screenshots/ja/pojun-mobile-chat.png) |
+| ![詳細設定](screenshots/ja/artex-strike-settings-advanced.png) | ![モバイル](screenshots/ja/artex-strike-mobile-chat.png) |
 
 ---
 
@@ -274,7 +274,7 @@ Artex Strike の設計目標は「AI にもっとツールを呼ばせること�
 
 ## アーキテクチャ
 
-**Go モノリスバックエンド**（`cmd/pojun`）：HTTP サーバー + エンジンスケジューラ + MITM プロキシ + ツール実行。
+**Go モノリスバックエンド**（`cmd/artex-strike`）：HTTP サーバー + エンジンスケジューラ + MITM プロキシ + ツール実行。
 **Next.js フロントエンド**（`web/`）：静的エクスポートを `go:embed` で埋め込み、同一バイナリで配信。
 **PostgreSQL**：唯一の永続ストア。二重グラフ（アセット × 探索）をアンカーで縫合。
 
@@ -333,17 +333,17 @@ curl -fsSL .../install.sh | sudo bash -s -- --mode=docker
 ```
 
 冪等：再実行 = 同地更新。config.json / jwt.key / データ / DB は不変。
-アンインストール：`systemctl disable --now pojun pojun-hostd && rm -rf /opt/pojun`。
+アンインストール：`systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike`。
 
 **方法 2 — Docker Compose（公開済みイメージ）：**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
-cp .env.example .env      # 最低限 POSTGRES_PASSWORD を。POJUN_TAG でバージョン固定も可
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
+cp .env.example .env      # 最低限 POSTGRES_PASSWORD を。ARTEX_TAG でバージョン固定も可
 docker compose up -d      # → http://127.0.0.1:8787
 ```
 
-イメージ `ghcr.io/jaewonb37/artex-strike`、amd64/arm64、`POJUN_TAG` 既定は `latest`。ペネトレ
+イメージ `ghcr.io/jaewonb37/artex-strike`、amd64/arm64、`ARTEX_TAG` 既定は `latest`。ペネトレ
 ツールチェーンはイメージ同梱（バイナリの `--with-tools` と同じセット）。データは `./data`、
 DB は `pgdata` ボリューム。更新：`docker compose pull && docker compose up -d`。
 Windows は `-f docker-compose.windows.yml` の override を使用（named volume、
@@ -351,7 +351,7 @@ Windows は `-f docker-compose.windows.yml` の override を使用（named volum
 
 **方法 3 — ビルド済みパッケージ（Linux / macOS、amd64・arm64）：**
 [Releases](https://github.com/JaewonB37/Artex-Strike/releases) から
-`pojun-<version>-<os>-<arch>.zip`（+SHA256SUMS）をダウンロード：
+`artex-strike-<version>-<os>-<arch>.zip`（+SHA256SUMS）をダウンロード：
 
 ```bash
 cp config.example.json config.json   # DB 接続を記入
@@ -365,8 +365,8 @@ cp config.example.json config.json   # DB 接続を記入
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o pojun ./cmd/pojun
-CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # 任意（Linux）
+CGO_ENABLED=0 go build -tags embedui -o artex-strike ./cmd/artex-strike
+CGO_ENABLED=0 go build -o artex-strike-hostd ./cmd/artex-strike-hostd   # 任意（Linux）
 ./start.sh
 ```
 
@@ -377,18 +377,18 @@ CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # 任意（Linux）
 
 **更新**：設定 → バージョンの「ワンクリック更新」：ダウンロード → SHA256 検証 → スモーク
 テスト → アトミック入れ替え → 失敗時は自動ロールバック。データは不変、スキーマ移行は冪等。
-更新専用プロキシ（`POJUN_UPDATE_PROXY` または設定）はバージョンチェックとパッケージ
+更新専用プロキシ（`ARTEX_UPDATE_PROXY` または設定）はバージョンチェックとパッケージ
 ダウンロードのみに作用し、タスクのトラフィックには決して影響しません。
 
 ---
 
 ## 設定クイックリファレンス
 
-**データベース**（`config.json` または `POJUN_PG_DSN`）：
+**データベース**（`config.json` または `ARTEX_PG_DSN`）：
 
 ```json
-{ "database": { "host": "127.0.0.1", "port": 5432, "user": "pojun",
-                "password": "…", "dbname": "pojun", "sslmode": "disable" } }
+{ "database": { "host": "127.0.0.1", "port": 5432, "user": "artex-strike",
+                "password": "…", "dbname": "artex-strike", "sslmode": "disable" } }
 ```
 
 **LLM**：`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` の環境変数もフォールバックとして動作。
@@ -403,7 +403,7 @@ LAN・公開で直結する場合は `./start.sh -addr 0.0.0.0:8787` — リバ�
 清掃。dry-run プレビュー対応。保護セットは証跡スナップショット・回帰・finding タイムライン・
 探索グラフから読み取り、fail-closed。
 
-**ツール可視性（任意）**：`POJUN_TOOL_VISIBILITY_LIMIT`（既定 0 = オフ）で注入するツール
+**ツール可視性（任意）**：`ARTEX_TOOL_VISIBILITY_LIMIT`（既定 0 = オフ）で注入するツール
 スキーマ数を制限。残りは BM25 + deferred tools でオンデマンドロード。
 
 **リバースプロキシ（HTTPS）**：フロントと API/SSE は同オリジン — プロキシのバッファリングを
@@ -547,7 +547,7 @@ planner/worker オーケストレーション、MITM プロキシ、承認ゲー
 脆弱性インテリジェンス運用、目標ゲート、攻撃チェーン、実行面、重複排除・統合、証拠チェーン、
 スキル体系、コンテキスト経済、評価と回帰に及び、コードレベルの関係はもうありません。
 
-本リポジトリは、上記の作業を行った [chu0119/Pojun](https://github.com/chu0119/Pojun) をフォークし、韓国語化・修正したものです。
+本リポジトリは、上記の作業を行った [JaewonB37/Artex-Strike](https://github.com/JaewonB37/Artex-Strike) をフォークし、韓国語化・修正したものです。
 
 ---
 

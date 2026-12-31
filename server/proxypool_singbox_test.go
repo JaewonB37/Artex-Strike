@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/chu0119/pojun/singbox"
+	"github.com/JaewonB37/Artex-Strike/singbox"
 )
 
 func TestProxyPoolSingboxConfigMissingAndPresent(t *testing.T) {

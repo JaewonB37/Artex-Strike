@@ -3,8 +3,8 @@ package server
 import (
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 재시도 전략의 서버 해석. docs/LLM重试设计.md 참조. 다섯 계층 중:

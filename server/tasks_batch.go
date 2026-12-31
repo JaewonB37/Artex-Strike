@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 일괄 작업 생성(S2, 내부판 908b1eee에서 하향 이식): 여러 대상 설명을 한 번에 제출해 하나씩 만들고

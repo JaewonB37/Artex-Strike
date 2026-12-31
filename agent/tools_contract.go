@@ -10,7 +10,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // API 계약 열거 도구: 대상이 노출한 OpenAPI/Swagger/Postman 계약 파일에서

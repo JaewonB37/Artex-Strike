@@ -18,32 +18,6 @@
 
 - 리네임에 따른 결함 수정: `go vet` 중복 비교, compose 로프백 단언의 jq 하이픈 파싱, Postgres 식별자를 언더스코어(`artex_strike`)로 통일, `.gitattributes` 누락으로 인한 `report/template.hwp`(OLE2) 손상 복구, TOTP URI 인코딩·PoC 플랫폼 마커 정규식·cgroup/셀프업데이트/식별자 스캔 테스트 등 다수 테스트 정합화.
 
-## [0.1.0] - 2026-12-30
-
-한국어판(JaewonB37/Artex-Strike)의 첫 릴리스. 원본 JaewonB37/Artex-Strike v0.4.145(ARTEX v0.3.15 기반)를 기반으로 한다.
-
-### 변경
-
-- 화면, 서버 메시지, 프롬프트, 문서를 한국어로 번역하고 기본 언어를 한국어로 바꿨다.
-- 업데이트 확인, 설치 스크립트, Docker 이미지가 이 저장소를 사용한다. 이미지는 `ghcr.io/jaewonb37/artex-strike`다.
-- 알림 채널을 DingTalk·Feishu·WeCom에서 Slack·Discord·Teams로 바꿨다.
-- 프록시 엔진을 mihomo에서 sing-box로, 자산 검색을 FOFA·Quake·ZoomEye에서 Shodan·Censys로 바꿨다.
-- 내장 다운로드 미러를 없앴다. 필요하면 설정에서 직접 추가한다.
-- Docker(`docker-compose.windows.yml` + `docker-entrypoint.sh`)에서 `./certs/*.crt`·`*.pem` 사내/프록시 루트 CA 인증서를 자동 등록하도록 지원하고 `scripts/export-windows-ca.ps1`을 추가했다.
-- UI, `ko.json`, DB 주석, 스킬 문서의 잔여 한자·중국어 표기를 한국어·영어로 정리했다.
-
-### 수정
-
-- Slack 메시지에 `**`, `[상세 보기](…)`, 백슬래시가 그대로 보이던 문제를 고쳤다. 취약점 제목에 넣은 문자열이 Slack 링크나 `<!channel>` 전체 호출로 동작하던 문제도 막았다.
-- 중국어판에서 만든 승인 기록과 보관 작업이 판정 출처 '알 수 없음'으로 분류되던 문제를 고쳤다.
-- 취약점 종합 보고서의 심각도, 로그인 오류, 사용량 기간 등에 남아 있던 중국어 문구를 한국어로 바꿨다.
-
-### 알려진 문제
-
-- 중국어판에서 업그레이드하면 기존 DingTalk·Feishu·WeCom 채널은 동작하지 않는다. 새 채널을 다시 등록해야 한다.
-- reNgine-ng 자산 동기화는 아직 동작하지 않는다.
-- Docker로 설치한 경우 컨테이너를 다시 만들면 로그인이 풀린다. 데이터는 유지된다.
-
 ## [0.4.145] - 2026-12-19
 
 ### 추가: 제약 변경 런타임 동기화(내부판 v0.12.63 반영)

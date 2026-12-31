@@ -2,6 +2,22 @@
 
 이 프로젝트의 주요 변경 사항은 이 파일에 기록되며, 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 참고한다.
 
+## [0.2.0] - 2026-12-31
+
+### 추가
+
+- PoC 검증 시스템 MVP(`pocrunner`): nuclei 기반으로 PoC를 수집·정적 분류한 뒤 Docker 격리(네트워크 차단·읽기 전용·권한 최소화)로 실행해 실제 작동하는 PoC만 `verified_pocs`로 승격 저장한다. PoC 본문을 내려받아 sha256·content_type과 함께 DB에 보관하고, 재실행 시 이어받는다.
+- KISA CNA 역대 CVE 태깅/백필: NVD `sourceIdentifier=vuln@krcert.or.kr` 기준으로 과거 CVE를 KISA CNA로 태깅하고 `vuln_cves.cna`에 기록한다.
+
+### 변경
+
+- KISA KVE/KNVD 집계 범위 확장: 기존 `knvd.krcert.or.kr` 참조만 세던 것을 `boho.or.kr`·비(非)knvd `krcert.or.kr` 참조와 `source='knvd'`·`KVE-` 접두사까지 포함하도록 넓혀 실제 KVE 건수를 정확히 집계한다.
+- 프로젝트 전면 리네임 `pojun` → `artex-strike`: Go 모듈 경로(`github.com/JaewonB37/Artex-Strike`), 환경변수(`ARTEX_*`), DB 역할/데이터베이스(`artex_strike`), 바이너리·systemd 서비스·Docker 이미지, 문서를 일괄 변경하고 텍스트 파일을 LF로 정규화한다(`*.hwp` 등 바이너리는 보호).
+
+### 수정
+
+- 리네임에 따른 결함 수정: `go vet` 중복 비교, compose 로프백 단언의 jq 하이픈 파싱, Postgres 식별자를 언더스코어(`artex_strike`)로 통일, `.gitattributes` 누락으로 인한 `report/template.hwp`(OLE2) 손상 복구, TOTP URI 인코딩·PoC 플랫폼 마커 정규식·cgroup/셀프업데이트/식별자 스캔 테스트 등 다수 테스트 정합화.
+
 ## [0.1.0] - 2026-12-30
 
 한국어판(JaewonB37/Artex-Strike)의 첫 릴리스. 원본 JaewonB37/Artex-Strike v0.4.145(ARTEX v0.3.15 기반)를 기반으로 한다.

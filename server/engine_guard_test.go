@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // v0.4.28 중복 호출 탐지(PentAGI 메커니즘 자체 개발): 같은 도구+같은 입력이 연속 ≥3번이면 차단,

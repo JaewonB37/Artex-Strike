@@ -206,7 +206,7 @@ FROM task_artifacts WHERE id=$1`, id).
 }
 
 // 증거 첨부 기본 한도(v0.4.90부터 #45/#50: 시스템 설정의 settings 키로 덮어쓸 수 있으며,
-// server와 pojun-maint가 같은 출처를 써서 두 상수가 어긋나지 않게 한다).
+// server와 artex-strike-maint가 같은 출처를 써서 두 상수가 어긋나지 않게 한다).
 const (
 	ArtifactMaxFileBytesDefault = int64(20 << 20)  // 파일당 20MB
 	ArtifactMaxTaskCountDefault = 300              // 작업당 개수

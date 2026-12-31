@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // validateFindingEvidence 높은 심각도의 증거 문턱(v0.4.5, Shannon의 L3 문턱 참고):

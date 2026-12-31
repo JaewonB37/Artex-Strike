@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/intercept"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/intercept"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 규칙이 action=judge에 적중하면 guard는 이 호출을 모델 판정에 넘기고 판정 결과를

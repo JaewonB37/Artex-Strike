@@ -51,21 +51,21 @@ func DefaultPolicy() Policy {
 
 // PolicyFromEnv는 환경 변수에서 정책을 읽는다(server가 guard를 조립할 때 사용).
 //
-//	POJUN_HONEYPOT_GUARD=off         허니팟 방어선 전체 끄기
-//	POJUN_HONEYPOT_MODE=block|ask    위험 명령 적중 정책(기본 audit)
-//	POJUN_HONEYPOT_QUARANTINE_MODE=audit|ask  격리 디렉터리 실행 적중 정책(기본 block)
+//	ARTEX_HONEYPOT_GUARD=off         허니팟 방어선 전체 끄기
+//	ARTEX_HONEYPOT_MODE=block|ask    위험 명령 적중 정책(기본 audit)
+//	ARTEX_HONEYPOT_QUARANTINE_MODE=audit|ask  격리 디렉터리 실행 적중 정책(기본 block)
 func PolicyFromEnv() Policy {
 	p := DefaultPolicy()
-	if v := strings.ToLower(strings.TrimSpace(os.Getenv("POJUN_HONEYPOT_GUARD"))); v != "" {
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_HONEYPOT_GUARD"))); v != "" {
 		switch v {
 		case "off", "0", "false", "no", "disable", "disabled":
 			p.Enabled = false
 		}
 	}
-	if v := normalizeAction(os.Getenv("POJUN_HONEYPOT_MODE")); v != "" {
+	if v := normalizeAction(os.Getenv("ARTEX_HONEYPOT_MODE")); v != "" {
 		p.Mode = v
 	}
-	if v := normalizeAction(os.Getenv("POJUN_HONEYPOT_QUARANTINE_MODE")); v != "" {
+	if v := normalizeAction(os.Getenv("ARTEX_HONEYPOT_QUARANTINE_MODE")); v != "" {
 		p.QuarantineMode = v
 	}
 	return p

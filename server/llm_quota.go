@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/llmquota"
-	"github.com/chu0119/pojun/pricing"
-	"github.com/chu0119/pojun/vault"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/llmquota"
+	"github.com/JaewonB37/Artex-Strike/pricing"
+	"github.com/JaewonB37/Artex-Strike/vault"
 )
 
 // LLM 할당량 카드(v0.10.1): profile마다 내장 할당량 템플릿 하나를 설정하고 백그라운드가 정기 조회해

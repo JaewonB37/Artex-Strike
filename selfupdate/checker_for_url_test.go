@@ -11,10 +11,10 @@ import (
 // checkerForURL이 양쪽 기준을 통일: 공식은 직통, 미러 경유 통과(내장 주소는 화이트리스트 필수),
 // 내장 없는 비화이트리스트 주소는 계속 거부(경유 SSRF 방지 의미 불변).
 func TestCheckerForURLMirrorPassThrough(t *testing.T) {
-	mirror := "https://gh-proxy.com/https://github.com/chu0119/Pojun/releases/download/v0.4.139/pojun-0.4.139-linux-amd64.zip"
+	mirror := "https://gh-proxy.com/https://github.com/JaewonB37/Artex-Strike/releases/download/v0.4.139/artex-strike-0.4.139-linux-amd64.zip"
 
 	// 공식 화이트리스트 주소: 직통(ctx에 추가 검증기 없어도 통과).
-	ctx, err := checkerForURL(context.Background(), "https://github.com/chu0119/Pojun/releases/download/v0.4.139/pojun-0.4.139-linux-amd64.zip")
+	ctx, err := checkerForURL(context.Background(), "https://github.com/JaewonB37/Artex-Strike/releases/download/v0.4.139/artex-strike-0.4.139-linux-amd64.zip")
 	if err != nil {
 		t.Fatalf("official url must pass: %v", err)
 	}
@@ -43,7 +43,7 @@ func TestCheckerForURLMirrorPassThrough(t *testing.T) {
 	}
 
 	// 비화이트리스트 host이며 미러 형태도 아님: 계속 거부.
-	if _, err := checkerForURL(context.Background(), "https://downloads.example/pojun.zip"); err == nil {
+	if _, err := checkerForURL(context.Background(), "https://downloads.example/artex_strike.zip"); err == nil {
 		t.Fatalf("plain non-allowlisted host must stay rejected")
 	}
 }

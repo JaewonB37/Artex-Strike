@@ -12,7 +12,7 @@ package db
 // 바꿀 필요가 없다. 시작 시드는 id+version 기준 멱등: 같은 버전은 한 번만 심는다. 버전을 바꿔야
 // 다시 훑지만, 같은 제목 항목은 kb_entries의 nkey 유일 키가 막아 사용자 수정을 덮어쓰지 않는다.
 //
-// 외부 가져오기(pojun-maint library import)는 기본 draft이며, --status approved를 명시해야
+// 외부 가져오기(artex-strike-maint library import)는 기본 draft이며, --status approved를 명시해야
 // 기본 검색에 들어간다. 저장소와 함께 배포하는 skills 팩은 manifest.review_status대로 심는다.
 
 import (
@@ -259,7 +259,7 @@ func SetKBPackStatus(p *KBPack, status string) error {
 
 // ValidateKBPack은 콘텐츠 완전성 검사다(lint와 단위 테스트 공용, DB 연결 없음). 반환하는 문제는
 // 모두 치명 오류다: source 누락, 재현 가능한 명령 누락, 검증 방법 누락, 경계 설명 누락, 제목 중복,
-// 항목 필드 상한 초과. 파괴적 명령/키/공인 IP는 pojun-maint library lint가 추가로 검사한다.
+// 항목 필드 상한 초과. 파괴적 명령/키/공인 IP는 artex-strike-maint library lint가 추가로 검사한다.
 func ValidateKBPack(p *KBPack) []error {
 	if p == nil {
 		return []error{fmt.Errorf("빈 지식 팩")}

@@ -10,7 +10,7 @@ package agent
 // 제약:
 //   - 결과 기록/핵심 실행 도구는 항상 보인다(essentialToolNames 참고). "도구가 숨겨져
 //     작업이 결과를 기록하지 못하는" 식의 산출 저하를 막는다.
-//   - POJUN_TOOL_VISIBILITY_LIMIT=0이면 상한을 끄고 전체 표시로 돌아간다.
+//   - ARTEX_TOOL_VISIBILITY_LIMIT=0이면 상한을 끄고 전체 표시로 돌아간다.
 //   - 모델이 보는 schema에만 영향을 주며 도구 등록/권한/실행은 바꾸지 않는다.
 
 import (
@@ -21,20 +21,20 @@ import (
 	"strings"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
-const defaultToolVisibilityLimit = 0 // 기본값은 꺼짐. POJUN_TOOL_VISIBILITY_LIMIT=30을 설정해야 켜진다
+const defaultToolVisibilityLimit = 0 // 기본값은 꺼짐. ARTEX_TOOL_VISIBILITY_LIMIT=30을 설정해야 켜진다
 
 // ToolVisibilityLimit is a package hook so the server can later wire a setting.
-// nil/unset = env POJUN_TOOL_VISIBILITY_LIMIT (0=off, default off).
+// nil/unset = env ARTEX_TOOL_VISIBILITY_LIMIT (0=off, default off).
 var ToolVisibilityLimit func() int
 
 func toolVisibilityLimit() int {
 	if ToolVisibilityLimit != nil {
 		return ToolVisibilityLimit()
 	}
-	if v := strings.TrimSpace(os.Getenv("POJUN_TOOL_VISIBILITY_LIMIT")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_TOOL_VISIBILITY_LIMIT")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			if n < 0 {
 				return 0

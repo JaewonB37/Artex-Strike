@@ -26,9 +26,9 @@ egress-guard 컨테이너는 NET_ADMIN 효과를 얻지 못해 시작에 실패�
 
 ```
                     ┌──────────────────────── 호스트 (Linux) ─────────────────────────┐
- pojun-guard 네트워크│                                                                 │
+ artex-strike-guard 네트워크│                                                                 │
  172.31.250.0/24    │   ┌──────────┐      ┌───────────┐      ┌──────────────────────┐  │
-                    │   │ postgres │◄────►│   pojun   │      │  egress-guard (host) │  │
+                    │   │ postgres │◄────►│   artex-strike   │      │  egress-guard (host) │  │
                     │   └──────────┘ 내부망└────┬──────┘      │ dnsmasq 게이트웨이.1  │  │
                     │  (동일 서브넷, guard 미필터)│ DNS → 172.31.250.1 ───────────────►│  │
                     │                          │ 아웃바운드 → 브리지 → DOCKER-USER ──►│  │
@@ -37,16 +37,16 @@ egress-guard 컨테이너는 NET_ADMIN 효과를 얻지 못해 시작에 실패�
                                                │ 그 외 → monitor 로그 기록 / enforce REJECT
 ```
 
-- 전용 브리지 네트워크 `pojun-guard`는 고정 서브넷 `172.31.250.0/24`, 게이트웨이 `172.31.250.1`을 사용합니다
+- 전용 브리지 네트워크 `artex-strike-guard`는 고정 서브넷 `172.31.250.0/24`, 게이트웨이 `172.31.250.1`을 사용합니다
   (서브넷을 사전에 알아야 iptables/DNAT/dnsmasq 규칙을 고정으로 작성할 수 있습니다).
-- `pojun`의 DNS는 `172.31.250.1`(= egress-guard의 dnsmasq)을 가리킵니다. 다른 DNS 서버로 향하는
+- `artex-strike`의 DNS는 `172.31.250.1`(= egress-guard의 dnsmasq)을 가리킵니다. 다른 DNS 서버로 향하는
   쿼리(dnsx, `dig @8.8.8.8` 등)는 iptables DNAT로 다시 리다이렉트되므로 DNS가 하드코딩된 도구도 우회할 수 없습니다.
 - 화이트리스트 접미사에 일치하는 도메인은 해석된 IP가 `artex_allow` ipset에 등록됩니다(마지막 쿼리로부터 6시간 후 만료).
   `lists/scope-cidrs.txt`의 CIDR은 `artex_scope`에 등록됩니다.
-- 호스트의 `DOCKER-USER` 체인이 `pojun-guard` 서브넷의 **신규** 아웃바운드 연결을 판정합니다. 목적지 IP가
+- 호스트의 `DOCKER-USER` 체인이 `artex-strike-guard` 서브넷의 **신규** 아웃바운드 연결을 판정합니다. 목적지 IP가
   ipset에 있으면 허용하고, 그렇지 않으면 monitor 모드에서는 커널 로그(접두사 `ARTEX-EGRESS-*`)를 기록하며
   enforce 모드에서는 REJECT 처리합니다.
-- 서브넷 내부 통신(pojun→postgres)은 영향을 받지 않습니다(규칙은 서브넷을 벗어나는 트래픽에만 매칭됨).
+- 서브넷 내부 통신(artex-strike→postgres)은 영향을 받지 않습니다(규칙은 서브넷을 벗어나는 트래픽에만 매칭됨).
 
 ## 3. 활성화 및 자가 점검 (컨테이너 기동 후 selftest로 화이트리스트 동작 검증)
 
@@ -60,11 +60,11 @@ docker compose -f docker-compose.yml -f docker-compose.egress-guard.yml ps
 #    기대 결과: egress-guard 상태가 healthy
 
 # 3) 자가 점검 1: 컨테이너 내부 selftest (호스트 방화벽을 건드리지 않고 이미지 및 핵심 로직 검증)
-docker build -t pojun-egress-guard:local ./egress-guard
+docker build -t artex-strike-egress-guard:local ./egress-guard
 docker run --rm --cap-add NET_ADMIN --cap-add NET_RAW \
   -e SELFTEST_SUBNET=172.31.250.0/24 -e SELFTEST_GATEWAY=172.31.250.1 \
   -v "$PWD/egress-guard/selftest.sh:/selftest.sh:ro" \
-  --entrypoint bash pojun-egress-guard:local /selftest.sh
+  --entrypoint bash artex-strike-egress-guard:local /selftest.sh
 #    기대 결과: 10개 항목 PASS, fail=0 (stale IP 제거 / 체인 규칙 적용 / enforce REJECT / DNS DNAT /
 #              fail-closed DROP 유지 / 0이 아닌 종료 코드 등)
 
@@ -73,14 +73,14 @@ sudo iptables -S DOCKER-USER | grep -E 'ARTEX-EGRESS|bootstrap-deny'   # 점프 
 sudo iptables -t nat -S PREROUTING | grep ARTEX-DNS                      # DNS 리다이렉트 존재
 sudo ipset list artex_scope                                             # 작업 범위 CIDR 주입 확인
 
-# 5) 자가 점검 3: pojun 컨테이너에서 DNS가 guard를 경유하는지, 화이트리스트 외 도메인은 해석되지만 차단되는지 확인
-docker compose -f docker-compose.yml -f docker-compose.egress-guard.yml exec pojun \
+# 5) 자가 점검 3: artex-strike 컨테이너에서 DNS가 guard를 경유하는지, 화이트리스트 외 도메인은 해석되지만 차단되는지 확인
+docker compose -f docker-compose.yml -f docker-compose.egress-guard.yml exec artex-strike \
   sh -c 'nslookup github.com 172.31.250.1 && nslookup example.com 172.31.250.1'
 #    두 도메인 모두 해석되어야 합니다 (dnsmasq가 업스트림 DNS 해석을 프록시). enforce 모드에서는
 #    curl -m 5 https://example.com 은 REJECT 되어야 하고, curl https://github.com 은 성공해야 합니다.
 ```
 
-> 참고: `start.sh`는 pojun 바이너리의 컨테이너 내부 데몬 스크립트로 docker 컨텍스트를 보유하지 않으므로
+> 참고: `start.sh`는 artex-strike 바이너리의 컨테이너 내부 데몬 스크립트로 docker 컨텍스트를 보유하지 않으므로
 > guard 자가 점검을 연결할 수 없습니다. 자가 점검은 위 절차에 따라 호스트에서 실행하십시오(`start.sh` 기본 동작은 변경하지 않음).
 
 ## 4. 출구 프록시와의 연계 관계
@@ -124,7 +124,7 @@ docker compose -f docker-compose.yml -f docker-compose.egress-guard.yml exec poj
 
   ```cron
   # crontab -e (root 또는 adm 그룹 사용자, 저장소 루트 디렉터리 기준)
-  */5 * * * * cd /opt/pojun && ./scripts/egress_guard_sync.sh >> /var/log/egress-sync.log 2>&1
+  */5 * * * * cd /opt/artex_strike && ./scripts/egress_guard_sync.sh >> /var/log/egress-sync.log 2>&1
   ```
 
   참조하는 테이블: `task_scope`(컬럼 `kind/domain/net/company_id`) + `tasks`(`deleted_at/archived_at/status` 필터)
@@ -142,13 +142,13 @@ docker compose -f docker-compose.yml -f docker-compose.egress-guard.yml exec poj
 
 | 증상 | 점검 순서 |
 |---|---|
-| pojun 컨테이너 DNS 전체 불통 | 1) `docker compose ... ps`로 egress-guard가 healthy인지 확인; 2) `docker logs pojun-egress-guard`로 dnsmasq 리스닝 여부 및 `dnsmasq --test` 통과 여부 확인; 3) 호스트에서 `ss -lunp \| grep :53`으로 53/udp가 172.31.250.1에서 리스닝 중인지 확인; 4) UPSTREAM_DNS 연결 불가 — 내부망 환경이면 `.env`에 `UPSTREAM_DNS=<내부망DNS>` 설정 후 재시작. |
-| pojun 아웃바운드 전체 차단 (enforce) | guard 기동 실패 시 bootstrap-deny가 유지됩니다(fail-closed 정상 동작): `sudo iptables -S DOCKER-USER \| grep bootstrap-deny` 확인; `docker logs pojun-egress-guard`의 FATAL 로그를 확인해 원인을 수정하면 guard가 자동 재시작되며 deny를 해제합니다. |
+| artex-strike 컨테이너 DNS 전체 불통 | 1) `docker compose ... ps`로 egress-guard가 healthy인지 확인; 2) `docker logs artex-strike-egress-guard`로 dnsmasq 리스닝 여부 및 `dnsmasq --test` 통과 여부 확인; 3) 호스트에서 `ss -lunp \| grep :53`으로 53/udp가 172.31.250.1에서 리스닝 중인지 확인; 4) UPSTREAM_DNS 연결 불가 — 내부망 환경이면 `.env`에 `UPSTREAM_DNS=<내부망DNS>` 설정 후 재시작. |
+| artex-strike 아웃바운드 전체 차단 (enforce) | guard 기동 실패 시 bootstrap-deny가 유지됩니다(fail-closed 정상 동작): `sudo iptables -S DOCKER-USER \| grep bootstrap-deny` 확인; `docker logs artex-strike-egress-guard`의 FATAL 로그를 확인해 원인을 수정하면 guard가 자동 재시작되며 deny를 해제합니다. |
 | 타깃 도메인 해석은 되지만 연결 불가 | 1) `sudo ipset list artex_allow`에 타깃 IP가 들어갔는지 확인; 2) IP 직접 연결 타깃은 `scope-cidrs.txt`에 있어야 함(`add_task_scope`로 범위 추가 후 동기화); 3) `sudo egress-guard/report.sh`로 커널 로그 `ARTEX-EGRESS-*` 차단 기록 확인. |
-| 작업 범위가 화이트리스트에 반영되지 않음 | 1) `./scripts/egress_guard_sync.sh` 출력 확인(DB 조회 / 목록 작성 / 핫 리로드 3단계 각각 로그 출력); 2) psql 오류 시 postgres 컨테이너 실행 여부와 `POJUN_DB_NAME` 확인; 3) 작업 상태가 created/running/paused/timeout이고 삭제/아카이브되지 않았는지 확인; 4) `egress-guard/lists/scope-*.txt` 갱신 여부와 guard의 USR1 수신 여부 확인(`docker logs`에 `SIGUSR1 received: reloading allowlist` 출력). |
+| 작업 범위가 화이트리스트에 반영되지 않음 | 1) `./scripts/egress_guard_sync.sh` 출력 확인(DB 조회 / 목록 작성 / 핫 리로드 3단계 각각 로그 출력); 2) psql 오류 시 postgres 컨테이너 실행 여부와 `ARTEX_DB_NAME` 확인; 3) 작업 상태가 created/running/paused/timeout이고 삭제/아카이브되지 않았는지 확인; 4) `egress-guard/lists/scope-*.txt` 갱신 여부와 guard의 USR1 수신 여부 확인(`docker logs`에 `SIGUSR1 received: reloading allowlist` 출력). |
 | 핫 리로드 실패 | 동기화 스크립트가 `docker compose restart egress-guard`로 폴백합니다(컨테이너 전체 재시작 및 규칙 재구성). 로그에 `reload aborted: dnsmasq config test failed`가 보이면 대개 목록 파일에 잘못된 행이 있는 경우이므로 `lists/` 내 두 파일을 점검하십시오. |
 | enforce 상태에서 새 도구 사이트 허용 | `base-domains.txt`에 추가 → 동기화 스크립트로 핫 리로드; 한 번에 반영되지 않으면 `restart egress-guard`. |
-| guard가 반복 재시작됨 | `docker logs pojun-egress-guard` 확인: 주로 `ARTEX_SUBNET/ARTEX_GATEWAY`와 compose 네트워크 불일치(네트워크 대역을 수동 변경한 경우), 호스트에 DOCKER-USER 체인 부재(dockerd 미실행), iptables 백엔드 비호환(legacy/nft 혼용 — `IPTABLES_BIN`으로 재정의 가능, `entrypoint.sh` 상단 주석 참조). |
+| guard가 반복 재시작됨 | `docker logs artex-strike-egress-guard` 확인: 주로 `ARTEX_SUBNET/ARTEX_GATEWAY`와 compose 네트워크 불일치(네트워크 대역을 수동 변경한 경우), 호스트에 DOCKER-USER 체인 부재(dockerd 미실행), iptables 백엔드 비호환(legacy/nft 혼용 — `IPTABLES_BIN`으로 재정의 가능, `entrypoint.sh` 상단 주석 참조). |
 
 ## 7. 알려진 제한 사항 (업스트림 설계 계승, `egress-guard/README.md` 참조)
 

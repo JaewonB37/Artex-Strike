@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/payload"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/payload"
 )
 
 type PayloadLabStore interface {

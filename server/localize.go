@@ -16,7 +16,7 @@ package server
 //   - localizeMaxBytes보다 큰 응답(transcript/파일 내용/LLM 기록)은 통째로 건너뜀.
 
 import (
-	"github.com/chu0119/pojun/i18n"
+	"github.com/JaewonB37/Artex-Strike/i18n"
 )
 
 const localizeMaxBytes = 512 * 1024

@@ -15,9 +15,9 @@ import (
 
 	"github.com/Autumn-27/norma/skill"
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/traffic"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/traffic"
 )
 
 // skillSummaryEndRE는 설명의 첫 의미 단위 끝을 찾는다. 한국어·영어 마침표는 공백이나 끝이 뒤따를 때만 인정해

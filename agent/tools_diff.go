@@ -16,7 +16,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/intercept"
+	"github.com/JaewonB37/Artex-Strike/intercept"
 )
 
 // 응답 차분 도구: 두 HTTP 응답의 **구조적 차이**를 계산한다.

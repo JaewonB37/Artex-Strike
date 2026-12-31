@@ -1029,7 +1029,7 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   const task = q.get("task") ?? undefined;
 
   // demo 상단 바에 현재 버전을 표시한다. 실제 백엔드는 ldflags로 주입한다.
-  if (path === "/version" && m === "GET") return { service: "pojun", version: "v0.4.138" };
+  if (path === "/version" && m === "GET") return { service: "artex-strike", version: "v0.4.138" };
   if (path === "/hostenv/status" && m === "GET") return structuredClone(hostenvStatus);
   if (path === "/vulnintel/status" && m === "GET") return structuredClone(D.vulnintelStatus);
 

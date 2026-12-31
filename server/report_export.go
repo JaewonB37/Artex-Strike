@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/report"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/report"
 )
 
 // reportCoverage builds the «覆盖与排除» section from the same matrix used by
@@ -270,7 +270,7 @@ func (s *Server) artifactImageResolver(taskID string, onlyFindingID int64) func(
 
 // shrinkDocxImage는 큰 이미지를 긴 변 1600의 JPEG로 줄임. 실패하면 false를 반환해 호출 측이 원본 사용.
 // findingDocName은 단일 취약점 보고서의 다운로드 이름을 만듦(#140): 번호와 취약점 이름을 담아
-// （pojun-finding-122-sql인젝션.docx） 번호+날짜뿐이라 구분하기 어려운 형식을 대체.
+// （artex-strike-finding-122-sql인젝션.docx） 번호+날짜뿐이라 구분하기 어려운 형식을 대체.
 // 이름은 파일 시스템 안전화: 경로 구분자/제어 문자/예약 기호는 공백으로, 공백 압축,
 // 총길이 제한(번호 부분 유지). 이름이 비면 옛 날짜 형식으로 폴백.
 func findingDocName(id int64, title string) string {
@@ -293,13 +293,13 @@ func findingDocName(id int64, title string) string {
 	}
 	name := strings.TrimSpace(b.String())
 	if name == "" {
-		return fmt.Sprintf("pojun-finding-%d-%s.docx", id, time.Now().Format("20060102"))
+		return fmt.Sprintf("artex-strike-finding-%d-%s.docx", id, time.Now().Format("20060102"))
 	}
-	return fmt.Sprintf("pojun-finding-%d-%s.docx", id, name)
+	return fmt.Sprintf("artex-strike-finding-%d-%s.docx", id, name)
 }
 
 func (s *Server) shrinkDocxImage(data []byte) ([]byte, bool) {
-	f, err := os.CreateTemp("", "pojun-embed-*.img")
+	f, err := os.CreateTemp("", "artex-strike-embed-*.img")
 	if err != nil {
 		return nil, false
 	}

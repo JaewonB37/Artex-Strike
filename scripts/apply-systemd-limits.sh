@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# 이미 설치된 pojun systemd 서비스에 리소스 제한 drop-in을 추가합니다.
+# 이미 설치된 artex-strike systemd 서비스에 리소스 제한 drop-in을 추가합니다.
 #
 # 신규 설치 시에는 install.sh가 유닛에 직접 기록하므로 이 스크립트가 필요 없으며, 기존 배포 환경에 보완 적용할 때 사용합니다:
 #   sudo ./scripts/apply-systemd-limits.sh                      # 물리 메모리 65%/80%, CPU 80% 기준으로 생성
 #   sudo ./scripts/apply-systemd-limits.sh --dry-run            # 출력만 하고 파일에 기록하지 않음
 #   sudo ./scripts/apply-systemd-limits.sh --mem-high 16G --mem-max 24G --cpu-quota 600% --tasks-max 4096
-#   sudo ./scripts/apply-systemd-limits.sh --unit pojun-internal
+#   sudo ./scripts/apply-systemd-limits.sh --unit artex-strike-internal
 #   sudo ./scripts/apply-systemd-limits.sh --disable            # 이 스크립트가 생성한 drop-in 삭제
 #
 # 이 스크립트는 drop-in만 작성하고 후속 명령을 안내하며 서비스를 자동 재시작하지 않습니다(재시작 시점은 운영자가 결정).
 # 수치 형식이 잘못된 경우 systemd가 조용히 무시할 잘못된 값을 기록하지 않도록 즉시 종료합니다.
 set -euo pipefail
 
-UNIT="pojun"
+UNIT="artex-strike"
 DRY_RUN=0
 DISABLE=0
 MEM_HIGH_OPT=""
@@ -79,25 +79,25 @@ normalize_tasks_max(){
 build_resource_limits(){
   local mem_total_mb="${1:-}" cpu_cores="${2:-}"
   local enabled
-  enabled=$(printf '%s' "${POJUN_RESOURCE_LIMITS:-1}" | tr '[:lower:]' '[:upper:]')
+  enabled=$(printf '%s' "${ARTEX_RESOURCE_LIMITS:-1}" | tr '[:lower:]' '[:upper:]')
   case "$enabled" in
     0|OFF|NO|FALSE) printf ''; return 0 ;;
   esac
   local mem_high mem_max cpu_quota tasks_max
-  if ! mem_high=$(normalize_mem_limit "${POJUN_MEM_HIGH:-}"); then
-    printf 'POJUN_MEM_HIGH/--mem-high 형식이 잘못되었습니다 (예: 16G / 16384M)\n' >&2
+  if ! mem_high=$(normalize_mem_limit "${ARTEX_MEM_HIGH:-}"); then
+    printf 'ARTEX_MEM_HIGH/--mem-high 형식이 잘못되었습니다 (예: 16G / 16384M)\n' >&2
     return 1
   fi
-  if ! mem_max=$(normalize_mem_limit "${POJUN_MEM_MAX:-}"); then
-    printf 'POJUN_MEM_MAX/--mem-max 형식이 잘못되었습니다 (예: 24G / 24576M)\n' >&2
+  if ! mem_max=$(normalize_mem_limit "${ARTEX_MEM_MAX:-}"); then
+    printf 'ARTEX_MEM_MAX/--mem-max 형식이 잘못되었습니다 (예: 24G / 24576M)\n' >&2
     return 1
   fi
-  if ! cpu_quota=$(normalize_cpu_quota "${POJUN_CPU_QUOTA:-}"); then
-    printf 'POJUN_CPU_QUOTA/--cpu-quota 형식이 잘못되었습니다 (예: 6 또는 600%%)\n' >&2
+  if ! cpu_quota=$(normalize_cpu_quota "${ARTEX_CPU_QUOTA:-}"); then
+    printf 'ARTEX_CPU_QUOTA/--cpu-quota 형식이 잘못되었습니다 (예: 6 또는 600%%)\n' >&2
     return 1
   fi
-  if ! tasks_max=$(normalize_tasks_max "${POJUN_TASKS_MAX:-4096}"); then
-    printf 'POJUN_TASKS_MAX/--tasks-max 형식이 잘못되었습니다 (양의 정수, 0/off=제한 없음)\n' >&2
+  if ! tasks_max=$(normalize_tasks_max "${ARTEX_TASKS_MAX:-4096}"); then
+    printf 'ARTEX_TASKS_MAX/--tasks-max 형식이 잘못되었습니다 (양의 정수, 0/off=제한 없음)\n' >&2
     return 1
   fi
 
@@ -164,10 +164,10 @@ fi
 MEM_TOTAL_MB=$(awk '/^MemTotal:/{printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || true)
 CPU_CORES=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || true)
 
-POJUN_MEM_HIGH="${MEM_HIGH_OPT:-${POJUN_MEM_HIGH:-}}"
-POJUN_MEM_MAX="${MEM_MAX_OPT:-${POJUN_MEM_MAX:-}}"
-POJUN_CPU_QUOTA="${CPU_QUOTA_OPT:-${POJUN_CPU_QUOTA:-}}"
-POJUN_TASKS_MAX="${TASKS_MAX_OPT:-${POJUN_TASKS_MAX:-4096}}"
+ARTEX_MEM_HIGH="${MEM_HIGH_OPT:-${ARTEX_MEM_HIGH:-}}"
+ARTEX_MEM_MAX="${MEM_MAX_OPT:-${ARTEX_MEM_MAX:-}}"
+ARTEX_CPU_QUOTA="${CPU_QUOTA_OPT:-${ARTEX_CPU_QUOTA:-}}"
+ARTEX_TASKS_MAX="${TASKS_MAX_OPT:-${ARTEX_TASKS_MAX:-4096}}"
 
 if ! LIMITS=$(build_resource_limits "$MEM_TOTAL_MB" "$CPU_CORES"); then
   echo "리소스 제한 파라미터가 잘못되어 파일을 기록하지 않았습니다. --help로 예시를 확인하세요." >&2
@@ -175,7 +175,7 @@ if ! LIMITS=$(build_resource_limits "$MEM_TOTAL_MB" "$CPU_CORES"); then
 fi
 
 if [ -z "$LIMITS" ]; then
-  echo "POJUN_RESOURCE_LIMITS=0: 이번에는 리소스 제한 drop-in을 작성하지 않습니다."
+  echo "ARTEX_RESOURCE_LIMITS=0: 이번에는 리소스 제한 drop-in을 작성하지 않습니다."
   echo "기존 drop-in을 제거하려면: sudo $0 --disable --unit ${UNIT}"
   exit 0
 fi

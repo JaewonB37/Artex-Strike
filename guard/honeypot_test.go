@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/honeyguard"
+	"github.com/JaewonB37/Artex-Strike/honeyguard"
 )
 
 func preBash(t *testing.T, g *Guard, cmd string) (bool, string) {
@@ -24,7 +24,7 @@ func TestHoneypotQuarantineExecBlockedByDefault(t *testing.T) {
 	if !blocked {
 		t.Fatalf("隔离目录执行必须默认拦截，got msg=%q", msg)
 	}
-	if !strings.Contains(msg, "【POJUN 플랫폼 관제·비타깃 방어】") {
+	if !strings.Contains(msg, "【ARTEX 플랫폼 관제·비타깃 방어】") {
 		t.Fatalf("拦截消息必须带平台管控前缀（避免模型误当目标 WAF）：%q", msg)
 	}
 	if !strings.Contains(msg, "untrusted") {

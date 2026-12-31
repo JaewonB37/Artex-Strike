@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestEncryptDecryptAndMask(t *testing.T) {
@@ -72,9 +72,9 @@ func TestNormalizeKindPrivilege(t *testing.T) {
 
 // taskID=0인 ToolSet은 전역 항목만 읽을 수 있다. taskID<0이어야 관리자 전체 조회다.
 func TestGetTaskIsolation(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {
@@ -107,9 +107,9 @@ func TestGetTaskIsolation(t *testing.T) {
 
 // ListByHost는 도메인/IP로 자산에 등록된 자격 증명을 찾고 작업 격리를 유지해야 한다.
 func TestListByHost(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {

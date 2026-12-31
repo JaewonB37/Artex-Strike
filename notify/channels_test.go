@@ -25,14 +25,14 @@ func singleMsg() Message {
 			Severity:  "high",
 			Summary:   "参数 id\n未过滤 导致注入",
 			Assets:    []string{"a.example.com", "b.example.com"},
-			DetailURL: "https://pojun.local/function/findings/detail?id=42",
+			DetailURL: "https://artex_strike.local/function/findings/detail?id=42",
 		}},
 	}
 }
 
 // batchMsg는 요약 메시지 묶음을 만듦.
 func batchMsg(n int) Message {
-	m := Message{Batch: true, WindowMinutes: 30, HomeURL: "https://pojun.local/function/findings"}
+	m := Message{Batch: true, WindowMinutes: 30, HomeURL: "https://artex_strike.local/function/findings"}
 	for i := 0; i < n; i++ {
 		m.Items = append(m.Items, Item{
 			FindingID: int64(i + 1),
@@ -73,11 +73,11 @@ func TestSlackSendsTextAndOptionalFields(t *testing.T) {
 		if !strings.Contains(text, "SQL") {
 			t.Fatalf("Slack text missing title: %v", body["text"])
 		}
-		if body["username"] != "Pojun" || body["channel"] != "#sec-alerts" {
+		if body["username"] != "Artex Strike" || body["channel"] != "#sec-alerts" {
 			t.Fatalf("Slack optional fields mismatch: %v", body)
 		}
 	})
-	cfg := map[string]any{"webhook": srv.URL, "username": "Pojun", "channel": "#sec-alerts"}
+	cfg := map[string]any{"webhook": srv.URL, "username": "Artex Strike", "channel": "#sec-alerts"}
 	if _, err := (slackChannel{}).Send(context.Background(), cfg, singleMsg()); err != nil {
 		t.Fatalf("Slack send failed: %v", err)
 	}
@@ -97,7 +97,7 @@ func TestSlackUsesMrkdwnAndNeutralizesInjection(t *testing.T) {
 	}
 	for _, want := range []string{
 		"*유형*: SQL注入",
-		"<https://pojun.local/function/findings/detail?id=42|상세 보기>",
+		"<https://artex_strike.local/function/findings/detail?id=42|상세 보기>",
 		"&lt;!channel&gt; [클릭](http://attacker.tld) &lt;http://attacker.tld|확인&gt; A&amp;B (1)",
 	} {
 		if !strings.Contains(text, want) {
@@ -166,7 +166,7 @@ func TestTeamsSendsAdaptiveCardWithAction(t *testing.T) {
 			t.Fatalf("expected OpenUrl action for single finding with DetailURL, got %v", actions)
 		}
 		act, _ := actions[0].(map[string]any)
-		if act["url"] != "https://pojun.local/function/findings/detail?id=42" {
+		if act["url"] != "https://artex_strike.local/function/findings/detail?id=42" {
 			t.Errorf("detail URL mismatch: %v", act["url"])
 		}
 	})
@@ -290,11 +290,11 @@ func TestWebhookValidateCatchesBadConfigEarly(t *testing.T) {
 }
 
 func TestEmailMessageIsWellFormed(t *testing.T) {
-	msg, err := buildEmailMessage("pojun@example.com", []string{"a@example.com", "b@example.com"}, singleMsg())
+	msg, err := buildEmailMessage("artex-strike@example.com", []string{"a@example.com", "b@example.com"}, singleMsg())
 	if err != nil {
 		t.Fatalf("组装邮件失败: %v", err)
 	}
-	if !strings.HasPrefix(msg, "From: pojun@example.com\r\n") {
+	if !strings.HasPrefix(msg, "From: artex-strike@example.com\r\n") {
 		t.Fatalf("From 头有误:\n%s", msg)
 	}
 	if !strings.Contains(msg, "To: a@example.com, b@example.com\r\n") {
@@ -340,7 +340,7 @@ func TestEmailEscapesStructuralInjection(t *testing.T) {
 			Severity:  "high",
 			Name:      `<script>alert(1)</script>`,
 			Summary:   "a & b > c",
-			DetailURL: `https://pojun.local/x?a="onmouseover=alert(1)`,
+			DetailURL: `https://artex_strike.local/x?a="onmouseover=alert(1)`,
 		}},
 	}
 	html := htmlBody(m, 0)

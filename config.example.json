@@ -1,25 +1,25 @@
 {
-  "_comment": "config.json으로 복사한다(또는 환경 변수 POJUN_CONFIG로 다른 경로 지정). 본 파일은 database와 skill_dir 두 항목만 포함하며, LLM 등 나머지 설정은 환경 변수나 앱 내 설정을 사용한다.",
+  "_comment": "config.json으로 복사한다(또는 환경 변수 ARTEX_CONFIG로 다른 경로 지정). 본 파일은 database와 skill_dir 두 항목만 포함하며, LLM 등 나머지 설정은 환경 변수나 앱 내 설정을 사용한다.",
 
-  "_comment_database": "PostgreSQL 연결. 우선순위: 환경 변수 POJUN_PG_DSN > 본 파일의 database. 두 방식 중 하나를 선택한다: (A) 아래 개별 필드 입력, (B) database.dsn에 전체 연결 문자열만 입력.",
+  "_comment_database": "PostgreSQL 연결. 우선순위: 환경 변수 ARTEX_PG_DSN > 본 파일의 database. 두 방식 중 하나를 선택한다: (A) 아래 개별 필드 입력, (B) database.dsn에 전체 연결 문자열만 입력.",
   "database": {
     "host": "127.0.0.1",
     "port": 5433,
-    "user": "pojun",
+    "user": "artex-strike",
     "password": "",
-    "dbname": "pojun",
+    "dbname": "artex-strike",
     "sslmode": "disable"
   },
 
   "_comment_database_dsn": "방식 (B): 위 database를 삭제하고 전체 DSN을 사용한다. dsn이 비어 있지 않으면 개별 필드는 무시된다.",
   "_example_database_dsn": {
     "database": {
-      "dsn": "postgres://user:pass@db.example.com:5432/pojun?sslmode=require"
+      "dsn": "postgres://user:pass@db.example.com:5432/artex_strike?sslmode=require"
     }
   },
 
-  "_comment_skill_dir": "skill 루트 디렉터리(하위 디렉터리마다 skill 하나, SKILL.md 포함). 우선순위: 환경 변수 POJUN_SKILL_DIR > 본 필드 > 기본값(실행 파일과 같은 위치의 skills/). 비워 두거나 필드를 삭제하면 기본값을 사용한다. 상대 경로는 현재 작업 디렉터리 기준으로 해석된다.",
-  "skill_dir": "/opt/pojun/skills",
+  "_comment_skill_dir": "skill 루트 디렉터리(하위 디렉터리마다 skill 하나, SKILL.md 포함). 우선순위: 환경 변수 ARTEX_SKILL_DIR > 본 필드 > 기본값(실행 파일과 같은 위치의 skills/). 비워 두거나 필드를 삭제하면 기본값을 사용한다. 상대 경로는 현재 작업 디렉터리 기준으로 해석된다.",
+  "skill_dir": "/opt/artex_strike/skills",
 
   "_comment_oast": "대역 외 콜백 탐지(OAST, HTTP-only): agent가 oast_token으로 토큰이 포함된 콜백 주소를 생성해 페이로드에 주입하면, 대상이 역접속할 때 블라인드 SSRF/XXE/무응답 인젝션이 성립함을 증명한다. 리스너는 [loopback에만 바인딩]되며 listen_addr에 비루프백 주소를 입력하면 시작을 즉시 거부한다. 대상이 역접속할 수 있도록 운영자가 터널/포트 포워딩을 구성하고 공인 진입 주소를 external_base에 입력한다(리스너 자체는 절대 공인 주소에 바인딩하지 않음). enabled=false이면 oast_token/oast_poll 도구 호출 시 비활성화 상태를 반환한다.",
   "oast": {

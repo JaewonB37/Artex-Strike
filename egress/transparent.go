@@ -2,7 +2,7 @@ package egress
 
 // 투명 프록시 전달(아웃바운드 신원 은닉 핵심): ARTEX-CC의 traffic/socks5.go와
 // traffic/transparent.go 설계를 이식했고(원 저장소는 코드는 완전했지만 호출하는 곳이 없었다),
-// Pojun egress 경로에서 다시 구현해 연결했다.
+// Artex Strike egress 경로에서 다시 구현해 연결했다.
 //
 // 구성(Transparent.Open이 차례로 띄움):
 //  1. 로컬 SOCKS5 서버(socks5.go) — 도구 프록시 트래픽(curl/sqlmap/ALL_PROXY 등)을 받는다.

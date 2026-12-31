@@ -17,7 +17,7 @@ import { reloadNow, reloadOnce } from "@/lib/reload-guard";
  * 여기서는 mount / bfcache 복원 / 포커스 재획득 / 보이는 동안 60초마다 한 번씩 비교해
  * "조용한 무효화"를 "눈에 보이고 한 번에 복구할 수 있음"으로 바꾼다.
  *
- * 서버가 실제로 올바른 세대를 내보낼 때만 동작한다. 옛 서버에는 meta도 /_pojun_build.txt도 없으므로
+ * 서버가 실제로 올바른 세대를 내보낼 때만 동작한다. 옛 서버에는 meta도 /_artex-strike_build.txt도 없으므로
  * 이때는 전혀 건드리지 않아 오탐을 막는다.
  */
 export function BuildGuard() {
@@ -33,7 +33,7 @@ export function BuildGuard() {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     inFlightRef.current = true;
     try {
-      const res = await fetch(withBase("/_pojun_build.txt"), { cache: "no-store" });
+      const res = await fetch(withBase("/_artex-strike_build.txt"), { cache: "no-store" });
       if (!res.ok) return;
       const theirs = normalizeBuildId(await res.text());
       if (!theirs || theirs === mine) {

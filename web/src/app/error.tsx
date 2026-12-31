@@ -37,7 +37,7 @@ function detailOf(error: Error & { digest?: string }): string {
 export default function AppError({ error, reset }: ErrorProps) {
   React.useEffect(() => {
     // console에도 함께 남겨, 휴대폰을 연결해 디버깅하거나 사용자가 피드백할 때 첨부하기 쉽게 한다.
-    console.error("[pojun] 페이지 렌더링 오류:", error);
+    console.error("[artex-strike] 페이지 렌더링 오류:", error);
   }, [error]);
 
   return (

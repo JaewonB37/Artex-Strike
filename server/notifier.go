@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 // 전역 설정 키(settings 키-값 테이블에 저장, 테이블 생성 불필요).
@@ -17,7 +17,7 @@ const (
 	// settingNotifyEnabled는 알림 총 스위치. 기본 켬: 유지보수 중 한 번에 지혈하는 용도이며
 	// 기능 활성 조건이 아니다 — 진짜 활성 조건은 「채널이 설정돼 있는가」.
 	settingNotifyEnabled = "notify_enabled"
-	// settingNotifyPublicBaseURL은 취약점 상세 링크를 만드는 외부 접근 주소(https://pojun.example.com 등).
+	// settingNotifyPublicBaseURL은 취약점 상세 링크를 만드는 외부 접근 주소(https://artex_strike.example.com 등).
 	// 비면 메시지에 링크 버튼 없음. 프로젝트에 재사용할 외부 주소 설정이 없어 여기서 하나 추가.
 	settingNotifyPublicBaseURL = "notify_public_base_url"
 	// settingNotifyDigestMinutes는 요약 모드의 주기(분).

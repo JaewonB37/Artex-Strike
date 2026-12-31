@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 func TestBuildReflectionLesson(t *testing.T) {

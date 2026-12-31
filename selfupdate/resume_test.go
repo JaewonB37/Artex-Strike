@@ -86,7 +86,7 @@ func brokenServer(t *testing.T, content []byte, cutAt int) (*httptest.Server, *a
 // TestDownloadResumesFromPartial은 핵심 요구(issue #104) 검증: 끊긴 뒤 재시도가 중단점부터
 // 이어받아 최종 SHA256이 전체 패키지와 같고 두 번째 요청에 Range 헤더.
 func TestDownloadResumesFromPartial(t *testing.T) {
-	content := bytes.Repeat([]byte("pojun-resume-test-"), 3000) // ~51KB
+	content := bytes.Repeat([]byte("artex-strike-resume-test-"), 3000) // ~51KB
 	cutAt := len(content) / 3
 	srv, rangeSeen := brokenServer(t, content, cutAt)
 
@@ -231,7 +231,7 @@ func TestDownloadRotatesCandidates(t *testing.T) {
 
 // TestMirrorWrapAndEmbedded는 미러 URL 조립과 내장 주소 벗기기를 검증.
 func TestMirrorWrapAndEmbedded(t *testing.T) {
-	const official = "https://github.com/chu0119/pojun/releases/download/v1/x.zip"
+	const official = "https://github.com/JaewonB37/Artex-Strike/releases/download/v1/x.zip"
 	wrapped, err := mirrorWrap("https://gh-proxy.com", official)
 	if err != nil {
 		t.Fatal(err)
@@ -267,11 +267,11 @@ func TestMirrorCheckerAllowsEmbeddedRejectsForeign(t *testing.T) {
 	mirror, _ := url.Parse("https://gh-proxy.com")
 	chk := mirrorChecker(mirror)
 	// 공식 도메인 직통.
-	if err := chk(mustURL(t, "https://github.com/chu0119/pojun/releases/download/v1/x.zip")); err != nil {
+	if err := chk(mustURL(t, "https://github.com/JaewonB37/Artex-Strike/releases/download/v1/x.zip")); err != nil {
 		t.Fatalf("official URL must pass: %v", err)
 	}
 	// 미러 + 내장 공식 주소 통과.
-	if err := chk(mustURL(t, "https://gh-proxy.com/https://github.com/chu0119/pojun/releases/download/v1/x.zip")); err != nil {
+	if err := chk(mustURL(t, "https://gh-proxy.com/https://github.com/JaewonB37/Artex-Strike/releases/download/v1/x.zip")); err != nil {
 		t.Fatalf("mirror with embedded official URL must pass: %v", err)
 	}
 	// 미러 + 내장 불법 대상 거부(SSRF 경유).
@@ -298,7 +298,7 @@ func TestAssetURLCandidatesHealthyMirrorFirst(t *testing.T) {
 	}))
 	t.Cleanup(dead.Close)
 
-	const official = "https://github.com/chu0119/pojun/releases/download/v1/x.zip"
+	const official = "https://github.com/JaewonB37/Artex-Strike/releases/download/v1/x.zip"
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
 	urls := assetURLCandidates(testCtx(), client,
 		[]string{alive.URL, dead.URL},

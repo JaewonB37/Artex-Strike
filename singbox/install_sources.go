@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/proxyprobe"
+	"github.com/JaewonB37/Artex-Strike/proxyprobe"
 )
 
 const (
@@ -143,7 +143,7 @@ func (m *Manager) InstallFromURL(ctx context.Context, rawURL, wantSHA, proxyURL 
 	if err != nil {
 		return InstallResult{}, err
 	}
-	req.Header.Set("User-Agent", "pojun-singbox-installer/1.0")
+	req.Header.Set("User-Agent", "artex-strike-singbox-installer/1.0")
 	resp, err := client.Do(req)
 	if err != nil {
 		return InstallResult{}, err

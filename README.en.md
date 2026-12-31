@@ -19,11 +19,11 @@
 
 **Go monolith backend** · **Next.js embedded frontend** · **PostgreSQL** · **Multi-agent autonomous execution** · **Full evidence trail**
 
-📦 [One-command install](#quick-start) · 🧠 [Single-skill edition pojun-skill](https://github.com/chu0119/pojun-skill) — the platform's methodology as one installable skill for any AI agent
+📦 [One-command install](#quick-start) · 🧠 [Single-skill edition artex-strike-skill](https://github.com/JaewonB37/Artex-Strike-skill) — the platform's methodology as one installable skill for any AI agent
 
 📊 **Field baseline (real authorized engagement, Kali deployment)**: 12 tasks · 56,000+ tool calls · **295 confirmed vulnerabilities** (28 critical / 140 high) — fully unattended
 
-<img src="screenshots/en/pojun-dashboard.png" width="860" alt="Artex Strike — Operations Situation"/>
+<img src="screenshots/en/artex-strike-dashboard.png" width="860" alt="Artex Strike — Operations Situation"/>
 
 <sub>↑ Operations console · UI in 한국어 / English / 日本語 / Русский / 中文 (synthetic demo data, see [Interface](#interface))</sub>
 
@@ -64,7 +64,7 @@ as needed; missing tools are honestly reported on the Host Environment page.
 **Windows / Docker (toolchain inside the image, zero host install):**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
 cp .env.example .env    # Windows: use copy; at minimum set POSTGRES_PASSWORD
 # Windows (Docker Desktop, WSL2 backend):
 docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
@@ -182,57 +182,57 @@ nodes — fully unattended.
 
 | Operations overview: pending findings, abnormal tasks, token usage and activity in one screen | Task list: status, goal progress, finding distribution, workers |
 | :---: | :---: |
-| ![Overview](screenshots/en/pojun-dashboard.png) | ![Tasks](screenshots/en/pojun-tasks.png) |
+| ![Overview](screenshots/en/artex-strike-dashboard.png) | ![Tasks](screenshots/en/artex-strike-tasks.png) |
 
 **Task execution & human in the loop**
 
 | Task console: planner reasoning and worker sessions in real time | Task overview: goal achievement, egress receipt, Program Profile, credentials |
 | :---: | :---: |
-| ![Task console](screenshots/en/pojun-task-detail.png) | ![Task overview](screenshots/en/pojun-task-overview.png) |
+| ![Task console](screenshots/en/artex-strike-task-detail.png) | ![Task overview](screenshots/en/artex-strike-task-overview.png) |
 
 | Asset coverage graph: tested vs untested and coverage gaps, force-directed | Cross-task findings: severity stats, task attribution, retest/deepen |
 | :---: | :---: |
-| ![Coverage](screenshots/en/pojun-task-coverage.png) | ![Findings](screenshots/en/pojun-findings.png) |
+| ![Coverage](screenshots/en/artex-strike-task-coverage.png) | ![Findings](screenshots/en/artex-strike-findings.png) |
 
 **Findings, evidence & red team**
 
 | Finding detail: summary, repro commands, evidence PoC, status card, Word export | Global traffic: every HTTP(S) exchange stored request-by-request |
 | :---: | :---: |
-| ![Finding detail](screenshots/en/pojun-finding-detail.png) | ![Traffic](screenshots/en/pojun-traffic.png) |
+| ![Finding detail](screenshots/en/artex-strike-finding-detail.png) | ![Traffic](screenshots/en/artex-strike-traffic.png) |
 
 | Native C2: listeners, implant approval, task console, egress modes | Global assets: companies / root domains / IPs / subdomains / apps / services / endpoints |
 | :---: | :---: |
-| ![C2](screenshots/en/pojun-c2.png) | ![Assets](screenshots/en/pojun-assets.png) |
+| ![C2](screenshots/en/artex-strike-c2.png) | ![Assets](screenshots/en/artex-strike-assets.png) |
 
 **Platform config & quality operations**
 
 | Vuln intelligence: NVD / KEV / GHSA / PoC time streams, EPSS scoring, sync waterline | Skills: methodology skills, invocation ranking, unmatched-call alerts |
 | :---: | :---: |
-| ![Vuln intel](screenshots/en/pojun-vulnintel.png) | ![Skills](screenshots/en/pojun-skills.png) |
+| ![Vuln intel](screenshots/en/artex-strike-vulnintel.png) | ![Skills](screenshots/en/artex-strike-skills.png) |
 
 | MCP: presets, per-agent visibility, health checks and latency | Agents: built-in roles + custom, per-role model / skill / MCP / tools |
 | :---: | :---: |
-| ![MCP](screenshots/en/pojun-mcp.png) | ![Agents](screenshots/en/pojun-agents.png) |
+| ![MCP](screenshots/en/artex-strike-mcp.png) | ![Agents](screenshots/en/artex-strike-agents.png) |
 
 | Models & routing: multi-channel rotation, circuit breaking, failover, quota | Host environment: 92-tool health check, install proxy & mirrors, one-click install |
 | :---: | :---: |
-| ![Models](screenshots/en/pojun-llm.png) | ![Host env](screenshots/en/pojun-hostenv.png) |
+| ![Models](screenshots/en/artex-strike-llm.png) | ![Host env](screenshots/en/artex-strike-hostenv.png) |
 
 | Settings: security hardening, notification retention, interface language (5) | Sign-in: choose your language at first install — 5 languages out of the box |
 | :---: | :---: |
-| ![Settings](screenshots/en/pojun-settings.png) | ![Sign-in](screenshots/en/pojun-login.png) |
+| ![Settings](screenshots/en/artex-strike-settings.png) | ![Sign-in](screenshots/en/artex-strike-login.png) |
 
 | Chat & collaboration: task Q&A, ad-hoc analysis, multi-session context | Egress status: recording proxy / pool / global / direct forms and leak verdicts |
 | :---: | :---: |
-| ![Chat](screenshots/en/pojun-chat.png) | ![Egress status](screenshots/en/pojun-egress.png) |
+| ![Chat](screenshots/en/artex-strike-chat.png) | ![Egress status](screenshots/en/artex-strike-egress.png) |
 
 | Shodan/Censys MCP config: free keyless InternetDB lookup, API key rotation, connectivity test | System logs: engine/service event stream for audit & troubleshooting |
 | :---: | :---: |
-| — | ![System logs](screenshots/en/pojun-logs.png) |
+| — | ![System logs](screenshots/en/artex-strike-logs.png) |
 
 | Advanced settings: constraint injection / intent soft budget / peak-valley scheduling / compaction / experiments, on demand | Mobile: chat / tasks / settings usable at 390px |
 | :---: | :---: |
-| ![Advanced settings](screenshots/en/pojun-settings-advanced.png) | ![Mobile](screenshots/en/pojun-mobile-chat.png) |
+| ![Advanced settings](screenshots/en/artex-strike-settings-advanced.png) | ![Mobile](screenshots/en/artex-strike-mobile-chat.png) |
 
 ---
 
@@ -285,7 +285,7 @@ nodes — fully unattended.
 
 ## Architecture
 
-**Go monolith backend** (`cmd/pojun`): HTTP server + engine scheduler + MITM proxy + tool execution.
+**Go monolith backend** (`cmd/artex-strike`): HTTP server + engine scheduler + MITM proxy + tool execution.
 **Next.js frontend** (`web/`): static export embedded via `go:embed`, served from the same binary.
 **PostgreSQL**: the sole persistent store; dual-graph (asset × exploration) with anchor stitching.
 
@@ -350,17 +350,17 @@ curl -fsSL .../install.sh | sudo bash -s -- --mode=docker
 ```
 
 Idempotent: re-running = in-place upgrade; config.json / jwt.key / data / DB untouched.
-Uninstall: `systemctl disable --now pojun pojun-hostd && rm -rf /opt/pojun`.
+Uninstall: `systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike`.
 
 **Method 2 — Docker Compose (published images):**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
-cp .env.example .env      # at minimum set POSTGRES_PASSWORD; POJUN_TAG pins a version
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
+cp .env.example .env      # at minimum set POSTGRES_PASSWORD; ARTEX_TAG pins a version
 docker compose up -d      # → http://127.0.0.1:8787
 ```
 
-Image `ghcr.io/jaewonb37/artex-strike`, amd64/arm64, `POJUN_TAG` defaults to `latest`; the
+Image `ghcr.io/jaewonb37/artex-strike`, amd64/arm64, `ARTEX_TAG` defaults to `latest`; the
 pentest toolchain ships inside the image (same set as binary `--with-tools`). Data
 lands in `./data`; DB in the `pgdata` volume. Upgrade: `docker compose pull && docker
 compose up -d`. Windows uses the `-f docker-compose.windows.yml` override (named
@@ -368,7 +368,7 @@ volume for data; callback ports 4444-4450 pre-mapped; set C2 egress mode to `man
 with the Windows LAN IP).
 
 **Method 3 — prebuilt packages (Linux / macOS, amd64 & arm64):**
-download `pojun-<version>-<os>-<arch>.zip` (+SHA256SUMS) from
+download `artex-strike-<version>-<os>-<arch>.zip` (+SHA256SUMS) from
 [Releases](https://github.com/JaewonB37/Artex-Strike/releases), then:
 
 ```bash
@@ -383,8 +383,8 @@ Use `start.sh` rather than the raw binary — the one-click updater relies on it
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o pojun ./cmd/pojun
-CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # optional (Linux)
+CGO_ENABLED=0 go build -tags embedui -o artex-strike ./cmd/artex-strike
+CGO_ENABLED=0 go build -o artex-strike-hostd ./cmd/artex-strike-hostd   # optional (Linux)
 ./start.sh
 ```
 
@@ -395,18 +395,18 @@ loopback by default — expose only the HTTPS proxy.
 
 **Upgrades**: one-click update in Settings → Versions: download → SHA256 verify →
 smoke test → atomic swap → auto rollback on failure. Data untouched; schema migrations
-are idempotent. An update-only proxy (`POJUN_UPDATE_PROXY` or settings) applies to
+are idempotent. An update-only proxy (`ARTEX_UPDATE_PROXY` or settings) applies to
 version checks and package downloads only — never to task traffic.
 
 ---
 
 ## Configuration quick reference
 
-**Database** (`config.json` or `POJUN_PG_DSN`):
+**Database** (`config.json` or `ARTEX_PG_DSN`):
 
 ```json
-{ "database": { "host": "127.0.0.1", "port": 5432, "user": "pojun",
-                "password": "…", "dbname": "pojun", "sslmode": "disable" } }
+{ "database": { "host": "127.0.0.1", "port": 5432, "user": "artex-strike",
+                "password": "…", "dbname": "artex-strike", "sslmode": "disable" } }
 ```
 
 **LLM**: `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` env vars work as fallback; configure
@@ -424,7 +424,7 @@ use `./start.sh -addr 0.0.0.0:8787` for LAN/public — prefer a reverse proxy.
 traffic older than N days; dry-run preview; protection set reads evidence snapshots /
 regressions / finding timeline / exploration graph — fail-closed.
 
-**Tool visibility (optional)**: `POJUN_TOOL_VISIBILITY_LIMIT` (default 0 = off) caps
+**Tool visibility (optional)**: `ARTEX_TOOL_VISIBILITY_LIMIT` (default 0 = off) caps
 injected tool schemas; the rest load via BM25 + deferred tools.
 
 **Reverse proxy (HTTPS)**: frontend and API/SSE are same-origin — disable proxy
@@ -570,7 +570,7 @@ commits and ~50k added lines since v0.3.16 across intelligence ops, goal gates, 
 chains, execution surface, dedup/merge, evidence chain, the skill system, context
 economy, evaluation and regression — no code-level relation to the original remains.
 
-This repository is a modified Korean-localized fork of [chu0119/Pojun](https://github.com/chu0119/Pojun), whose maintainer did the work above.
+This repository is a modified Korean-localized fork of [JaewonB37/Artex-Strike](https://github.com/JaewonB37/Artex-Strike), whose maintainer did the work above.
 
 ---
 

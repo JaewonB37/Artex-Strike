@@ -36,13 +36,13 @@ const server = http.createServer((req, res) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await page.addInitScript((loc) => {
-      document.cookie = 'pojun_locale=' + loc + '; path=/; max-age=604800';
+      document.cookie = 'artex_strike_locale=' + loc + '; path=/; max-age=604800';
       // Mock 로그아웃 스위치(auth.ts): 로그인 페이지가 실제로 렌더링되게 한다
-      window.localStorage.setItem('pojun_token.mock-logout', '1');
+      window.localStorage.setItem('artex_strike_token.mock-logout', '1');
     }, locale);
     await page.goto('http://127.0.0.1:' + PORT + '/login', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(ROOT, locale, 'pojun-login.png'), fullPage: false });
+    await page.screenshot({ path: path.join(ROOT, locale, 'artex-strike-login.png'), fullPage: false });
     console.log('login done:', locale);
     await ctx.close();
   }

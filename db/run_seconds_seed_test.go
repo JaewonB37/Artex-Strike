@@ -8,7 +8,7 @@ import (
 //
 // 이 값을 잠그는 이유(2026-10-21 수정):
 //
-// 업스트림 POJUN-upstream의 씨앗 기본이 1200s이며 「짧은 run → exhausted →
+// 업스트림 ARTEX-upstream의 씨앗 기본이 1200s이며 「짧은 run → exhausted →
 // 계획자가 trace로 진행 판단 → 이어 보내기나 방법 바꾸기」의 잰걸음 닫힌 고리.
 //
 // 우리는 2026-10-20에 3600s로 옮겼는데 이유는 「의도 89개 exhausted 대 done 8개

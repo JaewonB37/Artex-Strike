@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	c2native "github.com/chu0119/pojun/c2/native"
-	"github.com/chu0119/pojun/c2/protocol"
-	"github.com/chu0119/pojun/db"
+	c2native "github.com/JaewonB37/Artex-Strike/c2/native"
+	"github.com/JaewonB37/Artex-Strike/c2/protocol"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // createC2TestTask는 DB로 작업을 직접 만듦(C2 서비스는 int64 작업 id가 강한 경계.

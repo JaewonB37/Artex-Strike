@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	pgdb "github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/traffic"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/traffic"
 	"golang.org/x/net/proxy"
 )
 

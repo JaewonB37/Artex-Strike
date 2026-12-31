@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# egress-guard 작업 범위 연동: Pojun의 작업 범위(PostgreSQL task_scope 테이블)를
+# egress-guard 작업 범위 연동: Artex Strike의 작업 범위(PostgreSQL task_scope 테이블)를
 # egress-guard 화이트리스트 목록으로 동기화하고 실행 중인 guard에 SIGUSR1 핫 리로드를 수행합니다.
 #
-# 데이터 출처 (Pojun 단일 저장소 = PostgreSQL, compose로 postgres 컨테이너에 접속해 조회):
+# 데이터 출처 (Artex Strike 단일 저장소 = PostgreSQL, compose로 postgres 컨테이너에 접속해 조회):
 #   task_scope (kind ∈ root_domain/subdomain → scope-domains.txt;
 #               kind ∈ ip/cidr            → scope-cidrs.txt)
 #   + kind=company 작업 범위 → 해당 회사 소속 자산(assets.root_domain/domain/ip)을 두 목록에 반영
@@ -22,7 +22,7 @@
 # Linux/Docker 전용: Windows/macOS Docker Desktop은 egress-guard(host 네트워크 모드)를 지원하지 않음.
 #
 # 환경 변수 (선택):
-#   POJUN_DB_NAME  데이터베이스 이름 (기본: .env의 POSTGRES_DB, 없으면 pojun)
+#   ARTEX_DB_NAME  데이터베이스 이름 (기본: .env의 POSTGRES_DB, 없으면 artex-strike)
 #   COMPOSE_FILE   추가 compose 파일 (기본: docker-compose.yml + docker-compose.egress-guard.yml)
 set -euo pipefail
 
@@ -54,12 +54,12 @@ done
 
 command -v docker >/dev/null 2>&1 || die "PATH에 docker가 없습니다"
 
-# 데이터베이스 이름: 환경 변수 > .env의 POSTGRES_DB > pojun
-DB_NAME="${POJUN_DB_NAME:-}"
+# 데이터베이스 이름: 환경 변수 > .env의 POSTGRES_DB > artex-strike
+DB_NAME="${ARTEX_DB_NAME:-}"
 if [ -z "$DB_NAME" ] && [ -f .env ]; then
   DB_NAME="$(sed -n 's/^POSTGRES_DB=//p' .env | head -1 | tr -d '"' | tr -d "'")"
 fi
-DB_NAME="${DB_NAME:-pojun}"
+DB_NAME="${DB_NAME:-artex-strike}"
 
 COMPOSE=(docker compose "${COMPOSE_FILES[@]}")
 [ -n "${COMPOSE_FILE:-}" ] && COMPOSE=(docker compose "${COMPOSE_FILES[@]}" -f "$COMPOSE_FILE")
@@ -111,7 +111,7 @@ run_query() {
   local sql="$1"
   "${PSQL[@]}" -c "$sql" 2>/tmp/egress_sync_psql.err || {
     warn "psql 쿼리 실패 ($DB_NAME):"; sed 's/^/    /' /tmp/egress_sync_psql.err >&2 || true
-    die "작업 범위 조회 실패: compose 서비스 postgres가 실행 중이고 데이터베이스 이름(POJUN_DB_NAME=$DB_NAME)이 올바른지 확인하세요"
+    die "작업 범위 조회 실패: compose 서비스 postgres가 실행 중이고 데이터베이스 이름(ARTEX_DB_NAME=$DB_NAME)이 올바른지 확인하세요"
   }
 }
 

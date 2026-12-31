@@ -4,7 +4,7 @@
 
 ## [0.1.0] - 2026-12-30
 
-한국어판(JaewonB37/Artex-Strike)의 첫 릴리스. 원본 chu0119/Pojun v0.4.145(ARTEX v0.3.15 기반)를 기반으로 한다.
+한국어판(JaewonB37/Artex-Strike)의 첫 릴리스. 원본 JaewonB37/Artex-Strike v0.4.145(ARTEX v0.3.15 기반)를 기반으로 한다.
 
 ### 변경
 
@@ -127,7 +127,7 @@
 
 ### 범위: 에이전트 자율 승인(`scope_auto_approve`, 내부판 v0.12.50 하향 이식)
 
-- **3단계 정책**: `off`(수동 개별 승인, S1 기존 시맨틱) / `covered`(후보가 작업 또는 기업의 승인된 범위에 이미 포함되거나 기업 자산으로 등록된 경우에만 자동 승인) / `all`(전체 자동 승인). **공개판 기본값은 `all`**(내부판과 동일; `POJUN_SCOPE_AUTO_APPROVE`로 덮어쓸 수 있으며 설정 페이지 '보안 및 관리' 섹션에서 언제든 전환 가능).
+- **3단계 정책**: `off`(수동 개별 승인, S1 기존 시맨틱) / `covered`(후보가 작업 또는 기업의 승인된 범위에 이미 포함되거나 기업 자산으로 등록된 경우에만 자동 승인) / `all`(전체 자동 승인). **공개판 기본값은 `all`**(내부판과 동일; `ARTEX_SCOPE_AUTO_APPROVE`로 덮어쓸 수 있으며 설정 페이지 '보안 및 관리' 섹션에서 언제든 전환 가능).
 - **위험 범위 검증 불변**: 공용 접미사(public suffix), 과도하게 넓은 대역(공인 ≥/16, 사설 ≥/8, IPv6 ≥/32), 작업 목표 오타 변형(편집 거리 ≤2) 신청은 그대로 거부한다. `all` 모드에서도 공용 인프라 도메인(`github`/`cloudflare`/에코 서비스 등 블랙리스트)은 편입하지 않는다.
 - **에이전트 도구 2종 추가**: `list_task_scope`(현재 작업의 범위/상태/출처 조회), `remove_task_scope`(**자신이 추가한** 범위 철회 — 운영자/가져오기/시스템 자동 행은 삭제 거부). planner와 메인 에이전트에서 사용할 수 있으며 `add_task_scope`는 추가된 `auto_approved` 건수와 정책별 동적 설명을 반환한다.
 - **기존 대기 항목 정리**: 정책을 완화하면 기존 `pending` 항목을 새 정책에 따라 한 번에 정리하므로 일일이 클릭할 필요가 없다.
@@ -137,7 +137,7 @@
 ### 내부판 하향 이식 배치(v0.12.45–49 평가 반영): 공개판 배지 + DeepSeek 네이티브 검색 + 역량 계약 + 설정 페이지 구획화
 
 - **'공개판' 배지**: 좌측 로고 하단에 상시 표시 라벨을 추가한다(5개 언어 지원). ≤900px에서 사이드바가 숨겨지면 상태 표시줄 좌상단 캡슐이 대신 표시한다(내부판과 동일 위치, 대응 문구).
-- **DeepSeek 네이티브 검색 인터페이스**(내부판 v0.12.47 하향 이식): `deepseek` 백엔드를 'Anthropic 호환 messages + 서버 측 도구(검색마다 모델 추론 1회 소모)'에서 공식 `POST {base}/v1/tools/search`(Bearer 인증) 직접 호출로 변경한다. 모델 호출을 소모하지 않고 query를 원형 그대로 전달하며(`site:`/`lang:`/`after:` 문법 사용 가능), 결과에 요약과 본문 발췌가 포함된다. 독립 검색 자격 증명(`web_search_base_url`/`api_key`, 설정 페이지 Base URL + Key + 실제 요청 주소 정규화 미리보기)을 지원하며, Key 미설정 시 활성 LLM 설정으로 폴백한다(공식 https 엔드포인트만 허용, 중계 서버에서는 키를 빌리지 않음). 공식 도메인의 평문 http는 거부한다(Bearer 평문 유출 방지). Norma를 `v0.4.7-pojun.1`로 업그레이드(메인라인 `SchemasForTools`/MCP instructions와 pojun 브랜치 네이티브 검색 병합).
+- **DeepSeek 네이티브 검색 인터페이스**(내부판 v0.12.47 하향 이식): `deepseek` 백엔드를 'Anthropic 호환 messages + 서버 측 도구(검색마다 모델 추론 1회 소모)'에서 공식 `POST {base}/v1/tools/search`(Bearer 인증) 직접 호출로 변경한다. 모델 호출을 소모하지 않고 query를 원형 그대로 전달하며(`site:`/`lang:`/`after:` 문법 사용 가능), 결과에 요약과 본문 발췌가 포함된다. 독립 검색 자격 증명(`web_search_base_url`/`api_key`, 설정 페이지 Base URL + Key + 실제 요청 주소 정규화 미리보기)을 지원하며, Key 미설정 시 활성 LLM 설정으로 폴백한다(공식 https 엔드포인트만 허용, 중계 서버에서는 키를 빌리지 않음). 공식 도메인의 평문 http는 거부한다(Bearer 평문 유출 방지). Norma를 `v0.4.7-artex-strike.1`로 업그레이드(메인라인 `SchemasForTools`/MCP instructions와 artex-strike 브랜치 네이티브 검색 병합).
 - **스캔 지침에 고가치 경로 목록 보강**(v0.12.47 동일 배치): 디렉터리 탐색 섹션에 `/swagger`, `/openapi.json`, `/actuator`, `/.git/HEAD`, `/backup.zip` 등 우선 수동 점검 목록과 'SecLists 부재 시 사전 먼저 위치 확인' 안내를 추가한다.
 - **역량 계약 테스트**: `agent/capability_contract_test.go` 추가 — 스캐너 지침/스킬 라우팅/실행면/커버리지 매트릭스의 핵심 역량 키워드를 고정해 프롬프트 업그레이드 시 조용한 퇴행이 발생하면 즉시 실패하도록 한다.
 - **설정 페이지 섹션 재구성**(v0.12.47/48 동일 인터랙션): 8개 섹션(버전 업데이트/인터페이스 및 언어/네트워크 및 트래픽/보안 및 관리/실행 및 동시성/모델 및 컨텍스트/기능 및 환경설정/시스템 유지보수) + 상단 고정 섹션 앵커 내비게이션 + '고급 설정 표시' 스위치(기본은 일상 항목만 표시하고 제약 주입/의도 소프트 예산/피크·오프피크 요금/압축 파라미터/실험 기능/Python 인터프리터/보존 거버넌스는 고급으로 분류). 기존 카드는 모두 유지하며 기존 `order` 충돌로 인한 그룹 혼란을 해소했다.
@@ -149,7 +149,7 @@
 - **언어 메뉴 최우선 표시**: 대화형 모드 첫 화면에 UI 언어 메뉴(中文/English/Русский/日本語/한국어)를 표시한다. `$LANG` 자동 감지는 기본값 제안 용도로만 사용(엔터 입력 시 기본 선택). 명시적 `--lang=<x>` 또는 비대화형(`-y`/TTY 없음)에서는 메뉴를 건너뛴다.
 - **선택 언어로 전 과정 안내**: 배포 형태, 아웃바운드 프록시, 침투 테스트 도구 체인 설치 방식, apt 미러 전환 제안, 포트 점유 안내, '서비스 준비 완료' 및 '다음 단계' 등 대화형 프롬프트와 핵심 마일스톤을 선택한 언어로 출력한다(순수 `case` 구현, bash 3.2 호환, 외부 의존성 없음). `configure_proxy` 호출을 언어 확정 이후로 옮겨 프록시 프롬프트가 언어 선택보다 먼저 뜨지 않도록 했다.
 - **대화형 모드에서 도구 체인 메뉴 필수 질문**: 기존에는 `--with-tools` 지정 시에만 표시되어 유명무실했으나, 이제 서비스 기동 후 반드시 1 전체 / 2 경량 / 3 나중에 중 선택하도록 묻는다(`--with-tools`는 기존과 같이 전체 선택으로 간주; `-y`/TTY 없음에서는 묻지 않음).
-- **설치 직후 선택 언어 적용**: `config.json`에 `ui.locale`을 주입하고(중국어 선택 시 미기재=기본값), 서버 시작 시 `settings` 테이블에 시드한다. 브라우저에 `pojun_locale` 쿠키가 없는 문서 응답 시 서버가 해당 언어 쿠키를 보강 발급한다(Kali 신규 설치 실측에서 보완한 마지막 단계 — 시드는 적용됐으나 `/setup` 첫 화면이 서버 언어를 읽지 못해 항상 기본 언어로 렌더링되던 문제 해결). 미로그인 첫 화면부터 선택한 언어로 표시되며, 사용자가 수동 전환한 브라우저 쿠키는 절대 덮어쓰지 않는다.
+- **설치 직후 선택 언어 적용**: `config.json`에 `ui.locale`을 주입하고(중국어 선택 시 미기재=기본값), 서버 시작 시 `settings` 테이블에 시드한다. 브라우저에 `artex_strike_locale` 쿠키가 없는 문서 응답 시 서버가 해당 언어 쿠키를 보강 발급한다(Kali 신규 설치 실측에서 보완한 마지막 단계 — 시드는 적용됐으나 `/setup` 첫 화면이 서버 언어를 읽지 못해 항상 기본 언어로 렌더링되던 문제 해결). 미로그인 첫 화면부터 선택한 언어로 표시되며, 사용자가 수동 전환한 브라우저 쿠키는 절대 덮어쓰지 않는다.
 - 프록시 검증 실패 시 '계속 진행할까요?' 프롬프트도 5개 언어에 동기화(`proxy.retry` 키).
 - SHA256 체크섬 매니페스트 파이프라인에 `tr -d '\r'` 추가: 자체 미러/프록시가 간헐적으로 매니페스트를 CRLF로 변환해 검증 실패로 오판되던 문제 해결(실측 사례), 공식 LF 소스에는 영향 없음.
 
@@ -197,9 +197,9 @@
 - **TOTP 2차 인증(MFA)**: 비밀번호 통과 후 먼저 5분짜리 불투명 챌린지 티켓을 발급하고, 6자리 코드 또는 일회용 복구 코드를 검증해야 JWT를 발급한다. ±1 시간 창, `last_used_step` 재전송 방지, 복구 코드 10개, 5회 실패 시 챌린지 무효화. 활성화/재바인딩/비활성화/복구 코드 재발급 모두 현재 비밀번호 + 현재 팩터를 요구하며 JWT 키를 로테이션한다. 상태는 `<data>/mfa/totp.json`(0700/0600 권장, 시작 시 권한 과다 경고)에 저장하며 손상 시 fail-closed. 워크스페이스 파일 관리자는 MFA 상태의 읽기/쓰기/다운로드/삭제/업로드 덮어쓰기를 금지하고, 진단 패키지와 설정 응답에는 시드/복구 코드를 포함하지 않는다.
 - **리슨 주소와 TLS 분리**: `off` 모드에서 주소 변경 가능, 저장 전 시험 바인딩, `reset_https_addr`로 실제 삭제 후 `-addr`로 폴백.
 - **워크스페이스 비밀 파일 보호**: `config.json`/`initial-admin-password.txt`/`gh.env`를 비밀 파일로 취급한다(읽기/쓰기/다운로드/목록/삭제/업로드 전면 차단).
-- **비상 복구(Break-glass)**: `pojun-maint reset-admin-mfa`(TOTP 삭제 + `jwt.key` 로테이션), `reset-admin-password --clear-mfa`, `reset-password.sh --clear-totp`.
+- **비상 복구(Break-glass)**: `artex-strike-maint reset-admin-mfa`(TOTP 삭제 + `jwt.key` 로테이션), `reset-admin-password --clear-mfa`, `reset-password.sh --clear-totp`.
 
-내부판 v0.12.41(PR #37)에서 이식했다. 공개판 적응 사항: `trusted_proxies` 설정 테이블이 없으므로 XFH 신뢰 기준은 '루프백 출발지 전용'; HttpOnly Cookie 인증 체계가 없으므로 로그인 토큰은 계속 JSON body로 전달하고 MFA 챌린지는 `pojun_mfa` 쿠키에 IP/UA를 바인딩한다. webui 접두사 치환은 공개판 `webuiHandler`(문서 및 자산 두 서빙 경로)에 연결했다.
+내부판 v0.12.41(PR #37)에서 이식했다. 공개판 적응 사항: `trusted_proxies` 설정 테이블이 없으므로 XFH 신뢰 기준은 '루프백 출발지 전용'; HttpOnly Cookie 인증 체계가 없으므로 로그인 토큰은 계속 JSON body로 전달하고 MFA 챌린지는 `artex-strike_mfa` 쿠키에 IP/UA를 바인딩한다. webui 접두사 치환은 공개판 `webuiHandler`(문서 및 자산 두 서빙 경로)에 연결했다.
 
 
 ## [0.4.134] - 2026-12-13
@@ -261,7 +261,7 @@
 
 ### 수정: 사용자 피드백 2건 + 내부판 산출 수정 하향 이식(v0.10.25 적용 대상)
 
-- **#140 보고서 파일명에 번호와 취약점명 포함**: 단일 취약점 보고서 다운로드 파일명을 `pojun-finding-122-20261204.docx`에서 `pojun-finding-122-<취약점명>.docx` 형식으로 변경했다(제목 파일시스템 안전화: 경로 구분자/제어 문자 치환, 60자 제한, 빈 이름은 날짜 형식으로 폴백). 다운로드 헤더에 RFC 5987을 적용해 비ASCII 파일명 깨짐을 방지했다. 작업 종합 보고서 내보내기의 단일 취약점 docx에도 동일 명명 규칙을 적용한다.
+- **#140 보고서 파일명에 번호와 취약점명 포함**: 단일 취약점 보고서 다운로드 파일명을 `artex-strike-finding-122-20261204.docx`에서 `artex-strike-finding-122-<취약점명>.docx` 형식으로 변경했다(제목 파일시스템 안전화: 경로 구분자/제어 문자 치환, 60자 제한, 빈 이름은 날짜 형식으로 폴백). 다운로드 헤더에 RFC 5987을 적용해 비ASCII 파일명 깨짐을 방지했다. 작업 종합 보고서 내보내기의 단일 취약점 docx에도 동일 명명 규칙을 적용한다.
 - **#139 작업 상세·발견 탭에 등급 필터 및 호버 상세 추가**: 기존에는 전역 '발견' 페이지에만 있던 필터 바를 작업 상세·발견 탭에도 추가했다(전체/치명/높음/중간/낮음 ToggleGroup, 현재 탭 및 상속 그룹 동시 적용). 잘린 취약점 이름에 마우스를 올리면 전체 제목과 심각도를 표시한다.
 - **전각 괄호로 인한 호스트명 오염 수정**: 설명 텍스트의 `https://host（설명）` 표기에서 `url.Parse`가 `host（설명` 전체를 호스트명으로 해석해 사이트 자산을 생성하던 문제(내부판 v0.10.25 실측 task 112)를 수정했다. `parseTarget`에 `hostToken` 절단을 추가했다(호스트명 문자 집합 외에서 즉시 분리, IPv6 콜론은 영향 없음).
 - **작업 보고서 자산 타 작업 혼입 수정**: Markdown 보고서와 Word 내보내기의 자산 부록/집계가 전역 `QueryByType`을 사용해 다중 작업 배포 환경에서 다른 작업의 자산이 섞여 들어가던 문제를 `QueryByTask`로 교체해 수정했다(내부판 v0.10.25 동일 수정).
@@ -275,8 +275,8 @@
 - **원클릭 일괄 설치 `null` 크래시 수정**: 호스트 환경 페이지 '원클릭 일괄 설치'에서 전부 성공하거나 전부 건너뛴 경우 백엔드 `nil` 슬라이스가 `null`로 직렬화되어 프런트엔드에서 `can't access property "length", t.skipped is null` 오류가 발생하던 문제를 수정했다. Go 양쪽 빈 컬렉션은 `[]`를 반환하고 프런트엔드도 `?? []`로 방어한다(구버전 백엔드 호환).
 - **`install.sh` 설치 사전 점검**(모드 선택 전): OS/아키텍처/메모리/디스크/systemd/GitHub 도달성 탐침/포트 점유를 사전 점검해 환경 문제를 조기에 노출한다. systemd 미존재 + 바이너리 모드는 즉시 중단하고 Docker 안내를 제공한다. 모든 탐침에 오류 허용(`|| true`)을 적용해 플랫폼 차이로 조용히 종료되는 문제를 방지했다(macOS에서 `df -PBG` 미지원으로 조용히 종료되던 문제 CI 실측 수정).
 - **도구 체인 그룹 대화형 선택**: 전체(약한 네트워크 기준 약 30분~2시간, 실패 시 자동 3회 재시도) / 경량(기본+침투 그룹 5~15분) / 나중에 설치 3지선다를 제공한다. 경량 선택 시 누락 항목은 웹 '호스트 환경' 페이지에서 언제든 추가 설치 가능하며 `-y`/비대화형은 기존과 같이 전체 설치를 유지한다.
-- **apt 소스 장애 전환**: 핵심 기본 패키지 실패가 2회 초과 시 소스 사용 불가로 판정하고 대화형으로 미러 전환을 제안(기존 소스는 `*.pojun-backup`으로 자동 백업) 후 재시도한다. 비대화형에서는 수동 전환 명령을 출력한다.
-- v0.4.126에 병합된 GitHub 미러 후보 다운로드 + 이어받기 + `POJUN_MIRROR`와 결합해 약한 네트워크 환경에서의 바이너리 배포 내구성을 크게 높였다.
+- **apt 소스 장애 전환**: 핵심 기본 패키지 실패가 2회 초과 시 소스 사용 불가로 판정하고 대화형으로 미러 전환을 제안(기존 소스는 `*.artex-strike-backup`으로 자동 백업) 후 재시도한다. 비대화형에서는 수동 전환 명령을 출력한다.
+- v0.4.126에 병합된 GitHub 미러 후보 다운로드 + 이어받기 + `ARTEX_MIRROR`와 결합해 약한 네트워크 환경에서의 바이너리 배포 내구성을 크게 높였다.
 
 ## [0.4.129] - 2026-12-03
 
@@ -294,10 +294,10 @@
 ### OPSEC 2차 배치: 신원 거버넌스 실행기 계층(내부판 v0.10.12–15 하향 이식)
 
 - `opsec` 패키지 추가: 플랫폼 통합 브라우저 신원(UA는 v0.4.126 프롬프트 계층 템플릿과 동일 출처)을 **실행기 3계층 폴백**으로 강제해 모델이 파라미터를 누락해도 기본 지문으로 노출되지 않도록 했다:
-  - **명령어 재작성**: guard `PreToolUse`에서 `Bash`/`shell_open`의 스캐너 명령(`nuclei`/`ffuf`/`katana`/`arjun`/`sqlmap`/`nmap`/`gobuster`/`feroxbuster`/`dalfox`)에 UA가 빠진 경우 플랫폼 통합 UA를 주입한다. 명령어 위치 인식(`which`/`grep`/`pkill`/`rm`은 미수정; `sudo`/`env`/`timeout`/`nohup` 래퍼 인식; `nmap`은 `-sC`/`-sV`/`--script`일 때만 주입; `dalfox`는 요청 하위 명령에만 주입; `sqlmap`에는 `--delay`를 추가하지 않음). UA가 명시된 명령은 원형 통과하며 멱등하다. hook `UpdatedInput`으로 적용되어 차단 규칙과 감사 모두 최종 명령을 기준으로 동작한다. `POJUN_IDENTITY_INJECT=off`로 롤백 가능.
+  - **명령어 재작성**: guard `PreToolUse`에서 `Bash`/`shell_open`의 스캐너 명령(`nuclei`/`ffuf`/`katana`/`arjun`/`sqlmap`/`nmap`/`gobuster`/`feroxbuster`/`dalfox`)에 UA가 빠진 경우 플랫폼 통합 UA를 주입한다. 명령어 위치 인식(`which`/`grep`/`pkill`/`rm`은 미수정; `sudo`/`env`/`timeout`/`nohup` 래퍼 인식; `nmap`은 `-sC`/`-sV`/`--script`일 때만 주입; `dalfox`는 요청 하위 명령에만 주입; `sqlmap`에는 `--delay`를 추가하지 않음). UA가 명시된 명령은 원형 통과하며 멱등하다. hook `UpdatedInput`으로 적용되어 차단 규칙과 감사 모두 최종 명령을 기준으로 동작한다. `ARTEX_IDENTITY_INJECT=off`로 롤백 가능.
   - **curl/sqlmap 환경**: 시작 시 `<data>/identity/.curlrc`(Windows는 `_curlrc` 병행 작성)를 생성하고 `Bash`/세션/`job_start` 하위 프로세스에 `CURL_HOME` + `SQLMAP_AGENT`를 일괄 부여한다. 사용자 정의 env는 신원 키를 덮어쓸 수 없다.
   - **네이티브 HTTP transport**: 누락된 헤더에 브라우저 신원(`User-Agent`/`Accept-Language`/`Sec-CH-UA` 등, 명시적 전달 우선)을 자동 보완해 `validate_finding`/payment 프로브가 더 이상 `Go-http-client` 지문으로 나가지 않도록 했다.
-- **하위 프로세스 자격 증명 제거**(내부판 v0.10.12 netegress 이식): `Bash`/`job_start` 하위 프로세스 환경에서 명시적 키 목록(`POJUN_PG_DSN`/`VAULT_KEY`/`JWT_KEY`/`PGPASSWORD`/`DATABASE_URL`/`GITHUB_TOKEN`/`FOFA_KEY`/각 벤더 KEY)과 `_API_KEY`/`_TOKEN`/`_PASSWORD`/`_SECRET`/`_DSN` 접미사 키를 빈 값 마스킹 또는 키 제거 처리해 서드파티 PoC/스크립트가 `env`로 자격 증명을 유출할 경로를 차단했다. 프록시/CA/경로 변수는 유지하며 `POJUN_CHILD_ENV_INHERIT_ALL=1`로 롤백할 수 있다.
+- **하위 프로세스 자격 증명 제거**(내부판 v0.10.12 netegress 이식): `Bash`/`job_start` 하위 프로세스 환경에서 명시적 키 목록(`ARTEX_PG_DSN`/`VAULT_KEY`/`JWT_KEY`/`PGPASSWORD`/`DATABASE_URL`/`GITHUB_TOKEN`/`FOFA_KEY`/각 벤더 KEY)과 `_API_KEY`/`_TOKEN`/`_PASSWORD`/`_SECRET`/`_DSN` 접미사 키를 빈 값 마스킹 또는 키 제거 처리해 서드파티 PoC/스크립트가 `env`로 자격 증명을 유출할 경로를 차단했다. 프록시/CA/경로 변수는 유지하며 `ARTEX_CHILD_ENV_INHERIT_ALL=1`로 롤백할 수 있다.
 - 게이트 테스트 8건 추가: 명령 위치 인식 매트릭스(12예)/적용 범위 가드/멱등성/`off` 스위치/신원 디렉터리 멱등성/자격 증명 마스킹 유출 방지/transport 명시적 UA 보존/guard `UpdatedInput` 재작성 및 감사.
 
 ## [0.4.127] - 2026-12-03
@@ -328,7 +328,7 @@
 - **미러 후보**: 새 설정 `update_mirrors`(설정 페이지 '버전 및 업데이트' 카드에서 쉼표 구분 입력) + 내장 후보 탐침 표(`gh-proxy.com`/`ghproxy.net`/`ghproxy.homeboyc.cn`, HEAD 5초 탐침으로 정상 미러 우선 정렬, 전원 실패 시 공식 직접 연결 폴백). **무결성 기준은 약화하지 않는다**: 미러는 zip 아티팩트 가속에만 쓰며 SHA256SUMS는 항상 공식 소스에서 받아 미러 콘텐츠가 공식 해시를 통과해야 디스크에 저장한다. 미러 URL 허용 조건은 '접두사 제거 후 원본 주소가 공식 도메인 화이트리스트 통과'로 고정해 임의 호스트 경유(SSRF)를 거부한다.
 - **`apply` 수정**: 캐시에 실패 결과가 남아 있으면 원본을 1회 강제 재조회한 뒤 502를 반환한다. `apply` 경로에도 GitHub token을 주입한다.
 - **`hostd` 연동**: 자체 교체에도 이어받기/재시도를 상속(동일 다운로드 함수 사용)하고 버전 정렬 창을 5×30s→10×30s로 늘렸다. `/self-upgrade`가 `mirrors` 목록을 수락한다(`hostd` 측에서는 https 형태만 허용, 내용은 공식 SUMS로 폴백 검증).
-- **진행 가시성**: 진행 문구에 'N번째 시도 · X MB 이어받음' 컨텍스트를 표시한다. `install.sh`에 `POJUN_MIRROR` 미러 후보와 고정 임시 디렉터리(재실행 간 이어받기 지원, 성공 시 정리, 7일 잔여분 자동 회수)를 추가했다.
+- **진행 가시성**: 진행 문구에 'N번째 시도 · X MB 이어받음' 컨텍스트를 표시한다. `install.sh`에 `ARTEX_MIRROR` 미러 후보와 고정 임시 디렉터리(재실행 간 이어받기 지원, 성공 시 정리, 7일 잔여분 자동 회수)를 추가했다.
 - **테스트**: 이어받기 왕복/중단점 보존/416 단락/5xx 재시도/404 미재시도/후보 로테이션/미러 탐침 정렬/경유 거부 등 12개 신규 단위 테스트 추가(주입형 `httptest`, 외부망 미접속).
 
 ### 추가: AI 환경 복구(#104 2번 항목)
@@ -395,7 +395,7 @@
 
 - **전체 체인 페이지 재설계(#88)**: 단일 모델에 두 가지 보기(목록 / 관계도) + 상시 인스펙터 구성. 객체 간 관계는 `feeds` 하나로 통일하고 순번은 모델이 부여한다. 관계도 기하 계산을 순수 함수로 분리(3열/2열 2단계, `<520px`에서는 미제공). `ResizeObserver` 조용한 미렌더링(플레이스홀더 분기 ref 누락), 에이전트 전환 시 진행 중 요청 경합, 키보드 접근성(`focusId` 폴백, `sr-only SheetTitle`)을 수정했다.
 - **독립 프롬프트 2계층 3상태(#89)**: 신규 `agent_profile_prompts` 테이블 — 행 없음=기본 상속, 빈 본문=해당 에이전트 미주입, 비어 있지 않음=덮어쓰기. 체인 페이지에서는 해당 에이전트 덮어쓰기를 편집하고 설정 페이지에서는 기본값만 수정한다. '이 기본값은 N개 에이전트에 적용됨' 영향 범위가 미확인일 때 저장을 거부하며 DELETE는 멱등 204를 반환한다.
-- **정적 산출물 계약(#90)**: 문서/자산 네임스페이스 분리로 누락 chunk는 HTML 장기 캐시 폴백 대신 일괄 `404`+`no-store` 반환. `/_pojun_build.txt`에 내장 프런트엔드 sha256 식별자 노출. `BuildGuard`가 교체 후 구 탭의 만료를 자가 점검해 가시적 복구 진입점을 제공한다(mount/focus/60s 비교, 자동 새로고침은 체인 페이지+초안 없음+열린 지 15초 이내 1회만, 30초 쿨다운+지터). `/api` 정확 등록으로 301 재작성 제거.
+- **정적 산출물 계약(#90)**: 문서/자산 네임스페이스 분리로 누락 chunk는 HTML 장기 캐시 폴백 대신 일괄 `404`+`no-store` 반환. `/_artex-strike_build.txt`에 내장 프런트엔드 sha256 식별자 노출. `BuildGuard`가 교체 후 구 탭의 만료를 자가 점검해 가시적 복구 진입점을 제공한다(mount/focus/60s 비교, 자동 새로고침은 체인 페이지+초안 없음+열린 지 15초 이내 1회만, 30초 쿨다운+지터). `/api` 정확 등록으로 301 재작성 제거.
 - **인앱 확인 대화상자(#91)**: Promise 기반 `ConfirmProvider`로 `window.confirm` 10곳 전체를 교체했다. 위험 확인 버튼은 진한 빨강, 기본 포커스는 '취소'에 두어 브라우저 팝업 억제로 작업이 조용히 무효화되는 문제를 없앴다. `AlertDialogAction`에서 `className`으로 `bg-primary` 덮어쓰기가 먹히지 않던 기존 결함(`destructive-solid` 변형)도 수정했다.
 
 ### 수정: findings 마감 오탐, 업데이트 속도 제한 및 UI 세부 수정(#87/#97/#98/#105/#106)
@@ -417,7 +417,7 @@
 - **작업 게이트**: `job_start` 전역/단일 작업 상한 초과 시 대기열에 진입(10분 타임아웃 시 조치 가능한 오류 반환). 계획 활성화 및 Linux GNU 도구 보유 시 자동으로 `nice -n 10`과 내부 `timeout --foreground --kill-after`를 적용하며 타임아웃 시에도 종료 코드를 기록한다. 계획 미활성화 시 명령줄은 바이트 단위로 불변이다.
 - **스캔 스케일링**: 계획 스케일이 `<1`일 때 `scan_with_nuclei`에 자동으로 `-rate-limit`을 추가하고, Bash 설명에 `nuclei`/`ffuf`/`hashcat`/`john` 저부하 파라미터 권고를 덧붙인다(공개판에는 opsec 명령 재작성 계층이 없으므로 명령 수준 강제는 하지 않음).
 - **설정 페이지 '리소스 자동 적응' 카드**: 용량/계획/근거/적용값, 자동/수동, 임계치, 수동 덮어쓰기 4종, 저장 후 적용, 재탐침, 권장 작업 동시성 원클릭 적용을 제공한다. `GET/PUT /api/resource`, `POST /api/resource/retune` 추가.
-- **배포 가드레일**: `install.sh`가 메모리 65%/80%, CPU 80% 기준으로 systemd `MemoryHigh`/`MemoryMax`/`CPUQuota`/`TasksMax`를 설정한다(`POJUN_*` 덮어쓰기, `POJUN_RESOURCE_LIMITS=0` 비활성화, 잘못된 값은 즉시 오류). 기존 배포에 drop-in을 추가하는 `scripts/apply-systemd-limits.sh [--dry-run|--disable]` 추가. Docker는 cgroup 할당량 기준으로만 스케일링하고 호스트를 수정하지 않는다.
+- **배포 가드레일**: `install.sh`가 메모리 65%/80%, CPU 80% 기준으로 systemd `MemoryHigh`/`MemoryMax`/`CPUQuota`/`TasksMax`를 설정한다(`ARTEX_*` 덮어쓰기, `ARTEX_RESOURCE_LIMITS=0` 비활성화, 잘못된 값은 즉시 오류). 기존 배포에 drop-in을 추가하는 `scripts/apply-systemd-limits.sh [--dry-run|--disable]` 추가. Docker는 cgroup 할당량 기준으로만 스케일링하고 호스트를 수정하지 않는다.
 - **테스트**: cgroup v1/v2, 계획 등급, 수동 덮어쓰기, 작업 게이트, 스캔 스케일링, API 왕복/검증, install/apply 스크립트 파라미터 정규화, 프런트엔드 순수 함수 및 정적 빌드. 문서는 `docs/resource-auto-tuning.md` 참고.
 
 ### 역량: 내장 HTTPS 및 인증서 관리(opt-in, 내부판 v0.9.78 하향 이식)
@@ -447,7 +447,7 @@
 - **증거 트랜잭션 및 트래픽 WAL**: `evidence.Record/Bind`에서 트래픽 본문 준비를 PG 트랜잭션 밖으로 분리했다. SQLite DSN에 `journal_size_limit=512MB`/`wal_autocheckpoint=1000`을 추가하고 reclaim 단일 단계 60초, WAL TRUNCATE 10초 타임아웃 및 busy 처리를 적용해 `idle in transaction`과 WAL 무한 증가를 방지했다.
 - **아카이브 시 종료 경험 보존**: 작업 아카이브 스냅샷/복원에 `intent_reflections`를 포함해 복원 시 외래 키 연쇄 삭제로 경험 계층이 조용히 비워지지 않도록 했다.
 - **의존성 보안**: Go 1.26.11, `klauspost/compress` 1.20.2, Next 16.4.6, zod 4.6.7로 업그레이드하고 `shadcn`을 `devDependencies`로 이동했다(런타임 불필요).
-- **결정적 수정**: `eval`에서 `duplicate`/병합된 finding 제외, 토큰 컬럼별 `COALESCE`; 커버리지 `top_gaps` 요약 포함; `budget_warn` 원형 그대로 planner 전달; MCP 캐시 DB 저장 실패를 헬스 실패로 집계하지 않고 시작 자가 점검 90초 적용; Windows 스테이징 디렉터리 삭제 유한 재시도; `pojun-maint`에서 `database.dsn` 지원.
+- **결정적 수정**: `eval`에서 `duplicate`/병합된 finding 제외, 토큰 컬럼별 `COALESCE`; 커버리지 `top_gaps` 요약 포함; `budget_warn` 원형 그대로 planner 전달; MCP 캐시 DB 저장 실패를 헬스 실패로 집계하지 않고 시작 자가 점검 90초 적용; Windows 스테이징 디렉터리 삭제 유한 재시도; `artex-strike-maint`에서 `database.dsn` 지원.
 - **`threat-modeling` 스킬 추가**: 작업 초반 자산/신뢰 경계/악용 시나리오/우선순위→의도 도출.
 
 ### 역량: 화이트박스 감사, 출고 전 Triage 및 MCP 도구 지문(내부판 v0.9.86)
@@ -467,7 +467,7 @@
 ### 수정: 교체 후 구 탭 클릭 무응답(정적 산출물 시맨틱 및 프런트엔드 세대)
 
 - **서버 정적 산출물**(`server/webui_handler.go`): 네임스페이스별 서빙과 '먼저 해석 후 헤더 작성'으로 전환했다. 누락된 `_next/static/*`를 더 이상 `200 text/html` + 1년 `immutable`로 반환하지 않고 `404` + `text/plain` + `no-store`로 응답한다. `immutable`은 실제 존재하고 콘텐츠 주소 지정된 파일에만 부여하며, 알 수 없는 딥링크는 '홈으로 폴백' 대신 404 페이지(상태 코드 404)를 반환한다. `*_next/*`, `__next.*.txt` 등 자산은 정확히 일치해야 한다. `nosniff` / `X-Frame-Options` / `Referrer-Policy`를 보완하고 GET/HEAD 외 메서드는 405를 반환한다.
-- **빌드 식별자**: 내장 산출물 전체의 sha256 앞 16자리를 계산해 모든 HTML의 `<meta name="pojun-build">`에 주입하고 `/_pojun_build.txt`(제품명 없음, 비인증) 및 `/api/version.web_build`(인증)로 노출한다. 동일 바이너리에서는 일정하며 1바이트만 바뀌어도 변경된다.
+- **빌드 식별자**: 내장 산출물 전체의 sha256 앞 16자리를 계산해 모든 HTML의 `<meta name="artex-strike-build">`에 주입하고 `/_artex-strike_build.txt`(제품명 없음, 비인증) 및 `/api/version.web_build`(인증)로 노출한다. 동일 바이너리에서는 일정하며 1바이트만 바뀌어도 변경된다.
 - **프런트엔드 복원력**: `BuildGuard`(mount / bfcache / focus / 가시 상태 60초마다 세대 비교, 불일치 시 상시 배너 표시; '체인 페이지 + 초안 없음 + 방금 열림'일 때만 1회 자동 새로고침, 30초 쿨다운 + 지터)와 `AssetFailureGuard`(스크립트/스타일 실패 및 chunk 계열 `unhandledrejection`)를 추가하고, `<head>`에 어떤 chunk에도 의존하지 않는 인라인 폴백을 넣었다(엔트리 chunk 실패 시 React 미마운트 대응).
 - **클릭 피드백**: 스테이지 `<520px`에서 관계도를 `disabled`로 조용히 삼키지 않고 `aria-disabled` + toast를 표시한다. URL 직행이 목록으로 전환될 때도 동일하게 안내한다. 체인 페이지 Suspense fallback을 스켈레톤으로 교체하고 `@antv/g6` 동적 import에 가시적 오류 상태를 추가했다.
 - **확인 대화상자**: `window.confirm` 10곳 전체를 인앱 AlertDialog(`useConfirm()`, 위험 작업 진한 빨강, 기본 포커스 '취소')로 교체했다. 네이티브 팝업은 UI와 이질적일 뿐 아니라 브라우저의 '이 페이지의 추가 대화상자 차단'으로 억제되어 조용히 `false`를 반환하는 '클릭 무응답'의 원인이었다. `AlertDialogAction`에서 `className`으로 `bg-primary` 덮어쓰기가 먹히지 않던 기존 결함도 함께 수정(`destructive-solid` 변형 추가).
@@ -560,7 +560,7 @@
 
 ### 조정: 도구 가시성 기본 비활성화
 
-- `POJUN_TOOL_VISIBILITY_LIMIT` 기본값을 30에서 **0(비활성화)**으로 변경해 실제 작업 A/B 검증 없는 기본 숨김으로 인한 산출 저하를 방지한다. 필요한 배포에서만 명시적으로 20–40으로 설정해 활성화한다.
+- `ARTEX_TOOL_VISIBILITY_LIMIT` 기본값을 30에서 **0(비활성화)**으로 변경해 실제 작업 A/B 검증 없는 기본 숨김으로 인한 산출 저하를 방지한다. 필요한 배포에서만 명시적으로 20–40으로 설정해 활성화한다.
 - v0.4.117의 BM25/`search_tools`/deferred 메커니즘은 유지하며 상한 설정 시 정상 동작한다.
 
 ### 명시적 non-goal
@@ -578,7 +578,7 @@
 ### 추가: OpenTelemetry 트레이싱(P2-3)
 
 - `telemetry/` 추가: 기본 완전 no-op; `OTEL_TRACES_EXPORTER=otlp` 또는 `OTEL_EXPORTER_OTLP_ENDPOINT` 설정 시 OTLP/HTTP 내보내기 활성화, `OTEL_SDK_DISABLED=true`로 명시적 비활성화 가능.
-- Span: `pojun.plan` / `pojun.worker` / `pojun.main_agent` 및 매 도구 호출 `execute_tool.<name>`. 속성에 `task.id`, `intent.id`, `gen_ai.request.model`, `tool.name`, `tool.is_error`, `tool.result_chars` 포함. 오류 시 `RecordError` + Error 상태 기록.
+- Span: `artex-strike.plan` / `artex-strike.worker` / `artex-strike.main_agent` 및 매 도구 호출 `execute_tool.<name>`. 속성에 `task.id`, `intent.id`, `gen_ai.request.model`, `tool.name`, `tool.is_error`, `tool.result_chars` 포함. 오류 시 `RecordError` + Error 상태 기록.
 - 연결: `server.New`에서 전역 tracer provider 초기화, agent의 tool 데코레이터에서 일괄 span 래핑. 기본 exporter 없음으로 네트워크 요청이 발생하지 않으며 도구 동작을 변경하지 않는다.
 - 의존성: `go.opentelemetry.io/otel` + sdk + otlptracehttp v1.35.0.
 
@@ -591,7 +591,7 @@
 
 - **기본 30개 가시 도구**: 쓰기/핵심 실행면(Bash/파일, `record_fact`/`report_finding`/`insert_assets`/`save_evidence`, `http_request`/`session_login`, goal/coverage 도구 등)은 항상 가시 상태를 유지한다. 나머지 도메인 도구는 현재 작업/의도 텍스트로 BM25 정렬해 상위 N개만 유지하고 나머지는 SDK deferred 메커니즘으로 넘긴다(스키마를 프롬프트에 넣지 않고 이름만 나열).
 - **BM25 검색**: `search_tools`(읽기 전용) 추가 — 전체 도구(deferred 포함)를 name/description/prompt/schema 기준으로 BM25 검색해 name/description/schema/deferred를 반환한다. 지연 도구는 SDK의 `ExecuteExtraTool`로 호출하며 SDK 내장 `SearchExtraTools`도 유지한다.
-- **비활성화 가능**: `POJUN_TOOL_VISIBILITY_LIMIT=0`으로 전체 가시 복원(음수도 비활성화와 동치). 기본값 30이며 쓰기/핵심 도구는 상한을 초과해도 숨기지 않는다.
+- **비활성화 가능**: `ARTEX_TOOL_VISIBILITY_LIMIT=0`으로 전체 가시 복원(음수도 비활성화와 동치). 기본값 30이며 쓰기/핵심 도구는 상한을 초과해도 숨기지 않는다.
 - 순수 스키마 예산 계층으로 도구 등록·권한·실행 동작을 바꾸지 않으며, 매칭 없음/쿼리 없음 시 원래 순서대로 상한까지 채워 전체 도구군이 통째로 숨겨지는 일을 방지한다.
 
 ### 테스트
@@ -707,16 +707,16 @@
 
 ### 보안
 
-- **콘솔 기본 로컬호스트 전용**: `cmd/pojun`의 `-addr` 기본값을 `:8787`에서 `127.0.0.1:8787`로 변경하고 비루프백 바인딩 시 시작 로그에 WARN을 출력한다. systemd unit / launchd plist는 `install.sh`가 정규화된 주소를 명시적으로 전달한다(구 plist가 `-addr`을 넘기지 않아 macOS에서 `--listen`이 조용히 무시되던 문제 수정).
+- **콘솔 기본 로컬호스트 전용**: `cmd/artex-strike`의 `-addr` 기본값을 `:8787`에서 `127.0.0.1:8787`로 변경하고 비루프백 바인딩 시 시작 로그에 WARN을 출력한다. systemd unit / launchd plist는 `install.sh`가 정규화된 주소를 명시적으로 전달한다(구 plist가 `-addr`을 넘기지 않아 macOS에서 `--listen`이 조용히 무시되던 문제 수정).
 - **설치 스크립트 리슨 주소 정규화**: `--listen`이 `IP:포트` / 포트 단독 / `[IPv6]:포트`를 지원하고 호스트명·IPv6 zone·빈/범위 초과 포트를 거부한다. `--listen=:PORT`는 '빈 host = 전체 인터페이스' 시맨틱을 유지하며 경고한다. Docker 형태는 `PROBE_HOST` / `PUBLISH_HOST`를 분리해 `--listen=127.0.0.1:9000`의 포트 매핑에서 IP 접두사가 떨어지지 않도록 하고, 실제 바인딩 주소로 헬스체크해 `--listen=<LAN_IP>:8787`이 30회 실패로 종료되던 문제를 수정했다.
-- **Docker 호스트 측 기본 루프백**: 저장소 `docker-compose.yml`을 `${POJUN_BIND_IP:-127.0.0.1}:8787:8787`로 변경했다. 컨테이너 내부는 여전히 `0.0.0.0:8787`로 리슨한다(이미지 CMD 불변, 그렇지 않으면 published port 도달 불가).
-- **브랜드 자산 안정 열거 경로 제거**: `web/public/logo.png`를 `web/src/assets/logo.png`로 옮겨 모듈 import로 전환하고 `public/logo.svg`, `public/logo-mono.svg`, `public/favicon.ico`, 1920×1920 `app/icon.png`를 삭제했으며 중립 `app/icon.svg`와 동원 중립 `favicon.ico`(16/32/48)로 교체했다. 로그인 페이지의 읽기 전용 `POJUN` 사용자명 입력란을 제거했다.
-- 공개 JS chunk에는 로그인 계약용 `POJUN` 리터럴, mock/demo 문자열, `package.json` 인라인 및 `_next/static/media` 아래 해시된 `logo.png` 사본이 여전히 남아 있다(안정 URL에서 해시 빌드 경로로 바뀐 수준이며 정적 내보내기 특성상 숨길 수 없어 후속 거버넌스 과제로 남긴다).
+- **Docker 호스트 측 기본 루프백**: 저장소 `docker-compose.yml`을 `${ARTEX_BIND_IP:-127.0.0.1}:8787:8787`로 변경했다. 컨테이너 내부는 여전히 `0.0.0.0:8787`로 리슨한다(이미지 CMD 불변, 그렇지 않으면 published port 도달 불가).
+- **브랜드 자산 안정 열거 경로 제거**: `web/public/logo.png`를 `web/src/assets/logo.png`로 옮겨 모듈 import로 전환하고 `public/logo.svg`, `public/logo-mono.svg`, `public/favicon.ico`, 1920×1920 `app/icon.png`를 삭제했으며 중립 `app/icon.svg`와 동원 중립 `favicon.ico`(16/32/48)로 교체했다. 로그인 페이지의 읽기 전용 `ARTEX` 사용자명 입력란을 제거했다.
+- 공개 JS chunk에는 로그인 계약용 `ARTEX` 리터럴, mock/demo 문자열, `package.json` 인라인 및 `_next/static/media` 아래 해시된 `logo.png` 사본이 여전히 남아 있다(안정 URL에서 해시 빌드 경로로 바뀐 수준이며 정적 내보내기 특성상 숨길 수 없어 후속 거버넌스 과제로 남긴다).
 
 ### 업그레이드 안내
 
 - `install.sh` 재실행 시 unit/plist/생성된 compose가 덮어쓰이고 서비스가 재시작되며 리슨 주소가 `127.0.0.1:8787`로 돌아간다. 기존 설치가 전체 인터페이스 바인딩이었다면 눈에 띄는 경고를 출력한다(이제 8787이나 `"8787:8787"`뿐 아니라 `--listen=:9000`, `<NIC_IP>:8787` 등 `-addr`/ports 실제 주소 기준으로 판별). LAN/공인 직접 접속을 유지하려면 `--listen=0.0.0.0:<포트>`를 명시해야 한다.
-- Docker 개방 방식은 두 가지다: 저장소 루트 `docker-compose.yml`은 `POJUN_BIND_IP=0.0.0.0`, `install.sh --mode=docker`로 생성된 compose는 리터럴이므로 `--listen=0.0.0.0:<포트>`(또는 생성된 compose 수동 편집)를 사용한다.
+- Docker 개방 방식은 두 가지다: 저장소 루트 `docker-compose.yml`은 `ARTEX_BIND_IP=0.0.0.0`, `install.sh --mode=docker`로 생성된 compose는 리터럴이므로 `--listen=0.0.0.0:<포트>`(또는 생성된 compose 수동 편집)를 사용한다.
 - **macOS 구 launchd plist**: 구 plist는 `-addr`을 전달하지 않으며 인앱 '원클릭 업데이트' 재시작은 설치 스크립트를 거치지 않는다. `start.sh`가 이런 구 plist를 감지하면 원격 콘솔 단절을 막기 위해 구 기본값 `-addr :8787`을 유지하고 경고하며, `install.sh` 재실행 후 정규화된 주소로 고정된다.
 - `--listen=:PORT`는 여전히 전체 인터페이스(바이너리 `-addr :PORT`와 동일)이며 경고가 출력된다.
 
@@ -737,12 +737,12 @@
 ## [0.4.108] - 2026-11-24
 ### 추가: 오프라인 평가 하네스(P1-4)
 
-- **`eval/` 패키지 + `pojun-maint bench`**:
+- **`eval/` 패키지 + `artex-strike-maint bench`**:
   - `bench score --scenario <json> --task <id>`: 실제 작업 1건을 읽기 전용으로 채점하고 JSON 출력;
   - `bench validate --scenario <dir>`: 시나리오 라이브러리 검증(ID 유일성, 필수 항목/증거 임계치 유효성);
   - `bench compare --a <json> --b <json>`: A/B 비교, 지표 delta·신규 누락/신규 적중 출력, 퇴행 시 종료 코드 1.
 - **채점 차원**: `pass`(필수 항목 + 증거 임계치 + 선택적 `require_goal`/예산), 필수/선택 적중, `unexpected` 추가 발견(오탐과 직접 동일시하지 않음을 명시), 증거 완전도, 단계 커버리지, 토큰, 내장 참고 단가 기준 USD, 소요 시간, 첨부파일 수. 모든 지표는 DB 저장 데이터에서 도출되어 동일 데이터 반복 채점 결과가 일정하다.
-- **내장 시나리오 바이너리 동봉**: `eval/scenarios/*.json`을 `go:embed`로 `pojun-maint`에 내장해 `--scenario dvwa-sqli-xss`처럼 바로 실행할 수 있으며(배포 장비에 manifest 업로드 불필요), 디스크의 `.json` 파일/디렉터리도 호환 지원한다.
+- **내장 시나리오 바이너리 동봉**: `eval/scenarios/*.json`을 `go:embed`로 `artex-strike-maint`에 내장해 `--scenario dvwa-sqli-xss`처럼 바로 실행할 수 있으며(배포 장비에 manifest 업로드 불필요), 디스크의 `.json` 파일/디렉터리도 호환 지원한다.
 - **시드 시나리오 20종**: DVWA/Juice Shop/WebGoat/bWAPP + Log4j2/Fastjson/Shiro/Struts2/ThinkPHP/Jenkins/WebLogic/Confluence/GitLab/ActiveMQ + Redis/MongoDB/Elasticsearch/Docker API/K8s API/Zabbix. manifest에는 `setup`/`target`/`goal`/`stages`/`expected`/`max_minutes`/`max_usd`가 포함되며 자세한 내용은 `eval/README.md` 참고.
 - **`pricing` 패키지**: 내장 모델 참고 단가를 `server/cost.go`에서 단일 출처로 분리해 서버 비용 뷰와 오프라인 평가가 같은 추정치를 사용해 양쪽 USD 불일치를 방지했다.
 - **`db.OpenReadOnly`**: 평가 CLI가 스키마/시드를 실행하지 않도록(`db.Open`은 DB에 쓰기 수행) 해 `bench score`가 진정한 읽기 전용으로 동작하게 했다.
@@ -1015,7 +1015,7 @@
   추가했다. Reversing Labs ARTEX 추적 보고서의 「1000+ 노출 콘솔」 노출면 지적에 직접 대응한다.
 - **PR #54 오프라인 식별 스캐너 idscan** (issue #40): `traffic/idscan` — 사전을 기반으로
   과거 트래픽 내 브랜드 문자열(빌드 경로/콘솔 타이틀/favicon hash)과 녹화 커버리지를
-  집계한다. `pojun-maint idscan` CLI 동기화 및 사전 커스텀 확장 지원.
+  집계한다. `artex-strike-maint idscan` CLI 동기화 및 사전 커스텀 확장 지원.
 
 ### 테스트
 
@@ -1217,7 +1217,7 @@
   구제 경로가 전혀 없었다 — 오류 문구는 「병합하거나 삭제하세요」라고 안내하지만 플랫폼에
   병합/삭제 기능이 없고 `/api/gc`는 빈 구현이었다. 이제:
   - 상한을 **시스템 설정**에서 구성 가능(`artifact_max_count` / `artifact_max_bytes`, 기본
-    300건 / 500MB 유지). server와 pojun-maint가 동일 소스(`db.ArtifactQuota`)를 공유하여
+    300건 / 500MB 유지). server와 artex-strike-maint가 동일 소스(`db.ArtifactQuota`)를 공유하여
     두 곳의 상수가 어긋나지 않는다.
   - **DELETE /api/tasks/{id}/artifacts/{aid}** 추가(먼저 `task_id` 제한으로 DB 행 삭제해
     타 작업 오삭제 방지, 이후 디스크 파일 삭제). 증거 카드 「선택됨」 바에 **선택 삭제** 추가
@@ -1290,7 +1290,7 @@
 ## [0.4.88] - 2026-11-19
 ### 변경
 
-- **출구 프록시 환경 변수명 변경 `POJUN_PROXY` → `EGRESS_PROXY`** (PR #37 디브랜딩 가드 연계):
+- **출구 프록시 환경 변수명 변경 `ARTEX_PROXY` → `EGRESS_PROXY`** (PR #37 디브랜딩 가드 연계):
   agent가 Bash에 주입하는 프록시 변수와 프롬프트, skills 수동 명령 템플릿을 전부 동기화했다.
   디스크에 저장된 스크립트가 구 변수명을 참조한다면 재생성하면 된다. `HTTP(S)_PROXY`/`ALL_PROXY`
   등 표준 변수는 영향 없다.
@@ -1315,10 +1315,10 @@
   스크립트 파일명. 고객 측 블루팀이 이를 공격자 시그니처로 간주해 본 제품을 가리키는 오탐
   IoC를 만들고 침해 대응을 오도할 수 있다.
   - `poc_scaffold`: SSRF canary, multipart boundary, 업로드 shell 에코에서 제품명 제거.
-    JWT 약한 비밀키 목록에서 `pojun` 삭제(흔한 약한 비밀키가 아님), 후보 9개→8개.
-  - `verification_depth` 내장 문구: 대상 테스트 객체 마커를 `pojun-test-*`에서 `qa-test-*`로
+    JWT 약한 비밀키 목록에서 `artex-strike` 삭제(흔한 약한 비밀키가 아님), 후보 9개→8개.
+  - `verification_depth` 내장 문구: 대상 테스트 객체 마커를 `artex-strike-test-*`에서 `qa-test-*`로
     변경(접두사는 여전히 열거 정리에 활용 가능).
-  - 디스크 저장 스크립트: `pojun-probe.sh` → `probe.sh`, `pojun-jsaudit.py` → `js_audit.py`,
+  - 디스크 저장 스크립트: `artex-strike-probe.sh` → `probe.sh`, `artex-strike-jsaudit.py` → `js_audit.py`,
     스크립트 헤더와 cookie jar 주석도 동기 디브랜딩.
   - `enrich`: 대상 사이트 프로브 UA 디브랜딩.
 - **디스크 저장 스크립트를 매번 덮어쓰기로 변경** (PR #37): 스크립트 파일명에서 제품명을
@@ -1489,7 +1489,7 @@
   반환), 로컬 최소 SOCKS5 기동, 원클릭 프록시 풀 출구 지정을 지원하며 Clash 노드와 공존
   가능하다.
 - **출구 안내 및 명시적 인자 전달**: worker 프롬프트에 출구 가드레일 추가 — sqlmap/ffuf/
-  nuclei/httpx/dalfox 등 env 지원이 불안정한 도구는 반드시 `POJUN_PROXY`에서 명시적으로
+  nuclei/httpx/dalfox 등 env 지원이 불안정한 도구는 반드시 `ARTEX_PROXY`에서 명시적으로
   프록시를 전달해야 하며 `--noproxy '*'`, `trust_env=False` 등 우회를 금지하고 백그라운드
   작업은 `job_start`를 사용한다(Monitor는 프록시 환경을 상속하지 않음).
 
@@ -1695,7 +1695,7 @@
 
 ### 수정
 
-- **Docker 이미지 pojun-hostd 실행 권한 누락**: v0.4.69에서 추가된 hostd에 chmod가 빠져
+- **Docker 이미지 artex-strike-hostd 실행 권한 누락**: v0.4.69에서 추가된 hostd에 chmod가 빠져
   컨테이너 내 「호스트 환경」 원클릭 설치와 첫 기동 catalog 사전 설치 전체가 건너뛰어졌다
   (Apple Silicon 사용자 36/90) — 보강 후 hostd 기동 및 사전 설치 체인을 복구했다.
 - **사전 설치 완료 마커를 컨테이너 레이어로 이동**: 마커가 기존에 data 영속 볼륨에 있어
@@ -1849,7 +1849,7 @@
   한다 — 도메인 동일 루트 도메인, IP 기준선 대역 내, 또는 작업에 선언된 company 범위. 공용
   인프라/CDN(min.io/github/cloudflare/aliyun CDN 등 35개 항목)은 일괄 거부하며 기준선이 없는
   구 작업은 기존 동작을 유지한다. planner 프롬프트에 「범위 하드 제약」을 추가했다.
-- **기존 범위 이탈 감사**: `pojun-maint scope-audit`가 신규 규칙으로 모든 `source=auto` 범위
+- **기존 범위 이탈 감사**: `artex-strike-maint scope-audit`가 신규 규칙으로 모든 `source=auto` 범위
   행을 리플레이해 「유지 권장/정리 권장」 목록을 출력한다(읽기 전용, `--out`으로 JSON 내보내기
   가능, 정리는 백업 후 수동 확인 필요).
 - **전체 피해 검증 프로토콜 및 SRC 증거 검수**:
@@ -1864,7 +1864,7 @@
     mainagent/goals에 추가했다.
   - **거절 응답 자가 치유** (`llmguard`): 중/영문 거절 응답 감지 + 2단계 컴플라이언스 재시도
     (인가 및 산출물 설명만 보강하며 의도/도구 권한/차단 규칙은 변경하지 않음).
-    `POJUN_REFUSAL_GUARD=0` / `POJUN_REFUSAL_RETRIES`로 조정 가능.
+    `ARTEX_REFUSAL_GUARD=0` / `ARTEX_REFUSAL_RETRIES`로 조정 가능.
   - `src-acceptance` 스킬 신규 추가, `pentest-verification` / `pentest-output-standards` 전면
     개정.
 
@@ -1914,8 +1914,8 @@
 - **최초 기동 시 catalog 전체 도구 백그라운드 사전 설치**: entrypoint가 상주 hostd를 띄운 뒤
   백그라운드에서 `-install-all`을 실행(주 서비스 미차단)하며 로그는 `data/tools-preinstall.log`에
   기록되고 「호스트 환경」 페이지에 실시간 반영된다. 완료 후 마커를 기록해 재시작 시 중복
-  실행하지 않으며 `POJUN_PREINSTALL_TOOLS=0`으로 비활성화, `=force`로 강제 재실행할 수 있다.
-- **컨테이너 내 hostd 상주**: 이미지에 `pojun-hostd`를 추가해 entrypoint 기동 후 「호스트 환경」
+  실행하지 않으며 `ARTEX_PREINSTALL_TOOLS=0`으로 비활성화, `=force`로 강제 재실행할 수 있다.
+- **컨테이너 내 hostd 상주**: 이미지에 `artex-strike-hostd`를 추가해 entrypoint 기동 후 「호스트 환경」
   페이지에서 런타임 원클릭 설치/재설치가 가능하다(기존 Docker 형태에는 hostd가 전혀 없었음).
 - **빌드 소스 설정 가능**: `--build-arg DEBIAN_MIRROR= / PIP_INDEX_URL= / NODESOURCE_URL=`
   지원으로 제한 네트워크에서 미러 소스로 직접 빌드할 수 있다(CI 기본 공식 소스 영향 없음).
@@ -1934,11 +1934,11 @@
   `--retry 3 --connect-timeout 15 --max-time 600`을 통일 적용했다.
 - `install.sh --with-tools`의 apt 그룹에 11개 항목 보강(hashcat/openssl/openssh-client/
   testssl.sh/default-jre-headless/apktool/adb/aapt/awscli/tcpdump/sshuttle).
-- CI: Linux 바이너리 산출물에 `pojun-hostd` 추가(Docker 빌드 재사용).
+- CI: Linux 바이너리 산출물에 `artex-strike-hostd` 추가(Docker 빌드 재사용).
 
 ### 검증
 
-- **Linux 실기기 (Kali)**: `pojun-hostd -install-all` → 누락 0, 실패 0,
+- **Linux 실기기 (Kali)**: `artex-strike-hostd -install-all` → 누락 0, 실패 0,
   `/api/hostenv/status` → **90/90 사용 가능**.
 - **Docker (compose 전체)**: 이미지 4.99GB, 컨테이너 기동 후 health 200, 초기화/로그인/
   대시보드 정상, 핵심 도구(nmap/sqlmap/nuclei/ffuf/LibreOffice/Node20/Python3.11) 개별 검증,
@@ -1990,7 +1990,7 @@
   (path / dir / python:module) 및 `{arch5}` 템플릿 추가. 「호스트 환경」 페이지에 사실대로 표시.
 - 설치 강화: GitHub 다운로드 3회 재시도 + UA, pip `--no-cache-dir`/`--ignore-installed` 폴백,
   root 환경 pipx `--global`, 쓰기 가능 HOME/캐시 디렉터리, Ruby 컴파일 의존성.
-- `pojun-hostd -install-all` + `install.sh --with-tools`가 카탈로그 기준으로 누락 항목을 사전
+- `artex-strike-hostd -install-all` + `install.sh --with-tools`가 카탈로그 기준으로 누락 항목을 사전
   설치(웹 원클릭 설치와 동일 목록 사용으로 두 곳 간 드리프트 방지).
 
 ### 수정 (보안 및 안정성 감사)
@@ -2037,7 +2037,7 @@
   설치 및 서비스화(`brew services` = launchd), Release darwin 패키지 다운로드 및 SHA256 검증,
   `config.json` 생성, launchd 사용자 단위 서비스 등록(부팅 자동 실행 + KeepAlive 크래시 자동
   복구, 기존 `start.sh` 데몬 로직 재사용). macOS 전 과정은 현재 사용자 권한으로 실행되어
-  sudo가 불필요하며 기본 설치 디렉터리는 `$HOME/pojun`이다.
+  sudo가 불필요하며 기본 설치 디렉터리는 `$HOME/artex_strike`이다.
 - **macOS 실기기 스모크 workflow** (`.github/workflows/macos-install-smoke.yml`): macos-15
   (Apple Silicon) runner에서 `install.sh` 전 과정 실행 — health 200, launchd 서비스 상태,
   DB 역할/데이터베이스, `config.json` 권한 600, 멱등 재실행(업그레이드 시 설정 미덮어쓰기),
@@ -2070,11 +2070,11 @@
 
 ### 신규
 
-- **macOS 배포 패키지**: Release에 `pojun-<버전>-darwin-amd64.zip`(Intel)과
-  `pojun-<버전>-darwin-arm64.zip`(Apple Silicon)을 추가하고 SHA256SUMS에 동기 포함했다.
+- **macOS 배포 패키지**: Release에 `artex-strike-<버전>-darwin-amd64.zip`(Intel)과
+  `artex-strike-<버전>-darwin-arm64.zip`(Apple Silicon)을 추가하고 SHA256SUMS에 동기 포함했다.
   CI에서 darwin 산출물의 Mach-O 형식을 검증하며 로컬 크로스 컴파일 검증도 완료했다(Mach-O
   arm64, 내장 프론트엔드는 Linux 패키지와 동일).
-- **원클릭 업데이트 macOS 자동 지원**: 배포 패키지가 `pojun-<버전>-<os>-<arch>.zip` 규칙을
+- **원클릭 업데이트 macOS 자동 지원**: 배포 패키지가 `artex-strike-<버전>-<os>-<arch>.zip` 규칙을
   따르므로 macOS 웹 페이지의 원클릭 업데이트가 별도 설정 없이 darwin 패키지를 자동 매칭한다.
 - **배포 문서 macOS 섹션 추가** (`docs/deployment-manual.md` §0d): brew 의존성 목록, 침투 도구 온디맨드
   설치 및 누락 시 동작 저하 안내, hostd 미지원 범위, Gatekeeper quarantine 해제 방법.
@@ -2086,7 +2086,7 @@
 ### 참고
 
 - macOS에서 메인 서비스, 엔진, 인텔, 보고서, MCP, 원클릭 업데이트 모두 사용 가능하다. 특권
-  헬퍼(`pojun-hostd` 일괄 도구 설치)는 Linux 체계여서 사용할 수 없으며 도구는 brew로 필요 시
+  헬퍼(`artex-strike-hostd` 일괄 도구 설치)는 Linux 체계여서 사용할 수 없으며 도구는 brew로 필요 시
   직접 설치하고 누락 도구는 「호스트 환경」 페이지에 사실대로 표시된다. Windows는 계속 Docker
   Desktop 경로를 사용한다.
 
@@ -2221,7 +2221,7 @@
 
 ### 수정
 
-- **uv 배치 경로** (실제 장애 사례): pojun 서비스는 systemd 사용자 계정이므로 PATH는
+- **uv 배치 경로** (실제 장애 사례): artex-strike 서비스는 systemd 사용자 계정이므로 PATH는
   `/usr/local/bin` 등 시스템 디렉터리만 보장한다. root로 pipx 설치 시 uv가 `/root/.local/bin`에
   놓여 서비스 사용자가 `/root`를 통과할 권한도 PATH도 없어 「FOFA MCP 프리셋은 추가되는데 MCP가
   기동되지 않는」 문제가 있었다. `ensure_uv`가 이제 바이너리를 일괄 `/usr/local/bin/uv`에 배치하고
@@ -2389,7 +2389,7 @@
 
 > Docker 이미지 내장 도구 보강: 기존 이미지에는 recon 기본 도구(nmap/nuclei/
 > Playwright/LibreOffice)만 들어 있어 바이너리 형태의 `--with-tools` 도구 세트와 큰 차이가 있었고,
-> Docker 형태에는 `pojun-hostd` 원클릭 설치가 없어 부족한 도구가 영원히 누락 상태로 표시되었다.
+> Docker 형태에는 `artex-strike-hostd` 원클릭 설치가 없어 부족한 도구가 영원히 누락 상태로 표시되었다.
 
 ### 추가
 
@@ -2602,7 +2602,7 @@
   `linux/amd64` + `linux/arm64`로 축소하고 `build.sh --release` 기본 대상도 동일하게 맞췄다.
   Windows/macOS는 당분간 미지원이다.
 - **README 설치 섹션 전면 개편**: 한 줄 명령
-  `curl -fsSL https://github.com/chu0119/Pojun/releases/latest/download/install.sh | sudo bash`를
+  `curl -fsSL https://github.com/JaewonB37/Artex-Strike/releases/latest/download/install.sh | sudo bash`를
   전면에 배치했다. 배포 형태(바이너리/Docker)와 선택적 아웃바운드 프록시를 대화형으로 선택하고, 의존성
   (PostgreSQL/LibreOffice/poppler/ImageMagick/글꼴) 자동 설치, 사용자·디렉터리 생성, DB 초기화,
   systemd 서비스 등록 및 기동까지 일괄 처리한다. `-y`/`--install-proxy`/`--mode=docker` 비대화형 옵션도 함께 안내하며,
@@ -2880,7 +2880,7 @@
   않았다. 이제 `ready`만 건너뛰고(진행 중 중복 제거는 메모리 테이블로 보장) **기동 시 복구**를 추가해 프로세스
   재시작 후 DB의 모든 `pending` 항목을 다시 대기열에 넣는다.
 - **스캔 보충 등록 후 worker가 증거를 더 저장하지 못하는 문제**: 스캔은 첨부 상한 100건을 넘길 수 있었고 이후
-  `save_evidence`가 계속 "첨부 상한 도달" 오류를 냈다. 상한을 **300건 / 500MB**로 완화했고(서버와 `pojun-maint`
+  `save_evidence`가 계속 "첨부 상한 도달" 오류를 냈다. 상한을 **300건 / 500MB**로 완화했고(서버와 `artex-strike-maint`
   일치), 1회 스캔 상한은 60건을 유지한다.
 - 작업 증거 카드 문서 유형 태그: 기존 데이터 중 `kind=data`인 xlsx/csv가 이제 확장자 기준으로
   "Excel/CSV / Word / PPT / PDF"로 표시되며 `data`로 표시되지 않는다.
@@ -2892,7 +2892,7 @@
 ### 수정
 
 - **LibreOffice 변환 cwd**: `soffice` 래퍼 스크립트가 실행 시작 디렉터리로 `cd`하는데, 유지보수 도구를 root로
-  `/home/xxx`에서 실행한 뒤 `sudo -u pojun`으로 전환하면 pojun 계정이 해당 디렉터리에 접근 권한이 없어 즉시 실패했다.
+  `/home/xxx`에서 실행한 뒤 `sudo -u artex-strike`으로 전환하면 artex-strike 계정이 해당 디렉터리에 접근 권한이 없어 즉시 실패했다.
   변환 프로세스의 cwd를 임시 디렉터리로 고정했다.
 - **파일시스템 간 rename(`EXDEV`)**: `pdftoppm`이 먼저 `/tmp`(tmpfs)에 쓰고 데이터 디스크로 rename할 때 실패했다.
   미리보기 디렉터리 내부의 임시 하위 디렉터리에서 렌더링해 동일 파일시스템 내에서 rename하도록 바꿨다.
@@ -2918,7 +2918,7 @@
 - **보고서에 문서 미리보기 삽입**: 문서류 첨부를 인용할 때 첫 페이지 미리보기 이미지를 삽입한다. 대용량 이미지는 보고서
   삽입 전 1600px JPEG로 압축해 docx 용량 팽창을 방지한다(webp 미지원 문제도 함께 해결).
 - **스캔 보충 등록에서 문서 지원**: 과거 작업 디렉터리의 Office/PDF 파일도 증거 DB로 스캔 등록되어 자동으로 미리보기를 생성한다.
-- **오프라인 미리보기 보충**: `pojun-maint previews --task <id>` / `--all`(`--force`로 재생성).
+- **오프라인 미리보기 보충**: `artex-strike-maint previews --task <id>` / `--all`(`--force`로 재생성).
 - **API**: `GET /api/tasks/{id}/artifacts/{aid}/preview/{page}`, `POST .../preview`(수동 재생성).
   첨부 목록은 `preview_state`/`pages`/`error`를 반환한다.
 
@@ -2926,7 +2926,7 @@
 
 - `install.sh`가 기본적으로 `libreoffice-writer/calc/impress` + `poppler-utils`를 설치한다.
   호스트 환경 페이지에 `poppler` 항목을 추가하고 `libreoffice` 항목에 3개 구성 요소를 보강했으며 Docker 이미지에도 내장했다.
-- 기존 작업 미리보기 보충: `pojun-maint previews --config /opt/pojun/config.json --all`.
+- 기존 작업 미리보기 보충: `artex-strike-maint previews --config /opt/artex_strike/config.json --all`.
 
 ## [0.4.20] - 2026-11-02
 
@@ -3703,7 +3703,7 @@
 
 - **자격 증명 마스킹이 단독 `-p`를 일괄 비밀번호로 간주해 정상 명령의 경로를 훼손하던 문제**: 0.3.53의 마스킹 규칙에서
   `-p` 값이 순수 포트 번호가 아니면 전부 가렸으나 `-p`는 명령마다 의미가 전혀 다르다(`sshpass`/`mysql`/`psql`의 `-p`는
-  비밀번호지만 `mkdir`/`tar`/`cp`의 `-p`는 parents/preserve). 실측에서 `mkdir -p /opt/pojun/data/tasks/3/i661 && pwd`의
+  비밀번호지만 `mkdir`/`tar`/`cp`의 `-p`는 parents/preserve). 실측에서 `mkdir -p /opt/artex_strike/data/tasks/3/i661 && pwd`의
   경로 전체가 `***`로 가려져 로그만 보고 에이전트가 어느 디렉터리를 다루는지 알 수 없었다.
   - 규칙을 **명령별 한정**으로 변경해 `mysql`/`mysqldump`/`psql`/`pg_dump`/`mariadb` 명령의 `-p`만 비밀번호로
     취급하고 나머지 명령의 `-p`는 그대로 통과시킨다.
@@ -3895,7 +3895,7 @@
 - **「원클릭 설치」에서 SOCKS5 프록시가 전혀 동작하지 않음**: `hostd` 다운로더가 `http.ProxyURL`로 프록시를 설정했는데 `net/http`의 ProxyURL은 HTTP CONNECT 프록시만 이해하므로 `socks5://`를 넘기면 `unsupported protocol scheme` 오류가 발생했다. 사용자는 socks 프록시를 입력했는데도 다운로드가 실패하는 현상만 보았고 오류 메시지도 「프로토콜 불일치」라는 실제 원인을 짚어 주지 못했다. 이제 프로토콜별로 분기해 `socks5://`/`socks5h://`는 `golang.org/x/net/proxy`의 SOCKS5 dialer를 사용하고 나머지는 기존 방식을 유지한다.
 - **install.sh의 PostGIS/PostgreSQL 설치 단계에서 apt가 프록시를 타지 않음**: `apt-get install -y postgresql`은 필수 의존성인데 프록시 없이는 apt 저장소 접근이 어려운 환경에서 전체 설치가 이 단계에서 멈췄다. 다른 apt 호출과 동일하게 Acquire 프록시 옵션을 전달하도록 수정했다(dnf도 동일하며 프록시가 실제로 있을 때만 `--setopt=proxy=`를 붙여 빈 문자열이 잘못된 프록시로 취급되는 것을 방지).
 - **install.sh의 curl이 `socks5://` URL을 인식하지 못함**: curl의 `-x`는 이 URL 형식을 받지 못하고(`unsupported protocol scheme`) `--socks5-hostname host:port` 형식을 요구한다. 이제 프로토콜에 따라 curl 인자를 구성하고 인증 정보가 있으면 `--socks5-basic -U`를 추가한다.
-- **프록시가 설치 시점에만 적용되고 런타임과 연동되지 않음**: 설치 시 입력한 프록시는 스크립트 자체에만 적용되고, 웹 「호스트 환경」 페이지의 「원클릭 설치」와 백그라운드 인텔리전스 동기화는 DB의 `install_proxy` 설정을 읽어 서로 연동되지 않았다. 이 때문에 사용자가 설치 후 프록시를 다시 수동 입력해야 했다. 이제 install.sh가 프록시를 DB setting에 기록하고(Docker 형태는 `.env`에 기록해 `POJUN_INSTALL_PROXY`로 전달) 메인 서비스와 hostd 두 systemd 유닛 모두에 프록시 환경을 반영한다.
+- **프록시가 설치 시점에만 적용되고 런타임과 연동되지 않음**: 설치 시 입력한 프록시는 스크립트 자체에만 적용되고, 웹 「호스트 환경」 페이지의 「원클릭 설치」와 백그라운드 인텔리전스 동기화는 DB의 `install_proxy` 설정을 읽어 서로 연동되지 않았다. 이 때문에 사용자가 설치 후 프록시를 다시 수동 입력해야 했다. 이제 install.sh가 프록시를 DB setting에 기록하고(Docker 형태는 `.env`에 기록해 `ARTEX_INSTALL_PROXY`로 전달) 메인 서비스와 hostd 두 systemd 유닛 모두에 프록시 환경을 반영한다.
 
 ### 추가
 
@@ -4074,7 +4074,7 @@
 
 ### 추가된 기능
 
-- **특권 설치 도우미가 메인 프로그램을 따라 자동 교체됨**: `pojun-hostd`는 root 소유의 `/usr/local/bin`에 설치되어 있어 `ProtectSystem=strict` 제한을 받는 메인 서비스가 직접 쓸 수 없으므로, 도우미 스스로 업그레이드를 수행한다. 공식 Release에서 다운로드 → `SHA256SUMS` 검증 → 스모크 테스트 → 원자적 교체(구버전은 `.prev`로 보관) 후 systemd가 재기동한다. 메인 서비스는 버전 불일치를 감지해 통지하는 역할만 하며 「어떤 배포 버전을 설치할지」만 지정할 수 있고 「무엇을 설치할지」에는 관여할 수 없다.
+- **특권 설치 도우미가 메인 프로그램을 따라 자동 교체됨**: `artex-strike-hostd`는 root 소유의 `/usr/local/bin`에 설치되어 있어 `ProtectSystem=strict` 제한을 받는 메인 서비스가 직접 쓸 수 없으므로, 도우미 스스로 업그레이드를 수행한다. 공식 Release에서 다운로드 → `SHA256SUMS` 검증 → 스모크 테스트 → 원자적 교체(구버전은 `.prev`로 보관) 후 systemd가 재기동한다. 메인 서비스는 버전 불일치를 감지해 통지하는 역할만 하며 「어떤 배포 버전을 설치할지」만 지정할 수 있고 「무엇을 설치할지」에는 관여할 수 없다.
 - `FetchVerifiedZip` / `ExtractMember` / `ReplaceBinary` / `SmokeTestBinary`를 추출해 메인 프로그램과 도우미가 동일한 검증 로직을 공유하도록 했다.
 
 ### 수정된 문제
@@ -4106,7 +4106,7 @@
 
 ### 추가된 기능
 
-- **호스트 도구 점검 + 원클릭 설치**: 미설치 도구를 호스트 환경 페이지에서 바로 설치할 수 있으며, 실행 주체는 패키지에 함께 배포되는 특권 도우미 `pojun-hostd`(root 상주, Unix socket 1개만 리슨, 내장 화이트리스트 도구 id만 허용)다. 점검 목록과 설치 레시피가 동일한 catalog를 공유해 「목록에는 있는데 설치 불가」 상황을 없앴다.
+- **호스트 도구 점검 + 원클릭 설치**: 미설치 도구를 호스트 환경 페이지에서 바로 설치할 수 있으며, 실행 주체는 패키지에 함께 배포되는 특권 도우미 `artex-strike-hostd`(root 상주, Unix socket 1개만 리슨, 내장 화이트리스트 도구 id만 허용)다. 점검 목록과 설치 레시피가 동일한 catalog를 공유해 「목록에는 있는데 설치 불가」 상황을 없앴다.
 - **설치 프록시**: apt와 GitHub 다운로드에만 적용되며 대상 트래픽 프록시, 검색 프록시, LLM 프록시와 서로 독립적이다.
 
 ### 변경
@@ -4208,7 +4208,7 @@
 
 - **「대상 주소만 바꾸고 자격 증명은 유지」하여 마스킹을 우회할 수 있는 취약점 수정(심각)**: 설정 병합 로직이 「언급되지 않은 키」에 대해 DB 기존 값을 무조건 유지해, 주소만 바꾸고 자격 증명을 언급하지 않으면 서버가 DB의 실제 자격 증명을 임의 주소로 조용히 전송할 수 있었다. 이제 대상 주소가 변경되면 모든 자격 증명 필드에 대해 새 값을 주거나 불필요함을 뜻하는 명시적 빈 값을 전달하도록 강제했다.
 - **markdown 계열 채널의 신뢰할 수 없는 콘텐츠 미이스케이프 수정**: 모델 출력인 취약점 제목·요약과 스캔 결과인 자산 URL을 악의적으로 조작하면 DingTalk / WeCom / Feishu에서 클릭 가능한 외부 링크로 렌더링되거나 이미지 문법이 클라이언트의 외부 요청을 유발해 열람자 IP가 유출될 수 있었다. 단일 행 정규화 + markdown 메타문자 이스케이프를 통일 적용하며 공용 제목 함수가 아닌 각 채널의 렌더링 출구에서 수행한다.
-- **전송 주소의 SSRF 공격면 수정**: 기존에는 루프백, 내부망, 클라우드 메타데이터 주소로도 제한 없이 전송 가능했고 실패 응답 본문 앞 200바이트가 `last_error`와 전송 이력에 그대로 노출되어 반-블라인드 읽기 프리미티브가 형성되었다. 이제 **다이얼 단계**에서 방어해 DNS 리바인딩까지 차단하고 크로스 호스트 리다이렉트를 거부한다. 루프백과 링크-로컬 주소는 `POJUN_NOTIFY_ALLOW_LOCAL=1`을 명시해야 허용하며 RFC1918 사설망은 내부 자체 구축 SMTP 릴레이를 고려해 계속 허용한다.
+- **전송 주소의 SSRF 공격면 수정**: 기존에는 루프백, 내부망, 클라우드 메타데이터 주소로도 제한 없이 전송 가능했고 실패 응답 본문 앞 200바이트가 `last_error`와 전송 이력에 그대로 노출되어 반-블라인드 읽기 프리미티브가 형성되었다. 이제 **다이얼 단계**에서 방어해 DNS 리바인딩까지 차단하고 크로스 호스트 리다이렉트를 거부한다. 루프백과 링크-로컬 주소는 `ARTEX_NOTIFY_ALLOW_LOCAL=1`을 명시해야 허용하며 RFC1918 사설망은 내부 자체 구축 SMTP 릴레이를 고려해 계속 허용한다.
 - **오류 메시지를 통한 푸시 자격 증명 유출 수정**: DingTalk의 `access_token`, WeCom의 `key`, Telegram의 bot token이 URL에 포함되어 있어 전송 실패 시 전체 URL이 `last_error`, 전송 이력, 서버 로그, 프론트엔드 알림 4곳으로 유출되었다. 이제 `scheme://host`와 근본 원인만 남기도록 일괄 마스킹한다.
 - **요약 메시지 잘림 후 배치 전체를 전송 완료로 표시해 발생하던 조용한 유실 수정**: 잘려 나간 취약점이 메시지에도 없고 실패 목록에도 없는데 전송 이력은 성공으로 기록되었다. 이제 **건 단위**로 패킹해 이번 메시지에 담긴 항목만 완료 표시하고 나머지는 재시도 횟수를 소모하지 않고 큐로 되돌려 다음 메시지로 이어 보내며, 메시지 머리말에 다음 메시지로 이어질 잔여 건수를 명시한다.
 - **최소 심각도 오타 시 필터가 조용히 무력화되는 문제 수정**: `min_severity`에 `hgih` 같은 오타가 들어가면 미지 등급 서수가 0이 되어 조건이 항상 참으로 퇴화하고 고위험만 받으려던 채널에 모든 취약점이 쏟아졌다. 쓰기 경로에서 허용 값을 검증하고 가능한 값 목록을 안내하도록 수정했다.
@@ -4819,7 +4819,7 @@
 
 #### 추가된 기능
 
-- 관리자(고정 사용자명 `ARTEX`) 비밀번호 재설정 스크립트 `reset-password.sh` 추가: local / docker 두 배포 형태를 지원하며 접속 정보는 명시 지정하거나 `--dsn`/`$POJUN_PG_DSN`/`config.json`에서 자동 로드한다. DB 내부 `pgcrypto`로 백엔드 로그인 호환 bcrypt 해시를 생성해 `settings.auth.password_hash`에 기록하며 재설정 후 서비스 재시작이 필요 없다. 비밀번호는 환경 변수로 전달해 프로세스 argv 노출을 막고 SQL 인젝션 방지를 위해 이스케이프한다.
+- 관리자(고정 사용자명 `ARTEX`) 비밀번호 재설정 스크립트 `reset-password.sh` 추가: local / docker 두 배포 형태를 지원하며 접속 정보는 명시 지정하거나 `--dsn`/`$ARTEX_PG_DSN`/`config.json`에서 자동 로드한다. DB 내부 `pgcrypto`로 백엔드 로그인 호환 bcrypt 해시를 생성해 `settings.auth.password_hash`에 기록하며 재설정 후 서비스 재시작이 필요 없다. 비밀번호는 환경 변수로 전달해 프로세스 argv 노출을 막고 SQL 인젝션 방지를 위해 이스케이프한다.
 
 ### 기여자
 
@@ -4914,7 +4914,7 @@
 - LLM 설정 페이지를 설정 카드 목록과 우측 드로어 편집으로 개편하고 Pool 라운드 로빈 순서, 우선순위, 제외 항목, 헬스 상태, 복구 기능을 제공한다.
 - 체인 소진 메시지의 좁은 화면 줄바꿈을 지원하고, 현재 모델을 세션 목록 아이콘에서 현재 세션 제목 옆 텍스트 태그와 전체 툴팁으로 변경했다.
 - 작업 내 역할별 LLM 해석 순서를 「Agent 바인딩 → 작업 설정 체인 → 전역」으로 조정했다: 명시적으로 모델이 바인딩된 역할은 항상 해당 모델을 쓰고 미바인딩 역할만 작업 체인으로, 작업 체인이 비어 있으면 전역으로 폴백한다.
-- 아웃바운드 프록시를 비워 두면 `HTTP_PROXY`/`HTTPS_PROXY` 환경 변수로 폴백하지 않고 직결하며(명시적 `POJUN_LLM_PROXY`는 유지), 프록시 입력에 계정·비밀번호가 포함된 `socks5://user:pass@host:port`를 지원한다.
+- 아웃바운드 프록시를 비워 두면 `HTTP_PROXY`/`HTTPS_PROXY` 환경 변수로 폴백하지 않고 직결하며(명시적 `ARTEX_LLM_PROXY`는 유지), 프록시 입력에 계정·비밀번호가 포함된 `socks5://user:pass@host:port`를 지원한다.
 
 #### 수정된 문제
 
@@ -5065,16 +5065,16 @@
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@neouks](https://github.com/neouks)
 
-[Unreleased]: https://github.com/chu0119/Pojun/compare/v0.3.10...HEAD
-[0.3.10]: https://github.com/chu0119/Pojun/compare/v0.3.9...v0.3.10
-[0.3.9]: https://github.com/chu0119/Pojun/compare/v0.3.8...v0.3.9
-[0.3.8]: https://github.com/chu0119/Pojun/compare/v0.3.7...v0.3.8
-[0.3.7]: https://github.com/chu0119/Pojun/compare/v0.3.6...v0.3.7
-[0.3.6]: https://github.com/chu0119/Pojun/compare/v0.3.5...v0.3.6
-[0.3.5]: https://github.com/chu0119/Pojun/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/chu0119/Pojun/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/chu0119/Pojun/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/chu0119/Pojun/compare/v0.3.1...v0.3.2
+[Unreleased]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.8...v0.3.9
+[0.3.8]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.7...v0.3.8
+[0.3.7]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.6...v0.3.7
+[0.3.6]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.5...v0.3.6
+[0.3.5]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/JaewonB37/Artex-Strike/compare/v0.3.1...v0.3.2
 
 ## 0.4.4 – 0.4.19 릴리스 개요 (2026-11-01 ~ 11-02)
 
@@ -5092,8 +5092,8 @@
 | v0.4.10 | 스토리지 버킷 사진 채증 규율 + 과거 데이터 보완 등록 |
 | v0.4.11 | 콜라주 레시피 재설계(2장 나란히 / 2×2) + 트래픽 카드 접기 + 소폭 버전 운영 |
 | v0.4.12 | SQL 인젝션 보고 시 실측 sqlmap 재테스트 명령 필수 첨부 |
-| v0.4.13 | `pojun-maint` 유지보수 도구 + hostd 패키지 동봉 배포 + 설치 스크립트 보완 |
+| v0.4.13 | `artex-strike-maint` 유지보수 도구 + hostd 패키지 동봉 배포 + 설치 스크립트 보완 |
 | v0.4.14 | Kali 배포 수정(`artex-maint` 포함, 작업 5 자동 복구) |
 | v0.4.15–0.4.16 | 증거 카드 상호작용 재설계 / 작업 상세 설정 페이지 |
 | v0.4.17–0.4.18 | 데이터 디스크 증설 마이그레이션 / 첨부 파일 403 권한 수정(0644 + fix-permissions) |
-| v0.4.19 | 프로젝트명 Pojun 변경: 전역 코드 식별자 / 바이너리 / 디렉터리 / 환경 변수 / 이미지 / 저장소 |
+| v0.4.19 | 프로젝트명 Artex Strike 변경: 전역 코드 식별자 / 바이너리 / 디렉터리 / 환경 변수 / 이미지 / 저장소 |

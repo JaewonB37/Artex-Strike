@@ -85,7 +85,7 @@ func prepareSingBoxJSON(rawJSON string, mixedPort int, ctrlAddr, ctrlSecret stri
 }
 
 // autoGroupName은 url-test/fallback 모드에서 선택한 노드로 만드는 그룹의 이름이다.
-const autoGroupName = "POJUN-AUTO"
+const autoGroupName = "ARTEX-AUTO"
 
 func baseConfig(mixedPort int, ctrlAddr, ctrlSecret, exit string) map[string]any {
 	return map[string]any{

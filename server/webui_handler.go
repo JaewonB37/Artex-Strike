@@ -17,7 +17,7 @@ import (
 // BuildWeb is the content digest of the embedded frontend (16 hex chars). It is
 // computed from the served dist, not from git: two builds of the same source
 // with different toolchains still get different identities, and the value the
-// page reads from <meta name="pojun-build"> always describes the JS it is
+// page reads from <meta name="artex-strike-build"> always describes the JS it is
 // actually running. Empty in builds without an embedded frontend.
 var BuildWeb string
 
@@ -35,7 +35,7 @@ const (
 // classifyWebuiPath classifies a cleaned, relative path. Callers reject non
 // GET/HEAD methods before asking.
 func classifyWebuiPath(p string) webuiClass {
-	if p == "_pojun_build.txt" {
+	if p == "_artex-strike_build.txt" {
 		return classBuildID
 	}
 	if strings.HasPrefix(p, "_next/") || strings.HasPrefix(p, "__next.") {
@@ -69,14 +69,14 @@ type webuiHandler struct {
 	build string
 	docs  map[string][]byte // "index.html" / "login/index.html" -> injected bytes
 	// shellFallback restores the old "unknown document → app shell" behaviour for
-	// the document namespace only (POJUN_WEBUI_SHELL_FALLBACK=1). Set once, at
+	// the document namespace only (ARTEX_WEBUI_SHELL_FALLBACK=1). Set once, at
 	// construction: one process must not serve two different 404 contracts.
 	shellFallback bool
 	// prefixFn은 요청마다 현재 경로 접두를 읽음(issue #34): nil = 접두 없음. 접두 저장 후
 	// reloadAdminGuard로 스냅샷을 바꾸면 다음 응답부터 새 접두로 보초를 치환, handler 재구축 안 함.
 	prefixFn func() string
 	// localeFn은 요청마다 현재 인터페이스 언어를 읽음(첫 설치 언어 선택의 반영 경로): nil = 주입 안 함.
-	// 문서 응답에 pojun_locale cookie가 없으면 그 언어 cookie를 내려보내 미로그인 첫 화면
+	// 문서 응답에 artex_strike_locale cookie가 없으면 그 언어 cookie를 내려보내 미로그인 첫 화면
 	// （/setup, /login)도 설치 때 고른 언어로 렌더. 브라우저에서 수동 전환한 cookie가 우선.
 	localeFn func() string
 }
@@ -101,7 +101,7 @@ func newWebuiHandler(root fs.FS) *webuiHandler {
 	return &webuiHandler{root: root, build: build, docs: docs, shellFallback: shellFallbackRequested()}
 }
 
-func shellFallbackRequested() bool { return os.Getenv("POJUN_WEBUI_SHELL_FALLBACK") == "1" }
+func shellFallbackRequested() bool { return os.Getenv("ARTEX_WEBUI_SHELL_FALLBACK") == "1" }
 
 func buildWebuiIndex(root fs.FS) (string, map[string][]byte) {
 	var paths []string
@@ -140,7 +140,7 @@ func buildWebuiIndex(root fs.FS) (string, map[string][]byte) {
 // injectBuildMeta puts the build identity into <head> before any script runs,
 // so the client can compare itself with the server without a separate request.
 func injectBuildMeta(html []byte, id string) []byte {
-	meta := []byte(`<meta name="pojun-build" content="` + id + `">`)
+	meta := []byte(`<meta name="artex-strike-build" content="` + id + `">`)
 	insert := func(pos int) []byte {
 		out := make([]byte, 0, len(html)+len(meta))
 		out = append(out, html[:pos]...)
@@ -313,7 +313,7 @@ func (h *webuiHandler) setLocaleCookie(w http.ResponseWriter, r *http.Request) {
 	if h.localeFn == nil {
 		return
 	}
-	if _, err := r.Cookie("pojun_locale"); err == nil {
+	if _, err := r.Cookie("artex_strike_locale"); err == nil {
 		return
 	}
 	loc := h.localeFn()
@@ -321,7 +321,7 @@ func (h *webuiHandler) setLocaleCookie(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name: "pojun_locale", Value: loc, Path: "/",
+		Name: "artex_strike_locale", Value: loc, Path: "/",
 		MaxAge: 31536000, SameSite: http.SameSiteLaxMode,
 	})
 }

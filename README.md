@@ -50,7 +50,7 @@
   - **NVD(45만+ CVE)** · **CISA KEV** · **FIRST EPSS** · **GHSA** · **GitHub PoC** · **nuclei-templates** 통합 수집 및 `search_vulns` / `get_vuln` / `get_poc` / `scan_with_nuclei` 에이전트 도구 자동 연동
   - 병렬 연결성 테스트(20초 타임아웃 + 자동 재시도 + 통과 시 이전 오류 자동 정리)
 - **운영 편의성**:
-  - `POJUN_KEY_DIR` 볼륨으로 **컨테이너 재빌드 후에도 로그인 세션(7일) 유지**
+  - `ARTEX_KEY_DIR` 볼륨으로 **컨테이너 재빌드 후에도 로그인 세션(7일) 유지**
   - 라이트 / 다크 2모드 원클릭 전환, 불투명 상단 바, 전 페이지 통일된 카드 디자인 및 여백
 
 ---
@@ -80,10 +80,10 @@ docker compose up -d
 ```
 
 - 콘솔 접속: `http://127.0.0.1:8787`
-- 컨테이너 내부 셸 접속(필요 시): `docker exec -it artex_offensive-ko-pojun-1 bash`
+- 컨테이너 내부 셸 접속(필요 시): `docker exec -it artex_offensive-ko-artex-strike-1 bash`
 - 업데이트: `docker compose pull && docker compose up -d`
 
-> **Windows 참고**: `docker-compose.windows.yml`은 NTFS 바인드 마운트 병목을 피하기 위해 `pojun-data`, `pojun-secrets`(JWT 키 보존용) named volume을 사용하며, 리버스 셸 포트 `4444-4450`을 사전 매핑합니다.
+> **Windows 참고**: `docker-compose.windows.yml`은 NTFS 바인드 마운트 병목을 피하기 위해 `artex-strike-data`, `artex-strike-secrets`(JWT 키 보존용) named volume을 사용하며, 리버스 셸 포트 `4444-4450`을 사전 매핑합니다.
 
 ### 2. 사전 수집된 취약점 인텔리전스 복원 (선택)
 
@@ -98,11 +98,11 @@ docker compose up -d
 
 # 이미 기동된 DB에 수동 복원할 경우:
 docker cp .\backup\01-vulnintel.sql.gz artex_offensive-ko-postgres-1:/tmp/01-vulnintel.sql.gz
-docker exec artex_offensive-ko-postgres-1 psql -U pojun -d pojun -c "DROP TABLE IF EXISTS vuln_cpe_products, vuln_pocs, vuln_cves, vuln_sync_state CASCADE;"
-docker exec artex_offensive-ko-postgres-1 sh -c "gunzip -c /tmp/01-vulnintel.sql.gz | psql -U pojun -d pojun"
+docker exec artex_offensive-ko-postgres-1 psql -U artex-strike -d artex_strike -c "DROP TABLE IF EXISTS vuln_cpe_products, vuln_pocs, vuln_cves, vuln_sync_state CASCADE;"
+docker exec artex_offensive-ko-postgres-1 sh -c "gunzip -c /tmp/01-vulnintel.sql.gz | psql -U artex-strike -d artex_strike"
 
 # nuclei-templates 복원:
-docker run --rm -v artex_offensive-ko_pojun-data:/data -v "${PWD}\backup:/backup" alpine tar xzf /backup/nuclei-templates.tgz -C /data
+docker run --rm -v artex_offensive-ko_artex-strike-data:/data -v "${PWD}\backup:/backup" alpine tar xzf /backup/nuclei-templates.tgz -C /data
 ```
 
 ### 3. 초기 설정 (3분)
@@ -174,17 +174,17 @@ cd web && npx tsc --noEmit && NEXT_EXPORT=1 npx next build
 
 # 백엔드 빌드 (프런트엔드 내장)
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o pojun ./cmd/pojun
+CGO_ENABLED=0 go build -tags embedui -o artex-strike ./cmd/artex-strike
 
 # 전체 테스트 (실제 PostgreSQL 필요, -p 1 필수)
-POJUN_PG_DSN="postgres://pojun:pojuntest@127.0.0.1:15432/pojun_ci?sslmode=disable" go test -p 1 ./... -count=1
+ARTEX_PG_DSN="postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable" go test -p 1 ./... -count=1
 ```
 
 ---
 
 ## 기원 및 라이선스
 
-본 프로젝트는 [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX) → [chu0119/Pojun](https://github.com/chu0119/Pojun)을 기반으로 글로벌화·한국어화하고, 레드팀/퍼플팀 기능·네이티브 `.hwp` 템플릿 보고서·로컬 LLM(MLX/LM Studio) 연동·UI 통일을 더해 발전시킨 **Artex Strike**입니다.
+본 프로젝트는 [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX) → [JaewonB37/Artex-Strike](https://github.com/JaewonB37/Artex-Strike)을 기반으로 글로벌화·한국어화하고, 레드팀/퍼플팀 기능·네이티브 `.hwp` 템플릿 보고서·로컬 LLM(MLX/LM Studio) 연동·UI 통일을 더해 발전시킨 **Artex Strike**입니다.
 
 - **라이선스**: **AGPL-3.0** ([LICENSE](LICENSE) 참조)
 - **면책 조항**: 본 도구는 **사전에 서면 승인된 보안 점검, 개인 학습, 격리된 로컬 환경 검증 전용**입니다. 무인가 시스템에 대한 스캔·탐지·익스플로잇을 엄격히 금지하며, 모든 법적 책임은 사용자에게 있습니다.

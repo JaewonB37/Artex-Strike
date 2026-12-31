@@ -12,16 +12,16 @@ import (
 
 // Config controls one sync run.
 type Config struct {
-	NvdAPIKey    string // optional; lifts the 5 req/30s anonymous cap
-	ProxyURL     string // global egress proxy for outbound fetches (empty = direct)
-	GitHubToken  string // optional; lifts GitHub search limits for PoC aggregation
-	PocEnabled   bool   // aggregate GitHub PoC repos for recently synced CVEs
+	NvdAPIKey   string // optional; lifts the 5 req/30s anonymous cap
+	ProxyURL    string // global egress proxy for outbound fetches (empty = direct)
+	GitHubToken string // optional; lifts GitHub search limits for PoC aggregation
+	PocEnabled  bool   // aggregate GitHub PoC repos for recently synced CVEs
 	// EPSSEnabled는 FIRST EPSS 일일 악용 확률 점수를 동기화(DB의 기존 CVE만 갱신).
 	// 기본은 server 쪽 setting이 결정(공개판 기본 끔, settingVulnIntelEPSSEnabled 참조).
 	EPSSEnabled bool
 	// EPSSURL은 공식 일일 CSV 주소를 덮어씀. 테스트/미러 전용, 빈 값=공식 주소.
 	EPSSURL      string
-	BackfillDays int    // first-run lookback; 0 (default) = full catalog (~409k records,
+	BackfillDays int // first-run lookback; 0 (default) = full catalog (~409k records,
 	// ≈205 pages: ~22 min anonymous / ~3 min with a key, split across runs)
 	PageDelay  time.Duration // inter-request delay; 0 = derived from the key
 	MaxRuntime time.Duration // per-run ceiling (default 30m) — the rest waits for the next tick
@@ -64,7 +64,7 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 		defer cancel()
 	}
 
-	var kevErr, nvdErr, epssErr, pocErr, knvdErr error
+	var kevErr, nvdErr, epssErr, pocErr, knvdErr, kisaCNAErr error
 	if err := syncKEV(ctx, st, cfg); err != nil {
 		kevErr = err
 		log.Printf("[vulnintel] kev sync: %v", err)
@@ -102,7 +102,13 @@ func Run(ctx context.Context, st *Store, cfg Config) error {
 			log.Printf("[vulnintel] poc sync: %v", err)
 		}
 	}
-	return errors.Join(kevErr, nvdErr, epssErr, pocErr, knvdErr)
+	// KISA CNA 역대 CVE 백필: NVD sourceIdentifier=vuln@krcert.or.kr. best-effort(독립 예산),
+	// 전체 동기화를 막지 않는다. 커서로 실행 간 이어받아 전량을 점진 수집한다.
+	if err := secondary("knvd_cna", func(c context.Context) error { return syncKISACNA(c, st, cfg) }); err != nil {
+		kisaCNAErr = err
+		log.Printf("[vulnintel] knvd_cna sync: %v", err)
+	}
+	return errors.Join(kevErr, nvdErr, epssErr, pocErr, knvdErr, kisaCNAErr)
 }
 
 // syncPoCs aggregates GitHub PoC repos for CVEs synced since the previous PoC
@@ -129,14 +135,11 @@ func syncPoCs(ctx context.Context, st *Store, cfg Config) error {
 	}
 	rows, err := st.db.QueryContext(ctx, `SELECT cve_id FROM vuln_cves
 		WHERE (kev = true
-		   OR source = 'knvd'
-		   OR cve_id LIKE 'KVE-%'
-		   OR description LIKE '[KISA KNVD]%'
-		   OR refs::text LIKE '%knvd.krcert.or.kr%'
+		   OR `+kisaKVEPredicate+`
 		   OR published_at > now() - interval '30 days')
 		  AND NOT EXISTS (SELECT 1 FROM vuln_pocs p WHERE p.cve_id = vuln_cves.cve_id)
 		ORDER BY kev DESC,
-		         (source = 'knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%' OR refs::text LIKE '%knvd.krcert.or.kr%') DESC,
+		         `+kisaKVEPredicate+` DESC,
 		         GREATEST(COALESCE(cvss_score,0), 0) DESC,
 		         published_at DESC
 		LIMIT $1`, batchLimit)

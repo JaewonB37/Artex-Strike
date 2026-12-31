@@ -76,14 +76,15 @@ type nvdWrapper struct {
 }
 
 type nvdCVE struct {
-	ID             string                     `json:"id"`
-	Published      string                     `json:"published"`
-	LastModified   string                     `json:"lastModified"`
-	Descriptions   []nvdDescription           `json:"descriptions"`
-	Metrics        map[string]json.RawMessage `json:"metrics"`
-	Weaknesses     []nvdWeakness              `json:"weaknesses"`
-	Configurations []nvdConfiguration         `json:"configurations"`
-	References     []nvdReference             `json:"references"`
+	ID               string                     `json:"id"`
+	SourceIdentifier string                     `json:"sourceIdentifier"`
+	Published        string                     `json:"published"`
+	LastModified     string                     `json:"lastModified"`
+	Descriptions     []nvdDescription           `json:"descriptions"`
+	Metrics          map[string]json.RawMessage `json:"metrics"`
+	Weaknesses       []nvdWeakness              `json:"weaknesses"`
+	Configurations   []nvdConfiguration         `json:"configurations"`
+	References       []nvdReference             `json:"references"`
 }
 
 type nvdDescription struct {
@@ -184,6 +185,16 @@ func (c *NvdClient) FetchPublished(ctx context.Context, startIndex, resultsPerPa
 	if !pubEnd.IsZero() {
 		q.Set("pubEndDate", pubEnd.UTC().Format("2006-01-02T15:04:05.000"))
 	}
+	return c.fetch(ctx, q)
+}
+
+// FetchBySource는 특정 채번기관(sourceIdentifier, 예: KISA=vuln@krcert.or.kr)이 발급한 CVE를
+// 페이지 단위로 조회한다. 역대 KISA 발급 CVE 백필(syncKISACNA)에 쓴다.
+func (c *NvdClient) FetchBySource(ctx context.Context, startIndex, resultsPerPage int, sourceIdentifier string) (*nvdResponse, error) {
+	q := url.Values{}
+	q.Set("startIndex", strconv.Itoa(startIndex))
+	q.Set("resultsPerPage", strconv.Itoa(resultsPerPage))
+	q.Set("sourceIdentifier", sourceIdentifier)
 	return c.fetch(ctx, q)
 }
 
@@ -385,6 +396,7 @@ func ToCVE(w nvdWrapper) (CVE, bool) {
 	}
 	out := CVE{
 		ID:        c.ID,
+		CNA:       c.SourceIdentifier,
 		Published: nvdTime(c.Published),
 		Modified:  nvdTime(c.LastModified),
 	}

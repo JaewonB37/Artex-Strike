@@ -5,7 +5,7 @@
 ## 1. 현행 아키텍처 점검
 
 ```
-cmd/{pojun,pojun-maint,pojun-hostd}      진입 계층
+cmd/{artex-strike,artex-strike-maint,artex-strike-hostd}      진입 계층
   └─ server(API+엔진+스케줄링+조립, 79,636줄/144개 파일)   ← god package ①
        ├─ agent(planner/worker/도구 런타임, 27,450줄)      ← 21+ 전역 Fn을 통해 server/db에 역의존
        ├─ db(PostgreSQL 접근 계층, 32,392줄/86개 파일)     ← god package ②
@@ -30,7 +30,7 @@ cmd/{pojun,pojun-maint,pojun-hostd}      진입 계층
 개선 방향: `agent.Deps struct{...}`(또는 소형 인터페이스 집합)를 정의하고 `agent.NewToolSet(deps)` 생성자 주입 방식으로 전환. 전역 Fn은 한 버전 동안 deprecated 별칭으로 유지하면서 호출 지점을 점진적으로 `ToolSet` 필드로 수렴. **21곳을 한 번에 바꿀 필요 없음** — 도구군별로 3~4차례 나누어 진행하면 매 차수 컴파일 시점에 검증 가능.
 
 ### 3. 핵심 로직 단일 구현화(지속)
-이번 개선에서 `streamEventCommitsOutput`(P1-09)을 단일화함. 동일 패턴 후보: `truncate` 계열 14곳(`report`로 통합하거나 `textutil` 소형 패키지 신설하여 말줄임표 규칙 통일), `cmd/pojun-maint/main.go:180`의 `loadDSN`을 `config.PostgresDSN()` 호출로 변경(1줄).
+이번 개선에서 `streamEventCommitsOutput`(P1-09)을 단일화함. 동일 패턴 후보: `truncate` 계열 14곳(`report`로 통합하거나 `textutil` 소형 패키지 신설하여 말줄임표 규칙 통일), `cmd/artex-strike-maint/main.go:180`의 `loadDSN`을 `config.PostgresDSN()` 호출로 변경(1줄).
 
 ### 4. `db` 패키지 분할(P3, 원기)
 `db`의 86개 파일은 도메인별(findings/assets/exploration/kb/llm…)로 이미 독립 파일화되어 있어 서브 패키지 승격 효과가 `server`보다 낮으므로 가장 후순위로 둠. 우선은 파일 상단에 도메인 구획 주석만 정리.

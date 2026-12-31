@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/selfupdate"
+	"github.com/JaewonB37/Artex-Strike/selfupdate"
 )
 
 // releaseCache는 GitHub 할당량을 보호하는 계층이다. 미인증 API는 시간당 IP당 60회뿐인데,

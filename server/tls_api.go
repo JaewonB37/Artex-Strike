@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/chu0119/pojun/tlsmgr"
+	"github.com/JaewonB37/Artex-Strike/tlsmgr"
 )
 
 const (
@@ -546,7 +546,7 @@ func (s *Server) tlsCA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-pem-file")
-	w.Header().Set("Content-Disposition", `attachment; filename="pojun-ca.pem"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="artex-strike-ca.pem"`)
 	_, _ = w.Write(ca)
 }
 
@@ -574,7 +574,7 @@ func (s *Server) firewallStatus(ctx context.Context) map[string]any {
 	}
 	resp, err := hostdClient().Do(req)
 	if err != nil {
-		return map[string]any{"available": false, "error": "호스트 도우미를 사용할 수 없음(pojun-hostd 미설치 또는 Docker 배포)"}
+		return map[string]any{"available": false, "error": "호스트 도우미를 사용할 수 없음(artex-strike-hostd 미설치 또는 Docker 배포)"}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {

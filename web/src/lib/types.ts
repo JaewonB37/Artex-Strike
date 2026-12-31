@@ -1,4 +1,4 @@
-// POJUN domain model — types used across the UI.
+// ARTEX domain model — types used across the UI.
 // Derived from the functional spec (section 7: 핵심 데이터 형태).
 
 export type TaskStatus = "created" | "queued" | "running" | "paused" | "done" | "failed" | "timeout";
@@ -1348,10 +1348,10 @@ export interface Settings {
   // MITM 업스트림이 되고, 끄면 agent의 bash/WebFetch에 바로 주입된다. 비어 있음=직접 연결.
   global_proxy?: string;
   // 도구 설치 프록시(http/https/socks5). 호스트 도구 설치와 프로그램 업데이트 등 유지 보수 요청에 쓴다.
-  // 설정이 비어 있으면 POJUN_INSTALL_PROXY로 줄 수 있다.
+  // 설정이 비어 있으면 ARTEX_INSTALL_PROXY로 줄 수 있다.
   install_proxy?: string;
   // 업데이트 전용 프록시: 버전 조회/전체 패키지 다운로드/hostd 동반 업그레이드에만 적용. 비어 있음=다음 순서를 따름:
-  // POJUN_UPDATE_PROXY → 도구 설치 프록시 → 전역 프록시 → 직접 연결.
+  // ARTEX_UPDATE_PROXY → 도구 설치 프록시 → 전역 프록시 → 직접 연결.
   update_proxy?: string;
   // 업데이트 미러 접두사 후보(쉼표/줄바꿈 구분). 비어 있음=내장 탐지 표만 사용. zip 다운로드만 가속하며
   // SHA256SUMS는 항상 공식 출처를 쓴다.
@@ -2331,7 +2331,7 @@ export interface UpdateCheck {
   os: string;
   arch: string;
   repo: string;
-  /** 롤백할 수 있는 이전 버전(pojun.old)이 있는지 여부. */
+  /** 롤백할 수 있는 이전 버전(artex-strike.old)이 있는지 여부. */
   has_backup: boolean;
   /** 이번 시작 때 자체 업데이트 부트스트랩의 결론(교체 실패 / 롤백됨 등). 아무 일도 없으면 비어 있다. */
   boot_notice?: string;
@@ -2357,7 +2357,7 @@ export interface UpdateCheck {
   update_proxy?: string;
   /** 업데이트 경로에 지금 실제로 적용되는 값(비어 있음=직접 연결). */
   update_proxy_effective?: string;
-  /** 적용값의 출처: update=전용 설정 / env=POJUN_UPDATE_PROXY / install=도구 설치 / global=전역 / direct=직접 연결. */
+  /** 적용값의 출처: update=전용 설정 / env=ARTEX_UPDATE_PROXY / install=도구 설치 / global=전역 / direct=직접 연결. */
   update_proxy_source?: "update" | "env" | "install" | "global" | "direct" | string;
   /** 업데이트 미러 접두사 후보(저장된 원래 값, 쉼표/줄바꿈 구분. 비어 있음=내장 탐지 표만 사용). */
   update_mirrors?: string;
@@ -2427,7 +2427,7 @@ export interface HostInstallSources {
   pypi: InstallSourcePreset;
 }
 
-/** 원클릭 설치를 쓸 수 있는지. 특권 도우미 pojun-hostd가 온라인인지에 달려 있다(Docker 배포에서는 온라인이 아님). */
+/** 원클릭 설치를 쓸 수 있는지. 특권 도우미 artex-strike-hostd가 온라인인지에 달려 있다(Docker 배포에서는 온라인이 아님). */
 export interface HostenvInstaller {
   available: boolean;
   reason: string;

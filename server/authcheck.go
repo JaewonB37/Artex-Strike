@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // totpCode는 RFC 6238대로 현재 시간 창의 6자리 동적 코드를 생성(HMAC-SHA1, 30s).

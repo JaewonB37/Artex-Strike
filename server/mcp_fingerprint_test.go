@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestMCPToolsFingerprintStableAndDetectsSuspicious(t *testing.T) {

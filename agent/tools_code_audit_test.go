@@ -119,13 +119,13 @@ func TestRepoMapRejectsPathEscape(t *testing.T) {
 }
 
 func TestRenderTaintRule(t *testing.T) {
-	yaml, err := renderTaintRule("pojun-test", "java", `含 "引号" 的说明`, "ERROR",
+	yaml, err := renderTaintRule("artex-strike-test", "java", `含 "引号" 的说明`, "ERROR",
 		[]string{`(HttpServletRequest $R).getParameter(...)`},
 		[]string{`(Runtime $R).exec(...)`, `it's-a-pattern`}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"id: pojun-test", "mode: taint", "languages: [java]", "severity: ERROR", "pattern-sinks:", "it''s-a-pattern", `\"引号\"`} {
+	for _, want := range []string{"id: artex-strike-test", "mode: taint", "languages: [java]", "severity: ERROR", "pattern-sinks:", "it''s-a-pattern", `\"引号\"`} {
 		if !strings.Contains(yaml, want) {
 			t.Fatalf("yaml missing %q:\n%s", want, yaml)
 		}
@@ -292,11 +292,11 @@ func TestCodeAuditToolsRegistered(t *testing.T) {
 }
 
 // TestSastScanEndToEnd는 semgrep을 실제 실행(로컬 설치 필요). 기본은 건너뛰어 CI가
-// 외부 바이너리에 의존하지 않게. 로컬/배포 전에 POJUN_SEMGREP_E2E=1로 한 번 돌려 taint_spec이 만든
+// 외부 바이너리에 의존하지 않게. 로컬/배포 전에 ARTEX_SEMGREP_E2E=1로 한 번 돌려 taint_spec이 만든
 // 규칙이 sast_scan에 적중하는지 검증(규칙 문법 오류가 여기서 드러남).
 func TestSastScanEndToEnd(t *testing.T) {
-	if os.Getenv("POJUN_SEMGREP_E2E") != "1" {
-		t.Skip("set POJUN_SEMGREP_E2E=1 to run semgrep end-to-end")
+	if os.Getenv("ARTEX_SEMGREP_E2E") != "1" {
+		t.Skip("set ARTEX_SEMGREP_E2E=1 to run semgrep end-to-end")
 	}
 	if _, err := findSemgrep(); err != nil {
 		t.Skip(err)

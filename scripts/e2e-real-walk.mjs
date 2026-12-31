@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 실제 백엔드 전체 사이트 점검 (mock E2E와 구분): 실제로 실행 중인 pojun 서버를 대상으로
+// 실제 백엔드 전체 사이트 점검 (mock E2E와 구분): 실제로 실행 중인 artex-strike 서버를 대상으로
 // 초기 설치 마법사부터 「언어 선택 → 비밀번호 설정 → 로그인 → 전체 페이지 → 작업 생성 → 언어 전환」까지 진행합니다.
 // 사용법: BASE=http://127.0.0.1:18799 node scripts/e2e-real-walk.mjs
 // 사전 조건: 서버가 새 데이터베이스(initialized=false)를 가리키고 있어야 초기 설치 마법사로 진입할 수 있습니다.
@@ -149,13 +149,13 @@ async function main() {
   const loggedIn = await page.evaluate(async (pwd) => {
     const r = await fetch("/api/auth/login", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "POJUN", password: pwd }),
+      body: JSON.stringify({ username: "ARTEX", password: pwd }),
     });
     if (!r.ok) return false;
     const data = await r.json();
     if (data.token) {
-      localStorage.setItem("pojun_token", data.token);
-      document.cookie = `pojun_token=${data.token}; path=/; max-age=604800`;
+      localStorage.setItem("artex_strike_token", data.token);
+      document.cookie = `artex_strike_token=${data.token}; path=/; max-age=604800`;
     }
     return Boolean(data.token);
   }, PASSWORD).catch(() => false);
@@ -220,8 +220,8 @@ async function main() {
   await page.goto(`${BASE}/system/settings`, { waitUntil: "networkidle" }).catch(() => {});
   await page.waitForTimeout(1000);
   await page.evaluate(() => {
-    document.cookie = "pojun_locale=en; path=/; max-age=604800";
-    window.dispatchEvent(new Event("pojun-locale-change"));
+    document.cookie = "artex_strike_locale=en; path=/; max-age=604800";
+    window.dispatchEvent(new Event("artex-strike-locale-change"));
   });
   await page.waitForTimeout(600);
   const enText = await page.evaluate(() => document.body.innerText);
@@ -235,11 +235,11 @@ async function main() {
 // ── 부록: 404 리소스 정밀 점검 (issue 진단) ──
 if (process.env.PROBE_404 === "1") {
   const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx2.addCookies([{ name: "pojun_locale", value: "zh-CN", domain: new URL(BASE).hostname, path: "/" }]);
+  await ctx2.addCookies([{ name: "artex_strike_locale", value: "zh-CN", domain: new URL(BASE).hostname, path: "/" }]);
   const p2 = await ctx2.newPage();
   const bad = [];
   p2.on("response", (r) => { if (r.status() === 404) bad.push(r.url()); });
-  await p2.addInitScript(() => { window.localStorage.setItem("pojun_token", process.env.TOKEN || ""); });
+  await p2.addInitScript(() => { window.localStorage.setItem("artex_strike_token", process.env.TOKEN || ""); });
   await p2.goto(`${BASE}/dashboard/`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
   await p2.waitForTimeout(3000);
   console.log("404 URLS:", JSON.stringify(bad, null, 1));

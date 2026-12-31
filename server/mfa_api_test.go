@@ -52,7 +52,7 @@ func TestMFALoginFlow(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 		req.RemoteAddr = remote
 		req.Host = "panel.example.com"
-		req.Header.Set("User-Agent", "pojun-test")
+		req.Header.Set("User-Agent", "artex-strike-test")
 		if challenge != "" {
 			req.AddCookie(&http.Cookie{Name: mfaCookieName, Value: challenge})
 		}
@@ -109,7 +109,7 @@ func TestMFALoginFlow(t *testing.T) {
 	}
 
 	// 비밀번호는 맞고 TOTP 켜짐: 도전만 반환하고 token/cookie 안 발급.
-	loginBody := fmt.Sprintf(`{"username":"POJUN","password":%q}`, password)
+	loginBody := fmt.Sprintf(`{"username":"ARTEX","password":%q}`, password)
 	w = call(s.authLogin, "/api/auth/login", loginBody, ip+":1000")
 	if w.Code != http.StatusOK {
 		t.Fatalf("登录第一阶段应 200，得到 %d: %s", w.Code, w.Body.String())
@@ -124,14 +124,14 @@ func TestMFALoginFlow(t *testing.T) {
 	}
 	var challenge string
 	for _, c := range w.Result().Cookies() {
-		// 공개판 로그인은 pojun_token Cookie를 안 발급(token은 JSON body).
+		// 공개판 로그인은 artex_strike_token Cookie를 안 발급(token은 JSON body).
 		// 여기서는 2차 인자 도전 Cookie만 봄.
 		if c.Name == mfaCookieName {
 			challenge = c.Value
 		}
 	}
 	if challenge == "" {
-		t.Fatal("缺少 pojun_mfa 挑战 Cookie")
+		t.Fatal("缺少 artex-strike_mfa 挑战 Cookie")
 	}
 
 	// 틀린 코드: 401이며 도전을 안 소비.

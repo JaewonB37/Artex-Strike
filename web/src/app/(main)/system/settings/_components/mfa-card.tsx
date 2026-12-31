@@ -142,7 +142,7 @@ export function MFACard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "pojun-recovery-codes.txt";
+    a.download = "artex-strike-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -201,7 +201,7 @@ export function MFACard() {
                 <div className="text-sm font-medium">{tfNow("settings.i018", "복구 코드(이 한 번만 표시)")}</div>
                 <p className="text-xs text-muted-foreground">
                   {tfNow("settings.i437", "각 복구 코드는 한 번만 사용할 수 있습니다. 오프라인으로 저장하세요. 장치가 분실되고 복구 코드가 소진되면 이 컴퓨터에서만 실행할 수 있습니다.")}
-                  <code className="mx-1">pojun-maint reset-admin-mfa</code>{tfNow("settings.i438", ".")}
+                  <code className="mx-1">artex-strike-maint reset-admin-mfa</code>{tfNow("settings.i438", ".")}
                 </p>
                 <pre className="max-h-48 overflow-auto rounded bg-background/80 p-2 font-mono text-xs">
                   {recoveryCodes.join("\n")}

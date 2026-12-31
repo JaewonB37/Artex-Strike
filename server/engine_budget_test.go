@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // v0.4.92 예산 강화: nudge에 숫자 / duration 차원 / hard 모드 설정.

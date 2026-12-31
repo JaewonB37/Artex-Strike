@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // S1b: insert_assets는 승인 범위 안 자산만 작업에 걺. 범위 밖 자산은 전역 자산으로 등록해 격리.

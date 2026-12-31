@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 const findingIDGuidance = "\n\n**취약점 번호 규칙**: finding_id는 독립된 취약점 레코드 ID이고, finding_node_id는 탐색 노드 ID입니다. list_findings / list_task_findings / node_detail / get_task_node_detail의 id는 탐색 노드 ID로 유지되며, 독립 번호는 같은 반환값의 finding_id에서 읽어야 합니다. get_finding_traffic / bind_finding_traffic은 독립 finding_id를 씁니다. 기존 update_finding_report의 finding_id 파라미터에는 여전히 finding_node_id를 넘깁니다. report_finding 첫 줄의 숫자를 증거 도구에 쓰지 말고, 번호 오류가 나면 다른 숫자를 추측하지 마세요."

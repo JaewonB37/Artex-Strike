@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 일시 정지 후 재개할 때는 반드시 워치독 기준선을 리셋해야 한다. 그렇지 않으면 일시 정지 시간이 「무진행」으로 계산된다.
@@ -27,7 +27,7 @@ func TestResumeResetsAutopilotStallBaseline(t *testing.T) {
 func TestResumeExtendsDeadlineByPausedDuration(t *testing.T) {
 	dsn, _, err := db.TestDSN()
 	if err != nil || dsn == "" {
-		t.Skip("requires POJUN_PG_DSN")
+		t.Skip("requires ARTEX_PG_DSN")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {

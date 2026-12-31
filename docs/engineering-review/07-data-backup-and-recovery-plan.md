@@ -6,18 +6,18 @@
 
 | 배포 형태 | 데이터베이스 | 애플리케이션 데이터 | 설정/키 | 도구 |
 |---|---|---|---|---|
-| Linux/macOS 바이너리 | PostgreSQL(DB명은 설치 기준, 기본 `pojun`) | `/opt/pojun/data/`(`traffic`/`tasks`/`sessions`/`uploads`/…) | `/opt/pojun/config.json` + `/opt/pojun/jwt.key` | `scripts/backup.sh` |
+| Linux/macOS 바이너리 | PostgreSQL(DB명은 설치 기준, 기본 `artex-strike`) | `/opt/artex_strike/data/`(`traffic`/`tasks`/`sessions`/`uploads`/…) | `/opt/artex_strike/config.json` + `/opt/artex_strike/jwt.key` | `scripts/backup.sh` |
 | Linux Docker | compose `pgdata` 볼륨 | compose `./data` 바인드 마운트 | data 볼륨 내부/컨테이너 env | 동일(`--dsn`으로 매핑 포트 지정) |
-| Windows Docker | compose `<프로젝트>_pgdata` 볼륨 | compose `<프로젝트>_pojun-data` 볼륨 | LLM 등 설정은 DB 저장 | `scripts/backup-windows.ps1`(양 볼륨 전체 포함) |
+| Windows Docker | compose `<프로젝트>_pgdata` 볼륨 | compose `<프로젝트>_artex-strike-data` 볼륨 | LLM 등 설정은 DB 저장 | `scripts/backup-windows.ps1`(양 볼륨 전체 포함) |
 
 핵심 사실(증거 확인 완료): `jwt.key`는 `data` 디렉터리가 아닌 **실행 파일 디렉터리**(`server/auth.go:52-59`)에 위치함 — 유실 시 모든 세션 토큰이 무효화됨. LLM `api_key`는 DB에 평문 저장됨(`db/schema.sql:404`) — **백업 파일 자체에 모든 평문 키가 포함**되므로 반드시 민감 정보로 취급하여 보관해야 함.
 
 ## 2. 백업(`backup.sh`)
 
 ```bash
-sudo scripts/backup.sh --as-postgres pojun --data-dir /opt/pojun/data --config-dir /opt/pojun
+sudo scripts/backup.sh --as-postgres artex-strike --data-dir /opt/artex_strike/data --config-dir /opt/artex_strike
 # 또는 DSN 환경
-scripts/backup.sh --dsn 'postgres://pojun:PW@127.0.0.1:5432/pojun?sslmode=disable' --keep 7
+scripts/backup.sh --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable' --keep 7
 ```
 
 보장 규칙(PJ-003 대응 4중 오판 방지 게이트):
@@ -31,14 +31,14 @@ scripts/backup.sh --dsn 'postgres://pojun:PW@127.0.0.1:5432/pojun?sslmode=disabl
 ## 3. 복구(`restore.sh`)
 
 ```bash
-systemctl stop pojun pojun-hostd
-scripts/restore.sh --backup /var/backups/pojun/backup-<타임스탬프> --as-postgres pojun --yes
-systemctl start pojun pojun-hostd
+systemctl stop artex-strike artex-strike-hostd
+scripts/restore.sh --backup /var/backups/artex_strike/backup-<타임스탬프> --as-postgres artex-strike --yes
+systemctl start artex-strike artex-strike-hostd
 ```
 
 순서: ① 전체 디렉터리 `sha256sum -c`(통과하지 못하면 1바이트도 변경하지 않음) → ② 잔류 연결 종료 → DROP/CREATE → `zcat` 복원 → 생성 테이블 수 재확인 → ③ 데이터 디렉터리 tar 순차 압축 해제 → ④ `config.json`/`jwt.key` 복원(권한 600). `--yes`는 기존 DB DROP을 위한 명시적 확인 게이트.
 
-Windows Docker 복구: `pojun` 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U pojun -d pojun < backups\backup-<타임스탬프>\db.sql` → 데이터 볼륨 tar 압축 해제(명령은 배포 매뉴얼 Windows 백업 구간 참조).
+Windows Docker 복구: `artex-strike` 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex-strike -d artex_strike < backups\backup-<타임스탬프>\db.sql` → 데이터 볼륨 tar 압축 해제(명령은 배포 매뉴얼 Windows 백업 구간 참조).
 
 ## 4. 훈련 요건(제도화)
 

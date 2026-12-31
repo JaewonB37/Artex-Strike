@@ -128,7 +128,7 @@ const mcpPresets: MCPPreset[] = [
     description: tfNow("mcp.preset.filesystem.desc", "지정 디렉터리 파일 읽기·쓰기(기본값: 작업 데이터 디렉터리)."),
     transport: "stdio",
     command: "npx",
-    args: "@modelcontextprotocol/server-filesystem /opt/pojun/data",
+    args: "@modelcontextprotocol/server-filesystem /opt/artex_strike/data",
     requires: tfNow("mcp.preset.filesystem.requires", "node ≥ 18 필요. 경로 조정"),
   },
   {

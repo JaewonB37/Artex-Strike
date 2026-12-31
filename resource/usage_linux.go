@@ -14,8 +14,8 @@ import (
 // 모두 순수 파일 읽기라 마이크로초 단위. cgroup 한도는 readCapacity를 재사용(컨테이너 안의 메모리
 // 총량/사용량은 cgroup 기준이라 호스트의 64G를 자기 것으로 오인하지 않음).
 func samplePlatform(dataDir string) usageSample {
-	procRoot := envPath("POJUN_RESOURCE_PROC", "/proc")
-	sysRoot := envPath("POJUN_RESOURCE_SYSFS", "/sys/fs/cgroup")
+	procRoot := envPath("ARTEX_RESOURCE_PROC", "/proc")
+	sysRoot := envPath("ARTEX_RESOURCE_SYSFS", "/sys/fs/cgroup")
 
 	var s usageSample
 	s.cpuTotal, s.cpuIdle = readProcStat(filepath.Join(procRoot, "stat"))

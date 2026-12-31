@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 # =============================================================================
-# POJUN 관리자 비밀번호 재설정 스크립트
+# ARTEX 관리자 비밀번호 재설정 스크립트
 #
-# 로그인 사용자 이름은 POJUN으로 고정되며, 비밀번호는 bcrypt 해시로 DB settings 테이블의
+# 로그인 사용자 이름은 ARTEX으로 고정되며, 비밀번호는 bcrypt 해시로 DB settings 테이블의
 # auth.password_hash 키에 저장됩니다. 이 스크립트는 DB에 접속해 pgcrypto로 bcrypt 해시를
 # 생성하여 해당 키에 기록하며, 백엔드 로그인 검증(golang.org/x/crypto/bcrypt)과 완벽히 호환됩니다.
 #
 # 두 가지 배포 방식:
 #   local (기본값) — 호스트에서 psql로 DB에 직접 접속. 연결 정보 우선순위:
-#                    CLI 인자 > --dsn/$POJUN_PG_DSN > config.json의 database.*
+#                    CLI 인자 > --dsn/$ARTEX_PG_DSN > config.json의 database.*
 #   docker        — `docker compose exec`(또는 `docker exec`)를 통해 postgres
 #                    컨테이너 내부에서 psql 실행 (compose는 기본적으로 5432를 호스트에 노출하지 않음).
 #
 # 사용 예시:
 #   ./reset-password.sh                          # 로컬, config.json/환경 자동 읽기, 새 비밀번호 대화형 입력
 #   ./reset-password.sh -p 'NewPass!'            # 로컬, 새 비밀번호 직접 지정
-#   ./reset-password.sh --dsn postgres://u:p@h:5432/pojun
-#   ./reset-password.sh -H 127.0.0.1 -P 5433 -U autopentest -W pass -d pojun
+#   ./reset-password.sh --dsn postgres://u:p@h:5432/artex_strike
+#   ./reset-password.sh -H 127.0.0.1 -P 5433 -U autopentest -W pass -d artex_strike
 #   ./reset-password.sh -m docker                # docker 배포 (.env의 POSTGRES_* 읽기)
 #   ./reset-password.sh -m docker -c pg컨테이너명 --exec docker
 #   ./reset-password.sh --clear-totp           # TOTP 2차 인증 함께 초기화 (data/mfa 접근 가능해야 함)
-#   ./reset-password.sh --clear-totp --data /opt/pojun/data   # 데이터 디렉터리 지정
+#   ./reset-password.sh --clear-totp --data /opt/artex_strike/data   # 데이터 디렉터리 지정
 #
 # 보안: 새 비밀번호는 환경 변수 + psql \getenv로 전달(프로세스 argv 미노출)하고 :'var'로
 # 자동 이스케이프(SQL 인젝션 방지)합니다. DB 비밀번호도 PGPASSWORD로 전달되어 argv에 노출되지 않습니다.
@@ -118,7 +118,7 @@ apply_config_fields() {
 
 # ---- 모드 자동 판별 ---------------------------------------------------------
 if [[ -z "$MODE" ]]; then
-  if [[ -n "$DSN$HOST$USER$DBNAME" || -n "${POJUN_PG_DSN:-}" || -f "${CONFIG:-config.json}" ]]; then
+  if [[ -n "$DSN$HOST$USER$DBNAME" || -n "${ARTEX_PG_DSN:-}" || -f "${CONFIG:-config.json}" ]]; then
     MODE="local"
   elif command -v docker >/dev/null 2>&1 && [[ -f docker-compose.yml ]]; then
     MODE="docker"
@@ -130,7 +130,7 @@ info "배포 모드: $MODE"
 
 # ---- 새 비밀번호 입력 -----------------------------------------------------------
 if [[ -z "$NEWPASS" ]]; then
-  read -r -s -p "새 비밀번호 입력 (사용자 이름은 POJUN 고정): " NEWPASS; echo >&2
+  read -r -s -p "새 비밀번호 입력 (사용자 이름은 ARTEX 고정): " NEWPASS; echo >&2
   [[ -n "$NEWPASS" ]] || die "비밀번호는 비어 있을 수 없습니다"
   read -r -s -p "확인을 위해 다시 입력: " NEWPASS2; echo >&2
   [[ "$NEWPASS" == "$NEWPASS2" ]] || die "두 번 입력한 비밀번호가 일치하지 않습니다"
@@ -138,13 +138,13 @@ fi
 [[ -n "$NEWPASS" ]] || die "비밀번호는 비어 있을 수 없습니다"
 
 # 환경 변수를 통해 psql에 비밀번호 전달 (\getenv로 읽어 argv/ps에 노출되지 않음)
-export POJUN_RESET_NEWPASS="$NEWPASS"
+export ARTEX_RESET_NEWPASS="$NEWPASS"
 
 # DB 내부에서 bcrypt 생성 후 upsert. 비밀번호는 :'newpw'로 자동 이스케이프됨.
 # CREATE EXTENSION은 멱등적이며, DB 역할에 확장 생성 권한이 없으면 여기서 오류가 발생함 (안내는 아래 실패 분기 참조).
 SQL=$(cat <<SQL
 \\set ON_ERROR_STOP on
-\\getenv newpw POJUN_RESET_NEWPASS
+\\getenv newpw ARTEX_RESET_NEWPASS
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 INSERT INTO settings(key, value)
 VALUES ('$PASS_KEY', crypt(:'newpw', gen_salt('bf', $BCRYPT_COST)))
@@ -154,9 +154,9 @@ SQL
 
 # ---- 실행 -----------------------------------------------------------------
 if [[ "$MODE" == "local" ]]; then
-  # 연결 정보 우선순위: CLI 인자 > --dsn/$POJUN_PG_DSN > config.json
+  # 연결 정보 우선순위: CLI 인자 > --dsn/$ARTEX_PG_DSN > config.json
   if [[ -z "$DSN" && -z "$HOST$USER$DBNAME" ]]; then
-    [[ -n "${POJUN_PG_DSN:-}" ]] && DSN="$POJUN_PG_DSN"
+    [[ -n "${ARTEX_PG_DSN:-}" ]] && DSN="$ARTEX_PG_DSN"
   fi
   if [[ -z "$DSN" && -z "$HOST$USER$DBNAME" ]]; then
     cfg="${CONFIG:-config.json}"
@@ -184,7 +184,7 @@ if [[ "$MODE" == "local" ]]; then
 
   info "대상 데이터베이스: $target"
   if [[ "$ASSUME_YES" -ne 1 ]]; then
-    read -r -p "이 데이터베이스에서 POJUN 비밀번호를 재설정하시겠습니까? [y/N] " ans
+    read -r -p "이 데이터베이스에서 ARTEX 비밀번호를 재설정하시겠습니까? [y/N] " ans
     [[ "$ans" == "y" || "$ans" == "Y" ]] || die "취소되었습니다"
   fi
 
@@ -206,29 +206,29 @@ else
     fi
   fi
 
-  # 컨테이너 내부 psql 자격 증명: CLI 인자 우선, 다음 .env의 POSTGRES_*, 마지막으로 compose 기본값(pojun)
+  # 컨테이너 내부 psql 자격 증명: CLI 인자 우선, 다음 .env의 POSTGRES_*, 마지막으로 compose 기본값(artex-strike)
   if [[ -f .env ]]; then
     # shellcheck disable=SC1091
     set -a; . ./.env; set +a
   fi
-  DUSER="${USER:-${POSTGRES_USER:-pojun}}"
-  DNAME="${DBNAME:-${POSTGRES_DB:-pojun}}"
+  DUSER="${USER:-${POSTGRES_USER:-artex-strike}}"
+  DNAME="${DBNAME:-${POSTGRES_DB:-artex-strike}}"
   [[ -n "$DBPASS" ]] && export PGPASSWORD="$DBPASS"
   [[ -z "${PGPASSWORD:-}" && -n "${POSTGRES_PASSWORD:-}" ]] && export PGPASSWORD="$POSTGRES_PASSWORD"
 
   info "대상: 컨테이너 $CONTAINER 내부 psql -U $DUSER -d $DNAME (exec=$EXEC_KIND)"
   if [[ "$ASSUME_YES" -ne 1 ]]; then
-    read -r -p "이 컨테이너 데이터베이스에서 POJUN 비밀번호를 재설정하시겠습니까? [y/N] " ans
+    read -r -p "이 컨테이너 데이터베이스에서 ARTEX 비밀번호를 재설정하시겠습니까? [y/N] " ans
     [[ "$ans" == "y" || "$ans" == "Y" ]] || die "취소되었습니다"
   fi
 
   # -e에 이름만 지정하고 값을 생략하면 현재 환경에서 상속되므로 docker 명령 argv에 비밀번호가 노출되지 않음.
   declare -a EXEC_CMD
   if [[ "$EXEC_KIND" == "compose" ]]; then
-    EXEC_CMD=(docker compose exec -T -e POJUN_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
+    EXEC_CMD=(docker compose exec -T -e ARTEX_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
               psql -U "$DUSER" -d "$DNAME" -v ON_ERROR_STOP=1 -q)
   else
-    EXEC_CMD=(docker exec -i -e POJUN_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
+    EXEC_CMD=(docker exec -i -e ARTEX_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
               psql -U "$DUSER" -d "$DNAME" -v ON_ERROR_STOP=1 -q)
   fi
 
@@ -237,8 +237,8 @@ else
   fi
 fi
 
-unset POJUN_RESET_NEWPASS
-echo "✓ POJUN 관리자 비밀번호가 재설정되었습니다. 사용자 이름 POJUN과 새 비밀번호로 로그인하세요 (서비스 재시작 불필요)."
+unset ARTEX_RESET_NEWPASS
+echo "✓ ARTEX 관리자 비밀번호가 재설정되었습니다. 사용자 이름 ARTEX과 새 비밀번호로 로그인하세요 (서비스 재시작 불필요)."
 
 if [[ "$CLEAR_TOTP" -eq 1 ]]; then
   DD="$DATA_DIR"
@@ -255,6 +255,6 @@ if [[ "$CLEAR_TOTP" -eq 1 ]]; then
   elif rm -f "$DD/mfa/totp.json" 2>/dev/null; then
     echo "✓ TOTP 2차 인증 상태를 초기화했습니다: $DD/mfa/totp.json (즉시 적용)"
   else
-    echo "경고: $DD/mfa/totp.json을 삭제할 수 없습니다 (권한 부족?). 수동으로 삭제하거나 pojun-maint reset-admin-mfa를 실행하세요." >&2
+    echo "경고: $DD/mfa/totp.json을 삭제할 수 없습니다 (권한 부족?). 수동으로 삭제하거나 artex-strike-maint reset-admin-mfa를 실행하세요." >&2
   fi
 fi

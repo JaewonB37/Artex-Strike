@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup.sh — Pojun 백업: PostgreSQL + 애플리케이션 데이터 디렉터리 + 설정/키, sha256 자체 검증 포함.
+# backup.sh — Artex Strike 백업: PostgreSQL + 애플리케이션 데이터 디렉터리 + 설정/키, sha256 자체 검증 포함.
 #
 # 포함 범위(엔지니어링 감사 PJ-002/PJ-003 시정):
 #   1. PostgreSQL 전체 DB 덤프(gzip; 파이프라인 실패는 pipefail로 전파, DB명은 매개변수/DSN에서 추출하며 하드코딩하지 않음)
@@ -8,31 +8,31 @@
 #   4. 산출물 목록 SHA256SUMS 생성 및 즉시 재검증; 어느 단계든 실패하면 0이 아닌 코드로 종료하며 호출자(업그레이드 절차)는 중단해야 함
 #
 # 사용법:
-#   scripts/backup.sh --dsn 'postgres://pojun:PW@127.0.0.1:5432/pojun?sslmode=disable'
-#   POJUN_PG_DSN=... scripts/backup.sh
-#   sudo -n -u postgres pg_dump 환경: scripts/backup.sh --as-postgres pojun --data-dir /opt/pojun/data
+#   scripts/backup.sh --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable'
+#   ARTEX_PG_DSN=... scripts/backup.sh
+#   sudo -n -u postgres pg_dump 환경: scripts/backup.sh --as-postgres artex-strike --data-dir /opt/artex_strike/data
 #
 # 주요 매개변수:
-#   --out DIR        백업 루트 디렉터리(기본값 /var/backups/pojun)
-#   --data-dir DIR   애플리케이션 데이터 디렉터리(기본값 /opt/pojun/data)
-#   --config-dir DIR 설정 디렉터리, config.json/jwt.key 포함(기본값 /opt/pojun)
-#   --dsn DSN        libpq 연결 문자열(우선순위: --dsn > $POJUN_PG_DSN > --as-postgres)
+#   --out DIR        백업 루트 디렉터리(기본값 /var/backups/artex_strike)
+#   --data-dir DIR   애플리케이션 데이터 디렉터리(기본값 /opt/artex_strike/data)
+#   --config-dir DIR 설정 디렉터리, config.json/jwt.key 포함(기본값 /opt/artex_strike)
+#   --dsn DSN        libpq 연결 문자열(우선순위: --dsn > $ARTEX_PG_DSN > --as-postgres)
 #   --as-postgres DB `sudo -n -u postgres pg_dump DB` 사용(peer 인증 환경), DB=DB명
 #   --docker-exec NAME 컨테이너 경로: `docker exec NAME`으로 pg_dump 실행(Docker 배포 환경에서
 #                      호스트에 pg_dump 클라이언트가 없을 때; --db/--db-user와 함께 사용)
-#   --db NAME          컨테이너 경로의 DB명(기본값 pojun)
-#   --db-user NAME     컨테이너 경로의 DB 사용자(기본값 pojun)
+#   --db NAME          컨테이너 경로의 DB명(기본값 artex-strike)
+#   --db-user NAME     컨테이너 경로의 DB 사용자(기본값 artex-strike)
 #   --keep N         최근 N개 백업만 유지하고 초과분 삭제(기본값 0=모두 유지)
 set -euo pipefail
 
-OUT=/var/backups/pojun
-DATA_DIR=/opt/pojun/data
-CONFIG_DIR=/opt/pojun
-DSN="${POJUN_PG_DSN:-}"
+OUT=/var/backups/artex_strike
+DATA_DIR=/opt/artex_strike/data
+CONFIG_DIR=/opt/artex_strike
+DSN="${ARTEX_PG_DSN:-}"
 AS_POSTGRES_DB=""
 DOCKER_EXEC=""
-DOCKER_DB="pojun"
-DOCKER_DB_USER="pojun"
+DOCKER_DB="artex-strike"
+DOCKER_DB_USER="artex-strike"
 KEEP=0
 
 die() { echo "[backup] 오류: $*" >&2; exit 1; }
@@ -54,7 +54,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$DSN" && -z "$AS_POSTGRES_DB" && -z "$DOCKER_EXEC" ]]; then
-  die "데이터베이스 연결 정보가 없습니다: --dsn/POJUN_PG_DSN, --as-postgres <DB명>(peer 인증) 또는 --docker-exec <컨테이너>(Docker)를 지정하세요"
+  die "데이터베이스 연결 정보가 없습니다: --dsn/ARTEX_PG_DSN, --as-postgres <DB명>(peer 인증) 또는 --docker-exec <컨테이너>(Docker)를 지정하세요"
 fi
 
 TS=$(date +%Y%m%d-%H%M%S)

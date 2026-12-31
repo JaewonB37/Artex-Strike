@@ -35,7 +35,7 @@ const (
 // 나머지 단계는 -1.
 type Progress func(ph Phase, pct int, msg string)
 
-// Stage는 지정 Release의 현재 플랫폼 패키지를 받아 검증 후 새 바이너리를 pojun.new로 임시 저장.
+// Stage는 지정 Release의 현재 플랫폼 패키지를 받아 검증 후 새 바이너리를 artex-strike.new로 임시 저장.
 //
 // 맨 바이너리가 아닌 전체 zip을 거치는 이유 둘: 기존 Release의 SHA256SUMS가 원래 zip만 덮어
 // zip을 쓰면 CI를 안 바꿔도 되고 이미 배포한 과거 버전과도 호환. zip에는 skills/도 있어 나중에
@@ -59,7 +59,7 @@ func Stage(ctx context.Context, c *http.Client, rel *Release, mirrors []string, 
 	binPath := p.New + ".part"
 	defer func() { _ = os.Remove(binPath) }()
 
-	// 다운로드와 검증은 공용 구현(bundle.go): 동반 바이너리 pojun-hostd의 자기 교체도 같은 로직을 써
+	// 다운로드와 검증은 공용 구현(bundle.go): 동반 바이너리 artex-strike-hostd의 자기 교체도 같은 로직을 써
 	// 양쪽에 따로 써서 언젠가 검증이 빠지는 것을 피한다.
 	// 임시 파일은 프로그램 디렉터리에 둬 마지막 rename이 같은 파일 시스템 내 원자 작업이 되게 한다.
 	zipPath, err := FetchVerifiedZip(ctx, c, rel, mirrors, p.Dir, prog)
@@ -173,14 +173,14 @@ func get(ctx context.Context, c *http.Client, rawURL string) (io.ReadCloser, err
 	return getWithRetry(ctx, c, rawURL)
 }
 
-// extractBinary는 릴리스 패키지에서 pojun 실행 파일을 꺼낸다.
+// extractBinary는 릴리스 패키지에서 artex-strike 실행 파일을 꺼낸다.
 //
-// 패키지 구조는 pojun-<버전>-<os>-<arch>/pojun이지만 전체 경로 조립이 아니라 **기본 이름**으로 매칭:
+// 패키지 구조는 artex-strike-<버전>-<os>-<arch>/artex_strike이지만 전체 경로 조립이 아니라 **기본 이름**으로 매칭:
 // 버전이 패키지 이름에 한 번 나타나는데 한 글자만 틀려도 업그레이드 전체가 실패하므로 기본 이름 검색이 강하다.
 func extractBinary(zipPath, dst string) error {
-	want := "pojun"
+	want := "artex-strike"
 	if runtime.GOOS == "windows" {
-		want = "pojun.exe"
+		want = "artex-strike.exe"
 	}
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -222,7 +222,7 @@ func extractBinary(zipPath, dst string) error {
 // checkWritable은 디렉터리 쓰기 가능 여부를 미리 확인. 이 단계가 없으면 root 아닌 실행이나 바이너리가
 // 시스템 디렉터리에 있을 때 수십 MB를 받은 뒤 교체 순간에야 실패한다.
 func checkWritable(dir string) error {
-	probe, err := os.CreateTemp(dir, ".pojun-update-probe-*")
+	probe, err := os.CreateTemp(dir, ".artex-strike-update-probe-*")
 	if err != nil {
 		return fmt.Errorf("프로그램 디렉터리 %s에 쓸 수 없어 자동 업데이트 불가(권한을 확인하거나 수동 업그레이드를 쓰세요): %w", dir, err)
 	}

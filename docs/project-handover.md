@@ -54,7 +54,7 @@ ARTEX는 **AI 자율 침투 테스트 플랫폼**입니다. 사람이 목표를 
 |---|---|---|
 | ARTEX 본체 | 원작자 `Autumn-27/ARTEX` (삭제됨) | **본 저장소 = 원작자 전체 히스토리 + 우리의 158개 커밋**. 기준선 태그 `v0.3.15` |
 | norma SDK (agent 엔진 프레임워크, `github.com/Autumn-27/norma`) | 원작자의 라이브러리(삭제되진 않았으나 향후 접근 불가 사태 대비) | **`go.mod`의 replace로 유지보수자 포크(`github.com/chu0119/Norma v0.4.4`)를 가리키도록 변경**(`go.mod` 66행 부근 주석 참고). SDK 동작을 수정하려면 포크 저장소를 수정하고 새 버전을 푸시해야 함 |
-| 경량 버전 | `chu0119/pojun-skill` | ARTEX 방법론의 단일 스킬 버전(독립 저장소, 본 저장소와 코드 의존성 없음) |
+| 경량 버전 | `JaewonB37/Artex-Strike-skill` | ARTEX 방법론의 단일 스킬 버전(독립 저장소, 본 저장소와 코드 의존성 없음) |
 | Docker 이미지 | `ghcr.io/jaewonb37/artex_offensive-ko` (amd64/arm64, release 파이프라인에서 자동 푸시; Docker Hub는 `DOCKERHUB_USERNAME`/`TOKEN` secrets 설정 시에만 푸시) |
 | 서드파티 참고 | Cairn (블랙보드 아키텍처, 텐센트 클라우드 해커톤 프로젝트) | 저장소 히스토리에 스냅샷 커밋이 남아 있으며 참고용으로만 존재 |
 
@@ -151,11 +151,11 @@ git diff v0.3.15 HEAD -- <경로>     # 임의의 파일을 원본 기준선과 
 
 ## 4. 디렉터리 구조 (각 디렉터리의 역할)
 
-백엔드 (Go, 모듈 `github.com/chu0119/pojun`):
+백엔드 (Go, 모듈 `github.com/JaewonB37/Artex-Strike`):
 
 | 디렉터리 | 용도 |
 |---|---|
-| `cmd/` | 프로그램 진입점. `cmd/pojun`(메인 서비스)과 `cmd/pojun-hostd`(호스트 특권 헬퍼) |
+| `cmd/` | 프로그램 진입점. `cmd/artex-strike`(메인 서비스)과 `cmd/artex-strike-hostd`(호스트 특권 헬퍼) |
 | `agent/` | AI agent 계층: `planner`/`worker`/`mainagent` 3역할 오케스트레이션, 의도 할당, 컨텍스트 조립, **전체 도메인 도구**(`tools_*.go`: 인텔리전스/자격 증명/차분/계약 등), 공회전 종료(`idlestop`) |
 | `db/` | PostgreSQL 단일 저장 계층: `schema.sql`(전체 테이블 스키마, 멱등 마이그레이션) + 각 테이블 Store + 내장 인터셉트 규칙 시드 + skill 가시성 |
 | `server/` | HTTP 서비스 계층: 전체 API 라우팅, 세션/태스크 관리, agent 조립(도구 주입), skill 파일 관리, LLM 풀 배선, 알림 인터페이스 |
@@ -164,7 +164,7 @@ git diff v0.3.15 HEAD -- <경로>     # 임의의 파일을 원본 기준선과 
 | `traffic/` | MITM 트래픽 기록 프록시 + 아웃바운드 프록시 풀(로테이션/서킷 브레이커/헬스 체크) |
 | `vulnintel/` | 취약점 인텔리전스: NVD/KEV/GHSA 동기화, PoC 수집, nuclei 템플릿 관리, 자산 핑거프린트→CVE 연동, 패스트레인, 속도 제한 게이트 |
 | `hosttools/` | 호스트 도구 목록 및 설치 레시피(apt/pip/github 3종 소스), 「미들웨어 프로토콜」 그룹 포함 |
-| `hostd/` | 호스트 특권 헬퍼(root 실행, unix socket `/run/pojun/hostd.sock`): 도구 설치 및 특권이 필요한 동작 실행. 메인 서비스는 일반 사용자로 실행되고 모든 특권 작업은 여기를 경유 |
+| `hostd/` | 호스트 특권 헬퍼(root 실행, unix socket `/run/artex_strike/hostd.sock`): 도구 설치 및 특권이 필요한 동작 실행. 메인 서비스는 일반 사용자로 실행되고 모든 특권 작업은 여기를 경유 |
 | `llmpool/` | LLM 다중 설정 라운드 로빈 풀: 우선순위 기반 장애 조치(failover), 서킷 브레이커, 헬스 기록(429/5xx 시 전환) |
 | `llmrec/` | LLM 요청/응답 녹화(트러블슈팅 및 감사용) |
 | `report/` | 보고서 생성: 태스크 보고서/단일 발견 사항의 Word 내보내기(내장 중문 템플릿, 의존성 없는 자체 구현 OOXML) |

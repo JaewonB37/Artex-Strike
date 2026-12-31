@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // decodeOptionalBody는 「선택 body」를 해석: 빈 body / EOF는 영값(finish는 reason 없이 가능).

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 // TestHandlePlannerRoundOutcomeRegistersSettleBeforeCancelExec은 마무리 판정의

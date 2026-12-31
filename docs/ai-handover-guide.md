@@ -1,14 +1,14 @@
 # AI 인수인계 가이드 (본 프로젝트를 인계받는 AI는 먼저 끝까지 읽으십시오)
 
 > 최종 업데이트: 2026-11-07 (v0.4.62 릴리스 및 테스트 머신 배포 완료)
-> 대상 독자: 포군(Pojun) 프로젝트를 인계받는 AI 어시스턴트. 본 문서는 코드 읽기, 테스트 실행, Linux 조작이 가능함을 전제로 합니다.
+> 대상 독자: 포군(Artex Strike) 프로젝트를 인계받는 AI 어시스턴트. 본 문서는 코드 읽기, 테스트 실행, Linux 조작이 가능함을 전제로 합니다.
 > 자격 증명(SSH / DB 비밀번호 / LLM 키)은 **이 저장소에 기록하지 않으며**(공개 저장소임), 유지보수자의 로컬 메모리 파일에만 존재합니다. 필요 시 유지보수자에게 요청하십시오.
 
 ## 1. 프로젝트 개요
 
-**포군(Pojun)**(`github.com/JaewonB37/Artex_Offensive-ko`, 2026-11-02 이전 명칭 ARTEX)은 **LLM 멀티 에이전트 자율 침투 테스트 플랫폼**입니다. 한 줄의 목표만 주면「목표 분해 → 정찰 → 취약점 발굴 → 익스플로잇 → 포스트 익스플로잇 → 보고서」전 과정을 자동으로 수행하며, 사람이 언제든 개입해 방향을 교정할 수 있습니다.
+**포군(Artex Strike)**(`github.com/JaewonB37/Artex_Offensive-ko`, 2026-11-02 이전 명칭 ARTEX)은 **LLM 멀티 에이전트 자율 침투 테스트 플랫폼**입니다. 한 줄의 목표만 주면「목표 분해 → 정찰 → 취약점 발굴 → 익스플로잇 → 포스트 익스플로잇 → 보고서」전 과정을 자동으로 수행하며, 사람이 언제든 개입해 방향을 교정할 수 있습니다.
 
-- **Go 모놀리식 백엔드**(`github.com/chu0119/pojun`, Next.js 정적 프론트엔드 내장 `-tags embedui`)
+- **Go 모놀리식 백엔드**(`github.com/JaewonB37/Artex-Strike`, Next.js 정적 프론트엔드 내장 `-tags embedui`)
 - **PostgreSQL** 단일 영속 계층(`schema.sql` 멱등 마이그레이션)
 - 에이전트 엔진은 **norma SDK** 기반(포크: `go.mod`에서 `github.com/chu0119/Norma`로 replace)
 - 포지셔닝: Linux 서버 상시 배포, 승인된 침투 테스트 / SRC 전용
@@ -22,13 +22,13 @@
 |---|---|
 | `D:\xiangmu\aiai\ARTEX` | 메인 저장소 워크스페이스 (Windows, Git Bash) |
 | `github.com/JaewonB37/Artex_Offensive-ko` | 메인 저장소 (PUBLIC, `ghcr.io/jaewonb37/artex_offensive-ko` 이미지가 태그에 따라 자동 배포) |
-| `D:\xiangmu\ARTEX-SKILL` → `chu0119/pojun-skill` | 단일 스킬 이식형 버전 (v2.0, 플랫폼 방법론과 동일 출처, 변경 시 양방향 동기화 필요) |
+| `D:\xiangmu\ARTEX-SKILL` → `JaewonB37/Artex-Strike-skill` | 단일 스킬 이식형 버전 (v2.0, 플랫폼 방법론과 동일 출처, 변경 시 양방향 동기화 필요) |
 | `github.com/chu0119/Norma` | agent harness SDK 포크 (`go.mod` replace가 여기를 가리킴; SDK 수정 시 별도 릴리스 후 replace 버전 갱신 필요) |
-| **Kali 테스트 머신** | 실제 실행 인스턴스 (내부망 주소와 SSH 사용자는 로컬 메모리 참조, paramiko 직결) \| 서비스: `systemctl {pojun,pojun-hostd}`, 디렉터리 `/opt/pojun`, DB는 PostgreSQL **`artex`**(과거 잔류명), 인스턴스는 `pojun` 사용자로 실행 |
-| 로컬 Docker | 테스트용 PG: 컨테이너 `pojun-audit-pg` (포트 15432, 테스트 전 `docker start`) |
+| **Kali 테스트 머신** | 실제 실행 인스턴스 (내부망 주소와 SSH 사용자는 로컬 메모리 참조, paramiko 직결) \| 서비스: `systemctl {artex-strike,artex-strike-hostd}`, 디렉터리 `/opt/artex_strike`, DB는 PostgreSQL **`artex`**(과거 잔류명), 인스턴스는 `artex-strike` 사용자로 실행 |
+| 로컬 Docker | 테스트용 PG: 컨테이너 `artex-strike-audit-pg` (포트 15432, 테스트 전 `docker start`) |
 | 공인망 서버 | 반배포 인계 상태 (IP는 로컬 메모리 참조; 사용자 자체 관리, v0.3.85+nginx), 임의로 건드리지 말 것 |
 
-**테스트 데이터베이스**: 로컬 `POJUN_PG_DSN='postgres://pojun:pojuntest@127.0.0.1:15432/pojun_ci?sslmode=disable'`. 테스트 실행 전 `docker exec pojun-audit-pg psql -U pojun -d postgres -c "DROP DATABASE IF EXISTS pojun_ci; CREATE DATABASE pojun_ci;"` 실행(공유 DB 잔류 데이터로 인한 거짓 실패 방지).
+**테스트 데이터베이스**: 로컬 `ARTEX_PG_DSN='postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable'`. 테스트 실행 전 `docker exec artex-strike-audit-pg psql -U artex-strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci;"` 실행(공유 DB 잔류 데이터로 인한 거짓 실패 방지).
 
 ## 3. 핵심 메커니즘 → 코드 위치 (수정 지점)
 
@@ -43,7 +43,7 @@
 | 증거 등급화 및 기계적 검증 | `agent/finding_recorder.go`(validateFindingEvidence/validateMechanicalEvidence), `agent/tools.go` addFinding(ToolOutputLedger 증거 출처 검증) | critical/high는 기계적으로 재현 가능한 증빙(HTTP 상태 코드/curl 출력/도구 탐지 결과)이 필수이며 단순 버전 매칭은 반려됨. 보고 시 동일 의도 산출물 자동 역추적 바인딩 및 자산 자동 앵커링 |
 | 스킬 체계 | `skills/` 디렉터리(21개), `agent/assembly.go`+`server/assembly.go`(wireAgentAugment + SkillIndexBlock을 renderSystem에 주입), `db/db.go` builtinSkillVisibility | **새 skill 추가 시 필수 3가지**: ①SKILL.md frontmatter(name/description, 하나라도 누락되면 로드 시 빈 값) ②builtinSkillVisibility 기본 바인딩 추가(미추가 시 게이트 테스트 실패) ③배포 패키지/이미지에 포함(build.sh에 `cp -R skills` 이미 존재). 게이트 테스트: `db/skill_visibility_test.go`(모든 skill은 바인딩 또는 optOut 필수; src-hunting 지식 베이스 무결성) |
 | Skill 메타 도구 호출률 | `server/assembly.go`(SkillIndexBlock → renderSystem에 빠른 참조 블록 주입) | **교훈**: Skill은 메타 도구여서 system prompt에서 명시적으로 환기하지 않으면 모델이 거의 호출하지 않음(과거 56k 호출 중 단 8회).「에이전트가 능동적으로 쓰길 바라는 모든 것」은 system prompt에 넣어야 함 |
-| MCP | `server/server_mgmt.go`(pgSaveMCP 등), `mcphttp/client.go`(HTTP/SSE), norma `mcp` 패키지(stdio), 프론트엔드 프리셋 `web/src/app/(main)/system/mcp/page.tsx` mcpPresets | 내장 FOFA MCP는 `mcp-servers/fofa/`(uv로 실행, 상대 경로는 서비스 cwd=/opt/pojun 또는 /app 의존). **프리셋 9개**; 프리셋 추가 시 mcpPresets 배열 수정 |
+| MCP | `server/server_mgmt.go`(pgSaveMCP 등), `mcphttp/client.go`(HTTP/SSE), norma `mcp` 패키지(stdio), 프론트엔드 프리셋 `web/src/app/(main)/system/mcp/page.tsx` mcpPresets | 내장 FOFA MCP는 `mcp-servers/fofa/`(uv로 실행, 상대 경로는 서비스 cwd=/opt/artex_strike 또는 /app 의존). **프리셋 9개**; 프리셋 추가 시 mcpPresets 배열 수정 |
 | js_audit (SPA 소스 유출) | `agent/tools_jsaudit.go` | 탐지 체인: HTML→script/chunk→sourceMappingURL+`.map` 폴백→sourcesContent 복원·저장→키/엔드포인트 스캔. **SPA fallback 200≠탐지**(JSON+sources가 있어야 인정) |
 | http_probe / auth_request / diff_responses / api_contract | `agent/tools_probe.go` 등 | 통일된 패턴: **스크립트 생성+명령 조합만 수행하고 직접 요청을 보내지 않음**—트래픽이 정상적으로 MITM 증거 기록과 승인 절차를 거치도록 함. 신규 도메인 도구도 이 패턴으로 작성 |
 | 취약점 인텔리전스 | `vulnintel/`, `agent/tools_vulnintel.go`(search_vulns/get_vuln/get_poc/scan_with_nuclei) | NVD+KEV+GHSA+PoC 동기화; 버전 구간 3상태 판정;「버전 매칭≠취약점」 |
@@ -59,7 +59,7 @@
 3. **CHANGELOG.md** 항목 추가(replace 조용한 실패 방지를 위해 앵커 `assert` 확인).
 4. **commit + tag + push**: `git add -A && git commit && git tag v0.4.x && git push origin main v0.4.x`. 버전 번호는 소폭 증가(사용자가 메이저 버전 상승을 명시적으로 금지). 로컬 네트워크의 GitHub 연결이 불안정하므로 push 실패 시 먼저 재시도하고, 이후 저장소 레벨 프록시 사용(`git config http.proxy http://127.0.0.1:7897` 설정 완료).
 5. **CI(`release.yml`) 자동화**: linux amd64+arm64 크로스 컴파일 → zip+SHA256SUMS → GitHub Release → **docker 멀티아키텍처 이미지 ghcr 푸시**. ⚠️ CI는 자체 패키징 결과물로 수동 업로드된 동명 자산을 덮어씁니다(정상 동작이며 최종적으로 일관됨). CI의 SHA256SUMS 내용이 오래된 경우 수동으로 덮어써야 합니다.
-6. **Kali 배포**(paramiko 레시피): `dist/pojun-linux-amd64/pojun`을 sftp로 업로드 → `systemctl stop pojun`(hostd 포함) → `install -m 0755 /tmp/pojun /opt/pojun/.pojun.new && mv -f ... /opt/pojun/pojun`(ETXTBSY 안전 교체) → `chown pojun:pojun` → start → `journalctl -u pojun | grep POJUN`으로 버전 행 확인 → `/api/health` 200 확인. skills/mcp-servers/프론트엔드를 수정한 경우 이들도 함께 동기화(또는 `install.sh`를 `file://` 로컬 소스로 실행).
+6. **Kali 배포**(paramiko 레시피): `dist/artex-strike-linux-amd64/artex_strike`을 sftp로 업로드 → `systemctl stop artex-strike`(hostd 포함) → `install -m 0755 /tmp/artex_strike /opt/artex_strike/.artex-strike.new && mv -f ... /opt/artex_strike/artex_strike`(ETXTBSY 안전 교체) → `chown artex-strike:artex-strike` → start → `journalctl -u artex-strike | grep ARTEX`으로 버전 행 확인 → `/api/health` 200 확인. skills/mcp-servers/프론트엔드를 수정한 경우 이들도 함께 동기화(또는 `install.sh`를 `file://` 로컬 소스로 실행).
 
 ## 5. 테스트 규율
 

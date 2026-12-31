@@ -1,6 +1,6 @@
 // 호스트 환경 API: 점검 + 원클릭 설치.
 //
-// 「원클릭 설치」 구현은 특권 도우미 pojun-hostd에 있다(hostd 패키지 참조) — 주 서비스는
+// 「원클릭 설치」 구현은 특권 도우미 artex-strike-hostd에 있다(hostd 패키지 참조) — 주 서비스는
 // NoNewPrivileges + ProtectSystem=strict 제약으로 권한 상승이 불가해 Unix socket으로 요청을
 // 넘길 수밖에 없다. 이 파일은 그 전달 계층 + 프런트엔드 계약.
 package server
@@ -17,17 +17,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/hostd"
-	"github.com/chu0119/pojun/hosttools"
-	"github.com/chu0119/pojun/proxyprobe"
-	"github.com/chu0119/pojun/selfupdate"
+	"github.com/JaewonB37/Artex-Strike/hostd"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
+	"github.com/JaewonB37/Artex-Strike/proxyprobe"
+	"github.com/JaewonB37/Artex-Strike/selfupdate"
 )
 
 // 기본 socket 경로이며 hostd 유닛의 -socket과 일치. 환경 변수로 덮어쓸 수 있다.
-const defaultHostdSocket = "/run/pojun/hostd.sock"
+const defaultHostdSocket = "/run/artex_strike/hostd.sock"
 
 func hostdSocket() string {
-	if p := strings.TrimSpace(os.Getenv("POJUN_HOSTD_SOCKET")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("ARTEX_HOSTD_SOCKET")); p != "" {
 		return p
 	}
 	return defaultHostdSocket
@@ -57,7 +57,7 @@ func (s *Server) hostdProbe(ctx context.Context) (bool, string) {
 	}
 	resp, err := hostdClient().Do(req)
 	if err != nil {
-		return false, "호스트 도우미가 실행되지 않음(pojun-hostd 미설치, 또는 현재 Docker 배포)"
+		return false, "호스트 도우미가 실행되지 않음(artex-strike-hostd 미설치, 또는 현재 Docker 배포)"
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -68,7 +68,7 @@ func (s *Server) hostdProbe(ctx context.Context) (bool, string) {
 
 // installProxy는 「설치 프록시」 설정을 읽어 호스트 도구 설치와 프로그램 업데이트 등 유지보수 요청에 쓴다.
 //
-// 환경 변수 POJUN_INSTALL_PROXY는 대비: Docker 형태에는 config.json이 없고 install.sh는 compose로만
+// 환경 변수 ARTEX_INSTALL_PROXY는 대비: Docker 형태에는 config.json이 없고 install.sh는 compose로만
 // 전달할 수 있다. DB setting이 우선(페이지에서 덮어쓰기 가능)이며 환경 변수는 setting이 없을 때만 적용.
 func (s *Server) installProxy() string {
 	if s.m != nil && s.m.pg != nil {
@@ -77,7 +77,7 @@ func (s *Server) installProxy() string {
 			return t
 		}
 	}
-	return strings.TrimSpace(os.Getenv("POJUN_INSTALL_PROXY"))
+	return strings.TrimSpace(os.Getenv("ARTEX_INSTALL_PROXY"))
 }
 
 // maintenanceProxy는 유지보수류 외부 통신(업데이트 확인/다운로드, 호스트 도우미 업그레이드)이 탈 프록시.
@@ -124,7 +124,7 @@ func (s *Server) updateProxyInfo() (saved, effective, source string) {
 			saved = strings.TrimSpace(v)
 		}
 	}
-	env := strings.TrimSpace(os.Getenv("POJUN_UPDATE_PROXY"))
+	env := strings.TrimSpace(os.Getenv("ARTEX_UPDATE_PROXY"))
 	install := s.installProxy()
 	global := ""
 	if s != nil && s.m != nil {
@@ -190,7 +190,7 @@ func (s *Server) hostenvStatus(w http.ResponseWriter, r *http.Request) {
 	ver := info.Version
 	reason := ""
 	if !present {
-		reason = "호스트 도우미가 실행되지 않음(pojun-hostd 미설치, 또는 현재 Docker 배포)"
+		reason = "호스트 도우미가 실행되지 않음(artex-strike-hostd 미설치, 또는 현재 Docker 배포)"
 	}
 	writeJSON(w, 200, map[string]any{
 		"tools":       hosttools.Inventory(),
@@ -440,7 +440,7 @@ type hostdUnavailable struct{ msg string }
 func (e hostdUnavailable) Error() string { return e.msg }
 
 func errConnectHostd(err error) error {
-	return hostdUnavailable{"호스트 도우미를 사용할 수 없음(pojun-hostd 미설치, 또는 현재 Docker 배포): " + err.Error()}
+	return hostdUnavailable{"호스트 도우미를 사용할 수 없음(artex-strike-hostd 미설치, 또는 현재 Docker 배포): " + err.Error()}
 }
 
 // hostdVersion은 도우미 버전을 조회.
@@ -476,7 +476,7 @@ func (s *Server) hostdInfo(ctx context.Context) (hostdInfo, bool) {
 
 // StartHostdReconcile은 백그라운드에서 도우미 버전을 주 프로그램 버전에 맞춘다.
 //
-// 필요한 이유: 도우미 pojun-hostd는 root 소유의 /usr/local/bin에 설치되고 주 서비스는
+// 필요한 이유: 도우미 artex-strike-hostd는 root 소유의 /usr/local/bin에 설치되고 주 서비스는
 // ProtectSystem=strict 제약으로 쓸 수 없어 **도우미 업그레이드는 도우미만 할 수 있다**.
 // 주 프로그램은 자기 업그레이드 후 재시작하며, 여기서 버전이 뒤처진 것을 발견하면 도우미에게 스스로
 // 교체하라고 알린다. 도우미는 공식 Release에서 직접 받아 SHA256SUMS로 검증하며, 주 프로그램이 영향을 줄
@@ -539,7 +539,7 @@ func (s *Server) reconcileHostdOnce() bool {
 	payload, _ := json.Marshal(map[string]any{
 		"tag": want,
 		// hostd 동반 업그레이드는 같은 GitHub Release를 받으므로 주 프로그램 업데이트와 업데이트 경로
-		// 프록시(update_proxy/POJUN_UPDATE_PROXY 포함)를 공유하며, 설치 프록시가 아님.
+		// 프록시(update_proxy/ARTEX_UPDATE_PROXY 포함)를 공유하며, 설치 프록시가 아님.
 		"proxy": s.updateProxy(),
 		// 미러 접두는 주 프로그램 업데이트와 같은 목록 공유(hostd 쪽은 https 형태만 거르며,
 		// 내용은 여전히 공식 SHA256SUMS가 대비).

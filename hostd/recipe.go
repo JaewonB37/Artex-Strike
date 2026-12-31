@@ -1,4 +1,4 @@
-// Package hostd: POJUN의 특권 설치 도우미(pojun-hostd).
+// Package hostd: ARTEX의 특권 설치 도우미(artex-strike-hostd).
 //
 // 필요한 이유: 주 서비스 systemd 유닛은 NoNewPrivileges=true + ProtectSystem=strict
 // + CapabilityBoundingSet=CAP_NET_BIND_SERVICE라 프로세스가 권한을 올릴 수 없고 /usr는 읽기 전용이다 —
@@ -16,7 +16,7 @@ import (
 	"os/user"
 	"strings"
 
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // PkgMgr 시스템 패키지 관리자.
@@ -142,7 +142,7 @@ func pipArgv(tool hosttools.Tool, proxy string) []string {
 		if _, err := os.Stat("/usr/bin/pipx"); err == nil {
 			argv := []string{"pipx", "install"}
 			// root에서는 반드시 --global: 아니면 진입 스크립트가 /root/.local/bin에 놓여,
-			// 서비스 사용자 pojun은 /root를 통과하지 못하고 PATH에도 없다(install.sh와 같은 함정).
+			// 서비스 사용자 artex-strike은 /root를 통과하지 못하고 PATH에도 없다(install.sh와 같은 함정).
 			if runningAsRoot() {
 				argv = append(argv, "--global")
 			}

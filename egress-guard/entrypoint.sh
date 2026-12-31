@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# egress-guard entrypoint(Pojun 포팅판, 원본: BaaRai-ARTEX egress-guard).
+# egress-guard entrypoint(Artex Strike 포팅판, 원본: BaaRai-ARTEX egress-guard).
 #   EGRESS_MODE           monitor (default: log only) | enforce (log + reject) | off (DNS only)
 #   ARTEX_SUBNET          the guarded docker network subnet (must match docker-compose.egress-guard.yml)
-#   ARTEX_GATEWAY         bridge gateway IP; dnsmasq listens here (pojun의 DNS도 여기를 가리킨다)
+#   ARTEX_GATEWAY         bridge gateway IP; dnsmasq listens here (artex-strike의 DNS도 여기를 가리킨다)
 #   ARTEX_SUBNET6         optional IPv6 subnet; when set, enforce also drops its egress
 #   EGRESS_FILTER_GATEWAY 1 = in enforce, also drop non-DNS traffic from the subnet to the
 #                         host/gateway (closes the host-proxy bypass). Off by default because
@@ -23,7 +23,7 @@
 # Fail-closed (enforce): a blanket deny for the subnet's egress is installed BEFORE the allowlist
 # is built and removed only after setup completes. If any setup step fails, the ERR trap leaves
 # that deny in place and exits non-zero, so Docker restarts the guard while traffic stays blocked.
-# The operator then sees the POJUN container lose outbound connectivity (except DNS) until the
+# The operator then sees the ARTEX container lose outbound connectivity (except DNS) until the
 # guard comes up cleanly. In monitor/off mode a setup failure is non-fatal by design (log only).
 set -Eeuo pipefail   # -E so the ERR trap fires for failures inside functions (apply_rules)
 
@@ -200,7 +200,7 @@ start_dnsmasq() {
   log "dnsmasq listening on $GW:53 (pid $DNSMASQ_PID)"
 }
 
-# Pojun 포팅 추가: SIGUSR1 핫 리로드(작업 범위 연동).
+# Artex Strike 포팅 추가: SIGUSR1 핫 리로드(작업 범위 연동).
 #   1) dnsmasq 설정 재생성(동기화 스크립트가 scope-domains.txt / scope-cidrs.txt를 방금 갱신했을 수 있다)
 #   2) artex_allow/artex_scope를 비우고 새 목록으로 다시 채운다(제거된 대상이 허용 집합에 남지 않도록 방지)
 #   3) 새 설정으로 dnsmasq를 재시작하며 방화벽 체인 자체는 건드리지 않는다

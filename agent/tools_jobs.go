@@ -37,8 +37,8 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/opsec"
-	"github.com/chu0119/pojun/resource"
+	"github.com/JaewonB37/Artex-Strike/opsec"
+	"github.com/JaewonB37/Artex-Strike/resource"
 )
 
 // jobLifecycleMu는 「잡 시작+등록」과 「일시 중지/삭제 정리」를 직렬화한다.

@@ -3,7 +3,7 @@ package server
 import (
 	"net/http"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // ---------- P3 agent triggers (커스텀 agent만) ----------

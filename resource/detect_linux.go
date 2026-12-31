@@ -12,8 +12,8 @@ import (
 // Detect는 본 장비/컨테이너 용량을 탐지한다. 모든 실패는 warning이 되고 error를 반환하지 않는다:
 // 어느 차원을 못 탐지했다고 기동 절차가 멈추면 안 된다.
 func Detect(dataDir string) Capacity {
-	procRoot := envPath("POJUN_RESOURCE_PROC", "/proc")
-	sysRoot := envPath("POJUN_RESOURCE_SYSFS", "/sys/fs/cgroup")
+	procRoot := envPath("ARTEX_RESOURCE_PROC", "/proc")
+	sysRoot := envPath("ARTEX_RESOURCE_SYSFS", "/sys/fs/cgroup")
 	c := readCapacity(procRoot, sysRoot, float64(runtime.NumCPU()))
 	if dataDir != "" {
 		if st, ok := statfsNearest(dataDir); ok {

@@ -1,4 +1,4 @@
-# 허니팟 대응 강화 프로파일(issue #118) — 기본 docker-compose.yml의 pojun 서비스를 재정의한다.
+# 허니팟 대응 강화 프로파일(issue #118) — 기본 docker-compose.yml의 artex-strike 서비스를 재정의한다.
 #
 # 사용법(기본 프로파일과 중첩, 본 파일에는 차이점만 기술):
 #   docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d
@@ -20,14 +20,14 @@
 #      저포트 바인딩(listener), RAW socket(nmap SYN 스캔). SYN 외에 권한 상승이 필요한 능력
 #      (드라이버 설치, 시스템 파일 변경, 마운트)은 모두 제거된다.
 #   3. read_only: true — 루트 파일시스템 읽기 전용. /tmp는 tmpfs 사용. 부작용:
-#      원클릭 업데이트/롤백(selfupdate가 /app/pojun에 쓰기 필요)을 사용할 수 없으므로 이미지 업그레이드를 사용한다.
-#      런타임 원클릭 도구 설치(hostd)도 사용할 수 없으며(POJUN_PREINSTALL_TOOLS=0으로 비활성화됨)
+#      원클릭 업데이트/롤백(selfupdate가 /app/artex_strike에 쓰기 필요)을 사용할 수 없으므로 이미지 업그레이드를 사용한다.
+#      런타임 원클릭 도구 설치(hostd)도 사용할 수 없으며(ARTEX_PREINSTALL_TOOLS=0으로 비활성화됨)
 #      이미지 내장 도구를 기준으로 사용한다.
 #   4. 아웃바운드 제한은 compose로 표현할 수 없는 영역이다(Docker에 내장 컨테이너별 아웃바운드 방화벽이 없음) —
-#      Pojun의 출구 프록시/기록 프록시(EGRESS_PROXY)와 함께 사용한다. 문서의 「아웃바운드 화이트리스트」 절 참조.
+#      Artex Strike의 출구 프록시/기록 프록시(EGRESS_PROXY)와 함께 사용한다. 문서의 「아웃바운드 화이트리스트」 절 참조.
 services:
-  pojun:
-    # 비 root 실행(이미지에 pojun UID/GID 10001이 사전 생성되어 있고 /app/data 권한이 부여되어 있음).
+  artex-strike:
+    # 비 root 실행(이미지에 artex-strike UID/GID 10001이 사전 생성되어 있고 /app/data 권한이 부여되어 있음).
     user: "10001:10001"
     cap_drop:
       - ALL
@@ -41,17 +41,17 @@ services:
       - /tmp:size=1g
     environment:
       # 허니팟 대응 방어선(Go 계층; 기본 활성화되어 있으며 운영 확인을 위해 명시적으로 기재):
-      #   POJUN_HONEYPOT_GUARD=off            전체 비활성화
-      #   POJUN_HONEYPOT_MODE=audit|block|ask 고위험 실행 패턴(curl|bash, pickle,
+      #   ARTEX_HONEYPOT_GUARD=off            전체 비활성화
+      #   ARTEX_HONEYPOT_MODE=audit|block|ask 고위험 실행 패턴(curl|bash, pickle,
       #                                        pip install 대상 패키지 등) 탐지 정책, 기본값 audit
       #                                        (승인은 내장 차단 규칙 v7 배치가 담당)
-      #   POJUN_HONEYPOT_QUARANTINE_MODE=audit|block|ask
+      #   ARTEX_HONEYPOT_QUARANTINE_MODE=audit|block|ask
       #                                        격리 디렉터리 실행 정책, 기본값 block
-      POJUN_HONEYPOT_GUARD: "on"
-      POJUN_HONEYPOT_MODE: "audit"
-      POJUN_HONEYPOT_QUARANTINE_MODE: "block"
+      ARTEX_HONEYPOT_GUARD: "on"
+      ARTEX_HONEYPOT_MODE: "audit"
+      ARTEX_HONEYPOT_QUARANTINE_MODE: "block"
       # 비 root + 읽기 전용 루트: 런타임 도구 설치 불가하므로 최초 기동 사전 설치를 끈다(이미지 내장 도구 기준).
-      POJUN_PREINSTALL_TOOLS: "0"
+      ARTEX_PREINSTALL_TOOLS: "0"
     volumes:
       # 호스트 측 data/ 및 skills/를 평소대로 마운트한다. skills는 읽기 전용.
       - ./data:/app/data

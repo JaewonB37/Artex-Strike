@@ -1,4 +1,4 @@
-const TOKEN_KEY = "pojun_token";
+const TOKEN_KEY = "artex_strike_token";
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7일(초)
 
 export interface CurrentUser {
@@ -14,7 +14,7 @@ export const auth = {
   getToken(): string | null {
     if (typeof window === "undefined") return null;
     // Mock demo: 실제 로그인이 없으므로 가짜 token을 반환해 라우트 가드를 통과시키고 바로 메인 화면으로 들어간다.
-    // localStorage["pojun_token.mock-logout"]="1"을 쓰면 「로그아웃됨」을 흉내 내어 로그인 페이지를 미리 볼 수 있다.
+    // localStorage["artex_strike_token.mock-logout"]="1"을 쓰면 「로그아웃됨」을 흉내 내어 로그인 페이지를 미리 볼 수 있다.
     if (localStorage.getItem(`${TOKEN_KEY}.mock-logout`) === "1") return localStorage.getItem(TOKEN_KEY);
     return localStorage.getItem(TOKEN_KEY) ?? (process.env.NEXT_PUBLIC_MOCK === "1" ? "mock-demo" : null);
   },
@@ -39,7 +39,7 @@ export const auth = {
       if (parts.length !== 3) return null;
       // base64url → base64
       const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-      const username: string = payload.sub ?? "POJUN";
+      const username: string = payload.sub ?? "ARTEX";
       return { id: "1", name: username, username, email: "", avatar: "", role: "operator" };
     } catch {
       return null;

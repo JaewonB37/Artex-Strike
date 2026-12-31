@@ -8,7 +8,7 @@ export const hostenvStatus: HostenvStatus = {
     available: true,
     reason: "",
     version: "0.4.138",
-    socket: "/run/pojun-hostd.sock",
+    socket: "/run/artex-strike-hostd.sock",
     proxy: "",
     sources: { apt: "kakao", pypi: "kakao" },
     sources_supported: true,

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 // 이 파일은 IM 알림의 채널 설정과 이벤트 계층이다. 전달 작업의 획득과 상태 전이는

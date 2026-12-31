@@ -1,6 +1,6 @@
-# egress-guard — 아웃바운드 트래픽 화이트리스트 (Pojun 이식판)
+# egress-guard — 아웃바운드 트래픽 화이트리스트 (Artex Strike 이식판)
 
-DNS 기반 아웃바운드 화이트리스트로, Pojun 플랫폼에 "민감 정보 유출 방지"를 위한 마지막 하드 게이트를 제공한다.
+DNS 기반 아웃바운드 화이트리스트로, Artex Strike 플랫폼에 "민감 정보 유출 방지"를 위한 마지막 하드 게이트를 제공한다.
 트래픽은 **평가할 대상 + 자주 쓰는 도구 사이트**로만 허용하며, 나머지 목적지는 모두 차단한다. 위험한 스크립트가 시스템에
 섞여 들어가더라도(예: 악성 PoC가 키를 외부로 유출하려는 경우) 대상이 화이트리스트에 없으면 데이터가 밖으로 나갈 수 없다.
 
@@ -9,7 +9,7 @@ DNS 기반 아웃바운드 화이트리스트로, Pojun 플랫폼에 "민감 정
 > 자세한 내용은 [배포 문서](../docs/egress-guard-deployment-and-ops.md)를 참고한다.
 
 업스트림 저장소 BaaRai-ARTEX의 egress-guard(entrypoint.sh / selftest.sh / report.sh /
-도메인 및 CIDR 목록 + 204줄 dnsmasq+ipset 핵심 로직)에서 이식했으며, Pojun에 맞게 다음과 같이 조정했다.
+도메인 및 CIDR 목록 + 204줄 dnsmasq+ipset 핵심 로직)에서 이식했으며, Artex Strike에 맞게 다음과 같이 조정했다.
 
 1. **SIGUSR1 핫 리로드**(추가): `scripts/egress_guard_sync.sh`가 작업 범위 목록을 갱신한 뒤
    guard 컨테이너에 SIGUSR1을 보내면(tini를 통해 entrypoint로 전달) 컨테이너를 재시작하지 않고도 화이트리스트를 다시 적재한다.
@@ -17,12 +17,12 @@ DNS 기반 아웃바운드 화이트리스트로, Pojun 플랫폼에 "민감 정
    compose healthcheck에서 사용한다.
 3. **작업 범위 연동**: `lists/scope-domains.txt` / `lists/scope-cidrs.txt`는 동기화 스크립트가
    PostgreSQL의 `task_scope` 테이블에서 자동 생성한다. 어떤 사이트를 평가하든 해당 도메인/CIDR이 자동으로 화이트리스트에 추가된다.
-4. **base-domains.txt**: 자주 쓰는 도구 사이트를 유지하고 Pojun 자체 의존성(GitHub 업데이트 소스 및 미러,
+4. **base-domains.txt**: 자주 쓰는 도구 사이트를 유지하고 Artex Strike 자체 의존성(GitHub 업데이트 소스 및 미러,
    LLM 공급자, 취약점 인텔리전스 소스, nuclei-templates 다운로드 소스, 알림 채널 도메인 등)을 보충하며 항목별로 용도를 주석 처리한다.
 
 ## 동작 원리
 
-1. Pojun 컨테이너의 DNS가 이 서비스의 dnsmasq를 가리킨다(compose의 `dns: 172.31.250.1`).
+1. Artex Strike 컨테이너의 DNS가 이 서비스의 dnsmasq를 가리킨다(compose의 `dns: 172.31.250.1`).
    다른 DNS 서버(dnsx, bbot, `dig @8.8.8.8`)로 향하는 질의도 iptables로 리다이렉트된다.
 2. `lists/base-domains.txt` 또는 `lists/scope-domains.txt` 접미사에 일치하는 도메인은 해석된
    IP가 `artex_allow` ipset에 추가된다(마지막 질의로부터 6시간 후 만료).
@@ -42,7 +42,7 @@ DNS 기반 아웃바운드 화이트리스트로, Pojun 플랫폼에 "민감 정
 보정이 끝나면 compose override에서 `EGRESS_MODE=enforce`로 설정하고 서비스를 재시작한다. enforce 모드 기동은
 **fail-closed**로 동작한다. 먼저 "전체 대역 아웃바운드 전면 거부"를 설치하고 화이트리스트가 완성된 뒤에야 해제한다. 어느 한 단계라도
 실패하면 전면 거부 규칙을 유지한 채 0이 아닌 코드로 종료하며(Docker가 자동 재시작), guard가 정상적으로 기동될 때까지
-Pojun 컨테이너는 DNS를 제외한 모든 아웃바운드 연결을 할 수 없다.
+Artex Strike 컨테이너는 DNS를 제외한 모든 아웃바운드 연결을 할 수 없다.
 
 ## 일상 운영
 
@@ -79,7 +79,7 @@ selftest.sh             컨테이너 내 자체 점검(실제 ipset/iptables 사
 report.sh               보정 보고서(커널 로그 차단 기록 + 화이트리스트 외 해석 도메인)
 test_entrypoint_shim.sh 오프라인 회귀 테스트(iptables/ipset/dnsmasq를 shim으로 대체)
 Dockerfile              alpine 3.20 + dnsmasq/iptables/ipset
-lists/base-domains.txt  자주 쓰는 도구 사이트 + Pojun 의존성(수동 관리)
+lists/base-domains.txt  자주 쓰는 도구 사이트 + Artex Strike 의존성(수동 관리)
 lists/scope-domains.txt 평가 대상 도메인(scripts/egress_guard_sync.sh가 자동 생성)
 lists/scope-cidrs.txt   평가 대상 CIDR(scripts/egress_guard_sync.sh가 자동 생성)
 logs/                   dnsmasq 질의 로그(compose에서 호스트에 마운트)

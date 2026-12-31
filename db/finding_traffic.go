@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 var (

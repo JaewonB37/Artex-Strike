@@ -1,4 +1,4 @@
-// Package selfupdate는 POJUN의 페이지 원클릭 업데이트를 구현한다: GitHub Release에서 새
+// Package selfupdate는 ARTEX의 페이지 원클릭 업데이트를 구현한다: GitHub Release에서 새
 // 바이너리를 받아 검증, 임시 저장하고 다음 기동 때 원자적으로 교체한다.
 //
 // 전체 분담(start.sh / start.bat 참조):
@@ -12,12 +12,12 @@
 //
 // 완전한 업그레이드 한 번은 세 번의 프로세스 기동을 거친다:
 //
-//	① 옛 server가 /api/update/apply를 받음 → 다운로드 검증 → pojun.new 임시 저장 → exit 75
-//	② 스크립트가 옛 버전을 다시 띄움 → Bootstrap이 pojun.new 발견 → 검증+스모크 → 교체 → exit 75
+//	① 옛 server가 /api/update/apply를 받음 → 다운로드 검증 → artex-strike.new 임시 저장 → exit 75
+//	② 스크립트가 옛 버전을 다시 띄움 → Bootstrap이 artex-strike.new 발견 → 검증+스모크 → 교체 → exit 75
 //	③ 스크립트가 다시 띄움(이제 새 버전) → Bootstrap이 시도 한 번 기록 → 기동 성공 후 표시 제거
 //
 // 어느 단계든 실패하면 옛 버전으로: ②에서 검증 실패면 임시 파일을 지우고 옛 버전 계속. ③에서
-// 연속 3회 표시 제거까지 못 살면(기동 즉시 크래시) 자동으로 pojun.old를 되돌린다.
+// 연속 3회 표시 제거까지 못 살면(기동 즉시 크래시) 자동으로 artex-strike.old를 되돌린다.
 package selfupdate
 
 import (
@@ -43,11 +43,11 @@ const maxAttempts = 3
 // 파일이 다른 곳에 놓여 교체 로직이 바로 무효가 된다.
 type Paths struct {
 	Dir     string // 실행 파일이 있는 디렉터리
-	Current string // 현재 실행 바이너리        pojun      / pojun.exe
-	New     string // 임시 저장한 새 버전       pojun.new  / pojun.new.exe
-	Sum     string // 새 버전의 sha256(hex)     pojun.new.sha256 / pojun.new.exe.sha256
-	Old     string // 교체 전 백업한 옛 버전    pojun.old  / pojun.old.exe
-	Marker  string // 업그레이드 상태 표시      pojun.upgrade.json
+	Current string // 현재 실행 바이너리        artex-strike      / artex-strike.exe
+	New     string // 임시 저장한 새 버전       artex-strike.new  / artex-strike.new.exe
+	Sum     string // 새 버전의 sha256(hex)     artex-strike.new.sha256 / artex-strike.new.exe.sha256
+	Old     string // 교체 전 백업한 옛 버전    artex-strike.old  / artex-strike.old.exe
+	Marker  string // 업그레이드 상태 표시      artex-strike.upgrade.json
 }
 
 // ResolvePaths는 현재 실행 파일에서 모든 업그레이드 경로를 유도한다.
@@ -107,7 +107,7 @@ func writeMarker(path string, m marker) error {
 }
 
 // cleanStaged는 임시 파일을 지운다. 교체 성공, 검증 실패, 사용자 취소 모두 이를 거쳐, 남은
-// pojun.new가 다음 기동에 다시 시도되는 것을 피한다.
+// artex-strike.new가 다음 기동에 다시 시도되는 것을 피한다.
 func cleanStaged(p Paths) {
 	_ = os.Remove(p.New)
 	_ = os.Remove(p.Sum)

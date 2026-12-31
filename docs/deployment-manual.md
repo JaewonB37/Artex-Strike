@@ -1,6 +1,6 @@
 # 배포 매뉴얼 (Linux 테스트 서버 / 프로덕션 서버 공용)
 
-이 문서는 **실제 테스트를 거쳐 검증된** 배포 절차와 겪었던 시행착오를 기록합니다. 경로는 테스트 서버 `/opt/pojun` 기준으로 작성되었으며, 프로덕션 서버도 구조가 동일하므로 경로만 변경하면 됩니다.
+이 문서는 **실제 테스트를 거쳐 검증된** 배포 절차와 겪었던 시행착오를 기록합니다. 경로는 테스트 서버 `/opt/artex_strike` 기준으로 작성되었으며, 프로덕션 서버도 구조가 동일하므로 경로만 변경하면 됩니다.
 
 ## 0a. 폐쇄망(내부망) 서버 설치: LAN 로컬 저장소 레시피 (Kali 2026-10 실측, 전체 절차 2회 검증)
 
@@ -9,9 +9,9 @@
 ```bash
 # ── Windows 측 (Git Bash) ──
 mkdir -p /c/Users/<you>/AppData/Local/Temp/r419 && cd /c/Users/<you>/AppData/Local/Temp/r419
-gh release download v0.4.19 --repo JaewonB37/Artex_Offensive-ko --pattern "pojun-0.4.19-linux-amd64.zip" --pattern "install.sh" --pattern "SHA256SUMS" --clobber
+gh release download v0.4.19 --repo JaewonB37/Artex_Offensive-ko --pattern "artex-strike-0.4.19-linux-amd64.zip" --pattern "install.sh" --pattern "SHA256SUMS" --clobber
 # 로컬에서 SHA256 대조 (SHA256SUMS의 linux-amd64 행과 일치해야 다음 단계 진행)
-sha256sum pojun-0.4.19-linux-amd64.zip
+sha256sum artex-strike-0.4.19-linux-amd64.zip
 
 # install.sh에 로컬 소스 패치 적용 (⚠️ $REPO는 변수이므로 sed/replace 후 치환 횟수 확인 필수)
 python - <<'PY'
@@ -25,7 +25,7 @@ PY
 
 # ⚠️ 이중 디렉터리 주의: 원래 URL은 .../download/$VERSION/$zip이므로 앞부분만 치환하면
 # $VERSION이 한 단계 더 확장됨 → 실제 요청 경로는 <root>/v0.4.19/v0.4.19/<zip>. 로컬 소스에 동명의 이중 디렉터리 생성 필수:
-mkdir -p v0.4.19/v0.4.19 && cp pojun-0.4.19-linux-amd64.zip SHA256SUMS v0.4.19/v0.4.19/
+mkdir -p v0.4.19/v0.4.19 && cp artex-strike-0.4.19-linux-amd64.zip SHA256SUMS v0.4.19/v0.4.19/
 
 # 서버 기동 (이전 세션의 잔여 프로세스가 포트를 점유한 경우: netstat -ano | grep 8124로 PID 확인 후 모두 종료하고 재기동)
 python -m http.server 8124 --bind 0.0.0.0 &
@@ -42,15 +42,15 @@ sudo ./install.sh --mode=binary
 ## 0. 사전 준비
 
 - 바이너리는 GitHub Release에서 제공됩니다(CI 빌드, 7개 asset):
-  `pojun-<버전>-linux-amd64.zip` + `SHA256SUMS`.
+  `artex-strike-<버전>-linux-amd64.zip` + `SHA256SUMS`.
 - **SHA256 검증 필수**: 공식 `SHA256SUMS`의 해당 행이 OK로 확인된 경우에만 배포합니다.
 - 다운로드는 GitHub API의 asset URL(`Accept: application/octet-stream`) 또는 302 리다이렉트를 따르는 `browser_download_url`을 사용합니다. **asset 이름에는 `v` 접두사가 붙지 않습니다**:
-  tag는 `v0.4.19`, asset은 `pojun-0.4.19-linux-amd64.zip`입니다.
+  tag는 `v0.4.19`, asset은 `artex-strike-0.4.19-linux-amd64.zip`입니다.
 
 ```bash
-sha256sum pojun-0.4.19-linux-amd64.zip
+sha256sum artex-strike-0.4.19-linux-amd64.zip
 grep 'linux-amd64' SHA256SUMS | sed 's/  */  /' | sha256sum -c -
-# → pojun-0.4.19-linux-amd64.zip: OK
+# → artex-strike-0.4.19-linux-amd64.zip: OK
 ```
 
 ## 0.1 리스닝 주소 및 노출 범위
@@ -64,18 +64,18 @@ ss -tlnp | grep 8787
 
 - **바이너리 / `start.sh`**: `-addr` 기본값은 `127.0.0.1:8787`입니다. 명시적으로 `-addr 0.0.0.0:8787` 또는 `-addr :8787`을 전달하면 모든 인터페이스에 개방되며, 기동 로그에 WARN이 출력됩니다.
 - **설치 스크립트**: `install.sh --listen=ADDR`. `IP:포트`, 포트 단독(`127.0.0.1:포트`와 동일), `[IPv6]:포트`를 지원하며 호스트명은 거부됩니다. `--listen=0.0.0.0:8787`은 모든 인터페이스 개방, `--listen=<LAN_IP>:8787`은 해당 NIC에만 바인딩합니다.
-- **Docker (저장소 루트 `docker-compose.yml`)**: 호스트 측 기본값은 `${POJUN_BIND_IP:-127.0.0.1}:8787:8787`이며, 컨테이너 내부는 여전히 `0.0.0.0:8787`(이미지 CMD)이므로 published port는 컨테이너 내부 바인딩의 영향을 받지 않습니다. 개방하려면 `POJUN_BIND_IP=0.0.0.0 docker compose up -d`(권장하지 않음, 리버스 프록시 우선 권장).
-- **Docker (`install.sh --mode=docker`로 생성된 compose)**: 생성 시점에 호스트 주소가 리터럴(예: `127.0.0.1:8787:8787`)로 확장되므로 `POJUN_BIND_IP`가 **적용되지 않습니다**. 개방하려면 `install.sh --mode=docker --listen=0.0.0.0:<포트>`를 다시 실행하거나 `/opt/pojun/docker-compose.yml`을 직접 수정한 뒤 `docker compose up -d`를 실행해야 합니다.
+- **Docker (저장소 루트 `docker-compose.yml`)**: 호스트 측 기본값은 `${ARTEX_BIND_IP:-127.0.0.1}:8787:8787`이며, 컨테이너 내부는 여전히 `0.0.0.0:8787`(이미지 CMD)이므로 published port는 컨테이너 내부 바인딩의 영향을 받지 않습니다. 개방하려면 `ARTEX_BIND_IP=0.0.0.0 docker compose up -d`(권장하지 않음, 리버스 프록시 우선 권장).
+- **Docker (`install.sh --mode=docker`로 생성된 compose)**: 생성 시점에 호스트 주소가 리터럴(예: `127.0.0.1:8787:8787`)로 확장되므로 `ARTEX_BIND_IP`가 **적용되지 않습니다**. 개방하려면 `install.sh --mode=docker --listen=0.0.0.0:<포트>`를 다시 실행하거나 `/opt/artex_strike/docker-compose.yml`을 직접 수정한 뒤 `docker compose up -d`를 실행해야 합니다.
 - **바인딩 주소 기반 헬스 체크**: 설치 스크립트는 `PROBE_HOST`를 조합해 `curl "http://${PROBE_HOST}:${LISTEN_PORT}/api/health"`를 호출합니다. `--listen=<LAN_IP>:8787` 설정 시 해당 IP로 프로빙하므로 루프백 고정 프로빙으로 30회 실패 후 종료되는 문제가 발생하지 않습니다.
 - **macOS**: launchd는 사용자 수준 에이전트이므로 **1024 미만의 특권 포트를 바인딩할 수 없습니다**(설치 스크립트가 경고 출력).
-- **업그레이드 동작**: `install.sh`를 다시 실행하면 systemd unit / launchd plist / 생성된 compose 파일이 무조건 덮어쓰여지고 서비스가 재시작되며 리스닝 주소가 `127.0.0.1:8787`로 초기화됩니다. 기존 설치가 전체 인터페이스 개방 상태였을 경우 눈에 띄는 경고를 출력합니다. 기존 노출 범위를 유지하려면 반드시 `--listen=0.0.0.0:<포트>`를 명시해야 하며(저장소 compose 배포는 `POJUN_BIND_IP=0.0.0.0` 사용 가능, 설치 스크립트가 생성한 compose는 `--listen`만 인식), 설치 스크립트가 이를 자동 상속하지 않습니다.
+- **업그레이드 동작**: `install.sh`를 다시 실행하면 systemd unit / launchd plist / 생성된 compose 파일이 무조건 덮어쓰여지고 서비스가 재시작되며 리스닝 주소가 `127.0.0.1:8787`로 초기화됩니다. 기존 설치가 전체 인터페이스 개방 상태였을 경우 눈에 띄는 경고를 출력합니다. 기존 노출 범위를 유지하려면 반드시 `--listen=0.0.0.0:<포트>`를 명시해야 하며(저장소 compose 배포는 `ARTEX_BIND_IP=0.0.0.0` 사용 가능, 설치 스크립트가 생성한 compose는 `--listen`만 인식), 설치 스크립트가 이를 자동 상속하지 않습니다.
 - **macOS 구형 plist 업그레이드 경로**: 구버전 launchd plist는 `-addr`를 전달하지 않으며, 앱 내 「원클릭 업데이트」 재시작 시 설치 스크립트를 거치지 않습니다. `start.sh`가 이러한 구형 plist를 감지하면 원격 콘솔이 조용히 끊기는 것을 방지하기 위해 기존 기본값 `-addr :8787`을 유지하고 경고를 출력합니다. `install.sh`를 재실행하면 plist에 `-addr 127.0.0.1:8787`(또는 명시적으로 지정한 주소)이 고정됩니다.
 - **Windows/macOS override**: `docker-compose.windows.yml` / `docker-compose.macos.yml`에 8787 포트를 중복 선언하지 마세요. Compose의 `ports`는 키 덮어쓰기가 아니라 리스트 추가 병합이므로 중복 선언 시 동일 호스트 포트 바인딩 충돌이 발생합니다.
 - `docker-compose.bench.yml`은 벤치마크 이미지용 의도적 예외(`network_mode: host` + 이미지 CMD)로, 위 호스트 포트 발행 제한을 받지 않습니다.
 
-## 0b. 구 명칭 버전(ARTEX ≤ v0.4.18)에서 Pojun으로 업그레이드
+## 0b. 구 명칭 버전(ARTEX ≤ v0.4.18)에서 Artex Strike으로 업그레이드
 
-v0.4.19부터 배포 asset 이름이 `pojun-<버전>-<os>-<arch>.zip`으로 변경되었습니다(구버전은 `artex-...`).
+v0.4.19부터 배포 asset 이름이 `artex-strike-<버전>-<os>-<arch>.zip`으로 변경되었습니다(구버전은 `artex-...`).
 **구버전 내장 업데이터는 기존 asset 이름을 찾으므로 v0.4.19+로 원클릭 업데이트할 수 없습니다.** 먼저 새 설치 패키지로 한 번 재설치해야 합니다(멱등성 보장: `config.json` / `jwt.key` / `data/` / 데이터베이스는 유지하고 프로그램만 교체):
 
 ```bash
@@ -87,12 +87,12 @@ sudo bash install.sh --mode=binary --version=v0.4.19
 
 ```bash
 systemctl disable --now artex 2>/dev/null || true
-systemctl status pojun --no-pager
+systemctl status artex-strike --no-pager
 ```
 
 v0.4.19로 업그레이드한 이후부터는 웹 화면의 「원클릭 업데이트」를 계속 사용할 수 있습니다. 다운로드에 실패할 경우 먼저 `settings.install_proxy`가 가리키는 프록시가 정상 작동하는지 확인하고(다운로드에만 영향, GitHub API 확인은 직결 가능), 사용할 수 없다면 비우거나 정상 프록시로 변경 후 다시 시도하세요.
 
-「업데이트 경로」와 「설치/대상 트래픽」을 분리해야 하는 경우, 「시스템 → 설정 → 버전 및 업데이트」의 **업데이트 전용 프록시**를 사용하세요(Docker 배포에서는 `POJUN_UPDATE_PROXY` 환경 변수도 사용 가능). 이 설정은 버전 확인, 전체 패키지 다운로드 및 hostd 연동 업그레이드에만 적용되며, 해석 순서는 `update_proxy` → `POJUN_UPDATE_PROXY` → 설치 프록시 → 전역 프록시 → 직결입니다. 비워 두면 기존 폴백 체인이 유지되며 대상 트래픽 출구에는 영향을 주지 않습니다. 화면의 「테스트」 버튼은 실제로 GitHub Release에 1회 요청을 보냅니다(타임아웃 20초, 고정 주소). 업데이트 진행 중 페이지를 새로고침하면 진행 상태가 자동으로 다시 연결되며, 설정 페이지를 다시 열어도 마지막 업데이트 결과(성공/실패/미완료)를 확인할 수 있습니다.
+「업데이트 경로」와 「설치/대상 트래픽」을 분리해야 하는 경우, 「시스템 → 설정 → 버전 및 업데이트」의 **업데이트 전용 프록시**를 사용하세요(Docker 배포에서는 `ARTEX_UPDATE_PROXY` 환경 변수도 사용 가능). 이 설정은 버전 확인, 전체 패키지 다운로드 및 hostd 연동 업그레이드에만 적용되며, 해석 순서는 `update_proxy` → `ARTEX_UPDATE_PROXY` → 설치 프록시 → 전역 프록시 → 직결입니다. 비워 두면 기존 폴백 체인이 유지되며 대상 트래픽 출구에는 영향을 주지 않습니다. 화면의 「테스트」 버튼은 실제로 GitHub Release에 1회 요청을 보냅니다(타임아웃 20초, 고정 주소). 업데이트 진행 중 페이지를 새로고침하면 진행 상태가 자동으로 다시 연결되며, 설정 페이지를 다시 열어도 마지막 업데이트 결과(성공/실패/미완료)를 확인할 수 있습니다.
 
 ## 0c. Windows 배포 (Docker Desktop, 2026-11-12 실기기 실측)
 
@@ -101,7 +101,7 @@ Windows에서는 **네이티브 exe를 제공하지 않습니다**(특권 도우
 ### 실측 통과 항목 (v0.4.64, Docker Desktop 29.x / WSL2)
 
 - `docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d`
-  두 컨테이너 모두 healthy, `/api/health` 200, 버전 행 `POJUN 0.4.64`;
+  두 컨테이너 모두 healthy, `/api/health` 200, 버전 행 `ARTEX 0.4.64`;
 - 컨테이너 내 도구 체인: nmap 7.93 / sqlmap 1.7 / nuclei 3.11 / ffuf / SecLists;
 - 보고서 파이프라인: docx → LibreOffice → PDF → pdftoppm → PNG 전체 통과;
 - FOFA MCP: uv 최초 실행 시 venv 자동 생성 및 의존성 설치 후 stdio 핸드셰이크 성공;
@@ -109,7 +109,7 @@ Windows에서는 **네이티브 exe를 제공하지 않습니다**(특권 도우
 
 ### windows override를 반드시 사용해야 하는 이유 (I/O 실측 데이터)
 
-메인 compose의 `./data:/app/data` bind mount는 Windows에서 NTFS ↔ WSL2 I/O 채널을 거치며, 4KB 소형 파일 500개 벤치마크 기준 **쓰기 약 108배, 읽기 약 328배 느립니다**. Pojun의 트래픽 기록(요청별 디스크 저장), 증거 첨부 파일, 작업 워크스페이스는 모두 소형 파일 집약적이므로, 반드시 override를 사용해 named volume(WSL2 ext4에 위치, 컨테이너 레이어와 동일한 성능, 실측 쓰기 0.01s vs NTFS 1.05s)으로 전환해야 합니다.
+메인 compose의 `./data:/app/data` bind mount는 Windows에서 NTFS ↔ WSL2 I/O 채널을 거치며, 4KB 소형 파일 500개 벤치마크 기준 **쓰기 약 108배, 읽기 약 328배 느립니다**. Artex Strike의 트래픽 기록(요청별 디스크 저장), 증거 첨부 파일, 작업 워크스페이스는 모두 소형 파일 집약적이므로, 반드시 override를 사용해 named volume(WSL2 ext4에 위치, 컨테이너 레이어와 동일한 성능, 실측 쓰기 0.01s vs NTFS 1.05s)으로 전환해야 합니다.
 
 ### 리버스 연결 수신기(reverse shell / OOB) Windows 설정법
 
@@ -120,9 +120,9 @@ Windows에서는 **네이티브 exe를 제공하지 않습니다**(특권 도우
 ### 운영 핵심 사항
 
 - 백업: `powershell -ExecutionPolicy Bypass -File scripts\backup-windows.ps1`
-  (엔지니어링 리뷰 PJ-002 시정 조치: **pgdata와 pojun-data 두 볼륨을 동시에 백업** — 기존 명령은 앱 데이터 볼륨만 묶어 데이터베이스가 백업 범위에서 완전히 누락되었음. 이 스크립트는 컨테이너 내 `pg_dump` 덤프 + 볼륨 패키징 + `SHA256SUMS` 자체 검증을 수행하며, `-Keep 7`로 최근 7개 유지). 복구: pojun 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U pojun -d pojun < backups\backup-<타임스탬프>\db.sql`로 데이터베이스 복원, `docker run --rm -v <프로젝트>_pojun-data:/data -v "%cd%\backups\backup-<타임스탬프>:/backup" alpine sh -c "cd /data && tar xzf /backup/pojun-data.tgz --strip-components=0"`로 데이터 볼륨 복원.
+  (엔지니어링 리뷰 PJ-002 시정 조치: **pgdata와 artex-strike-data 두 볼륨을 동시에 백업** — 기존 명령은 앱 데이터 볼륨만 묶어 데이터베이스가 백업 범위에서 완전히 누락되었음. 이 스크립트는 컨테이너 내 `pg_dump` 덤프 + 볼륨 패키징 + `SHA256SUMS` 자체 검증을 수행하며, `-Keep 7`로 최근 7개 유지). 복구: artex-strike 앱 컨테이너 중지 → `docker exec -i <프로젝트>-postgres-1 psql -U artex-strike -d artex_strike < backups\backup-<타임스탬프>\db.sql`로 데이터베이스 복원, `docker run --rm -v <프로젝트>_artex-strike-data:/data -v "%cd%\backups\backup-<타임스탬프>:/backup" alpine sh -c "cd /data && tar xzf /backup/artex-strike-data.tgz --strip-components=0"`로 데이터 볼륨 복원.
 - Docker Desktop 리소스: 설정 → Resources에서 메모리 8G 이상 할당. Windows 재부팅 후 Docker Desktop 및 컨테이너 자동 시작(`restart: unless-stopped`).
-- 업그레이드: `.env`의 `POJUN_TAG` 수정 후 `docker compose -f ... -f ... pull && up -d`.
+- 업그레이드: `.env`의 `ARTEX_TAG` 수정 후 `docker compose -f ... -f ... pull && up -d`.
 - `skills/`는 bind mount 유지(소량의 읽기 전용 파일이라 NTFS 읽기 손실 감수 가능) — skill 수정 시 이미지 재빌드 불필요.
 
 ## 0e. macOS Docker 배포 (Docker Desktop / OrbStack, v0.4.72부터)
@@ -143,9 +143,9 @@ macOS는 Linux와 동일한 Unix 계열이므로 메인 서비스(순수 Go 단�
 
 - **의존성**: `brew install postgresql@16 poppler libreoffice`(문서 렌더링 및 증거 미리보기), `brew services start postgresql@16`; Node ≥ 20 및 `uv`(MCP 2종용)는 필요 시 설치.
 - **침투 테스트 도구**: `brew install nmap sqlmap nuclei ffuf` 등을 필요에 따라 설치합니다. 없는 도구는 「호스트 환경」 페이지에 누락으로 정확히 표시되며, 에이전트는 없는 도구를 우회해 사용 가능한 도구를 활용합니다. 특권 스캔(`masscan`/`nmap -sS`)은 Linux와 마찬가지로 root/sudo 권한이 필요합니다.
-- **미지원 항목**: `pojun-hostd` 일괄 도구 설치(apt 체계) 및 「원클릭 전체 설치」 버튼. 나머지 기능(엔진/인텔리전스/보고서/MCP/원클릭 업데이트)은 모두 정상 동작합니다.
-- **실행**: Release의 `pojun-<버전>-darwin-<아키텍처>.zip` 압축 해제 → `cp config.example.json config.json` 후 데이터베이스 연결 정보 입력 → `./start.sh`. 웹 화면의 원클릭 업데이트도 macOS에서 정상 동작합니다(플랫폼에 맞춰 darwin 패키지 자동 매칭).
-- Gatekeeper 주의: 브라우저에서 직접 받아 압축을 푼 바이너리는 quarantine 속성이 붙어 차단될 수 있으므로 `xattr -d com.apple.quarantine pojun`으로 제거하세요. `curl`/`git`으로 다운로드해 압축을 풀면 이 문제가 발생하지 않습니다.
+- **미지원 항목**: `artex-strike-hostd` 일괄 도구 설치(apt 체계) 및 「원클릭 전체 설치」 버튼. 나머지 기능(엔진/인텔리전스/보고서/MCP/원클릭 업데이트)은 모두 정상 동작합니다.
+- **실행**: Release의 `artex-strike-<버전>-darwin-<아키텍처>.zip` 압축 해제 → `cp config.example.json config.json` 후 데이터베이스 연결 정보 입력 → `./start.sh`. 웹 화면의 원클릭 업데이트도 macOS에서 정상 동작합니다(플랫폼에 맞춰 darwin 패키지 자동 매칭).
+- Gatekeeper 주의: 브라우저에서 직접 받아 압축을 푼 바이너리는 quarantine 속성이 붙어 차단될 수 있으므로 `xattr -d com.apple.quarantine artex-strike`으로 제거하세요. `curl`/`git`으로 다운로드해 압축을 풀면 이 문제가 발생하지 않습니다.
 
 ## 1. 백업 (생략 불가)
 
@@ -153,14 +153,14 @@ macOS는 Linux와 동일한 Unix 계열이므로 메인 서비스(순수 Go 단�
 
 ```bash
 # peer 인증 (로컬 postgres 슈퍼유저 환경):
-sudo scripts/backup.sh --as-postgres pojun --data-dir /opt/pojun/data --config-dir /opt/pojun
-# 또는 DSN 환경 (/opt/pojun/config.json의 database 설정과 동일):
-scripts/backup.sh --dsn 'postgres://pojun:PW@127.0.0.1:5432/pojun?sslmode=disable'
+sudo scripts/backup.sh --as-postgres artex-strike --data-dir /opt/artex_strike/data --config-dir /opt/artex_strike
+# 또는 DSN 환경 (/opt/artex_strike/config.json의 database 설정과 동일):
+scripts/backup.sh --dsn 'postgres://artex_strike:PW@127.0.0.1:5432/artex_strike?sslmode=disable'
 # Docker 형태 (호스트에 pg_dump 클라이언트가 없는 경우): --docker-exec로 컨테이너 내부 실행
-scripts/backup.sh --docker-exec pojun-postgres-1 --db pojun --db-user pojun
+scripts/backup.sh --docker-exec artex-strike-postgres-1 --db artex-strike --db-user artex-strike
 ```
 
-산출물 (기본 경로 `/var/backups/pojun/backup-<타임스탬프>/`):
+산출물 (기본 경로 `/var/backups/artex_strike/backup-<타임스탬프>/`):
 
 | 파일 | 내용 |
 |---|---|
@@ -176,9 +176,9 @@ scripts/backup.sh --docker-exec pojun-postgres-1 --db pojun --db-user pojun
 ### 1b. 복구 (백업과 쌍으로 사용)
 
 ```bash
-systemctl stop pojun pojun-hostd
-scripts/restore.sh --backup /var/backups/pojun/backup-<타임스탬프> --as-postgres pojun --yes
-systemctl start pojun pojun-hostd
+systemctl stop artex-strike artex-strike-hostd
+scripts/restore.sh --backup /var/backups/artex_strike/backup-<타임스탬프> --as-postgres artex-strike --yes
+systemctl start artex-strike artex-strike-hostd
 ```
 
 `restore.sh`는 먼저 전체 디렉터리에 대해 `sha256sum -c` 검증을 수행하며(통과하지 못하면 단 1바이트도 건드리지 않음), 그 후 DB DROP+재생성, 데이터 디렉터리 및 설정 복원을 진행합니다. **메이저 업그레이드마다 복구 모의 훈련을 1회 수행하는 것을 권장합니다**: 임시 DB(`--dsn`으로 scratch DB 지정)에 백업을 복원하고 작업/취약점 수를 샘플 확인하여 백업이 실제로 유효한지 검증하세요.
@@ -187,12 +187,12 @@ systemctl start pojun pojun-hostd
 
 ### ⚠️ 작업 실행 중 배포 = 진행 중인 의도(Intent) 강제 중단
 
-`systemctl stop pojun`을 실행하면 실행 중인 모든 worker run이 취소되어 `blocked: context canceled`로 기록되며 **진행 내용이 모두 유실됩니다**(이미 기록된 팩트(fact)는 남지만 해당 단계의 탐색은 사라짐). 2026-10-21 실측에서 연속 2개 버전 배포 시 작업 4의 의도 8개가 전부 중단되었습니다.
+`systemctl stop artex-strike`을 실행하면 실행 중인 모든 worker run이 취소되어 `blocked: context canceled`로 기록되며 **진행 내용이 모두 유실됩니다**(이미 기록된 팩트(fact)는 남지만 해당 단계의 탐색은 사라짐). 2026-10-21 실측에서 연속 2개 버전 배포 시 작업 4의 의도 8개가 전부 중단되었습니다.
 
 **배포 전 실행 중인 작업 확인**:
 
 ```bash
-sudo -n -u postgres psql -d pojun -tA -F'|' -c \
+sudo -n -u postgres psql -d artex_strike -tA -F'|' -c \
   "SELECT id, status, left(name,30) FROM tasks WHERE status NOT IN ('done','failed','timeout');"
 ```
 
@@ -217,22 +217,22 @@ curl -s -X POST "$API/api/tasks/<id>/intents/rerun-blocked" \
 ### 실제 교체 절차
 
 ```bash
-sudo -n systemctl stop pojun
+sudo -n systemctl stop artex-strike
 
-SRC=/tmp/pojun-upload/unpack/pojun-<버전>-linux-amd64
-D=/opt/pojun
+SRC=/tmp/artex-strike-upload/unpack/artex-strike-<버전>-linux-amd64
+D=/opt/artex_strike
 
 # 바이너리: .new로 먼저 복사한 뒤 mv -f로 교체하여 ETXTBSY(실행 중인 바이너리 쓰기 불가) 방지
-sudo -n cp "$SRC/pojun" "$D/.pojun.new"
-sudo -n chmod +x "$D/.pojun.new"
-sudo -n mv -f "$D/.pojun.new" "$D/pojun"
+sudo -n cp "$SRC/artex_strike" "$D/.artex-strike.new"
+sudo -n chmod +x "$D/.artex-strike.new"
+sudo -n mv -f "$D/.artex-strike.new" "$D/artex_strike"
 
-sudo -n cp "$SRC/pojun-hostd" /usr/local/bin/.pojun-hostd.new
-sudo -n chmod +x /usr/local/bin/.pojun-hostd.new
-sudo -n mv -f /usr/local/bin/.pojun-hostd.new /usr/local/bin/pojun-hostd
+sudo -n cp "$SRC/artex-strike-hostd" /usr/local/bin/.artex-strike-hostd.new
+sudo -n chmod +x /usr/local/bin/.artex-strike-hostd.new
+sudo -n mv -f /usr/local/bin/.artex-strike-hostd.new /usr/local/bin/artex-strike-hostd
 
 # 유지보수 도구 (v0.4.13+ 패키지 동봉 배포):
-sudo -n install -m 0755 "$SRC/pojun-maint" "$D/pojun-maint"
+sudo -n install -m 0755 "$SRC/artex-strike-maint" "$D/artex-strike-maint"
 
 # ★ skills는 반드시 '병합' 구문 사용: cp -r "$SRC"/skills/. "$D"/skills/
 #   cp -r "$SRC"/skills "$D"/ 로 쓰면 대상 skills 디렉터리가 이미 존재할 때 GNU cp 동작상
@@ -244,18 +244,18 @@ sudo -n cp -r "$SRC"/skills/. "$D"/skills/
 sudo -n cp "$SRC/start.sh" "$D/start.sh"
 sudo -n chmod +x "$D/start.sh"
 echo "<버전>" | sudo -n tee "$D/.version" >/dev/null
-sudo -n chown -R pojun:pojun "$D"
+sudo -n chown -R artex-strike:artex-strike "$D"
 
-sudo -n systemctl start pojun
+sudo -n systemctl start artex-strike
 sleep 7
-sudo -n journalctl -u pojun --since '30 seconds ago' --no-pager | grep -Ei 'listening|panic'
+sudo -n journalctl -u artex-strike --since '30 seconds ago' --no-pager | grep -Ei 'listening|panic'
 ```
 
 **배포 후 필수 확인**:
 
 ```bash
-sudo -n ls /opt/pojun/skills/          # skill 개수가 release와 일치해야 함
-sudo -n cat /opt/pojun/.version
+sudo -n ls /opt/artex_strike/skills/          # skill 개수가 release와 일치해야 함
+sudo -n cat /opt/artex_strike/.version
 ```
 
 ## 3. 알려진 환경 특성
@@ -294,14 +294,14 @@ sudo -n cat /opt/pojun/.version
 
 1. 설정 페이지에서 「ACME 자동 발급」을 선택하고 IP/도메인(줄당 하나) + 이메일을 입력합니다. 테스트 시에는 먼저 staging을 체크하세요.
 2. 검증 방식: HTTP-01(공인 80 포트 접근 가능 필요) 또는 TLS-ALPN-01(443 포트 필요). 패널 리스닝 포트는 챌린지 포트와 같을 수 없습니다(TLS-ALPN-01 + 패널 443 조합은 저장 시 거부됨).
-3. 프로그램이 먼저 로컬 방화벽을 조회합니다(`pojun-hostd` 경유): 80/443이 이미 허용되어 있으면 건드리지 않고, 허용되지 않은 경우에만 임시 추가한 뒤 발급 종료 즉시 회수합니다(최대 10분). hostd 재시작 시 잔여 임대를 인계받아 정리합니다.
+3. 프로그램이 먼저 로컬 방화벽을 조회합니다(`artex-strike-hostd` 경유): 80/443이 이미 허용되어 있으면 건드리지 않고, 허용되지 않은 경우에만 임시 추가한 뒤 발급 종료 즉시 회수합니다(최대 10분). hostd 재시작 시 잔여 임대를 인계받아 정리합니다.
 4. **클라우드 보안 그룹은 로컬에서 제어할 수 없으므로** 직접 80/443 포트를 열어야 합니다. 그렇지 않으면 ACME 타임아웃이 발생합니다.
 5. IP 인증서는 약 6일간 유효하며 만료 절반 시점에 자동 갱신됩니다. 동일 식별자 조합은 7일당 최대 5개로 제한됩니다.
 6. 최초 인증서가 없을 때는 먼저 자체 서명 인증서로 패널을 띄우고 백그라운드에서 발급을 진행합니다. 실패 시 기존 인증서를 유지하고 오류를 설정 페이지에 표시합니다.
 
 **hostd 업그레이드 (중요)**
 
-방화벽 임시 허용 기능을 사용하려면 hostd 유닛에 `CAP_NET_ADMIN`, `AF_NETLINK` 및 `StateDirectory=pojun-hostd`가 포함되어야 합니다. 공개판에는 내부판의 `/unit/ensure` 자동 패치가 없으므로 **`install.sh`를 한 번 다시 실행해야 합니다**(hostd 유닛을 덮어쓰고 도우미를 재시작함). 업그레이드 전에도 ACME 발급 자체는 가능하지만 임시 방화벽 허용을 건너뛰므로 80/443이 방화벽에 막혀 있다면 발급에 실패합니다.
+방화벽 임시 허용 기능을 사용하려면 hostd 유닛에 `CAP_NET_ADMIN`, `AF_NETLINK` 및 `StateDirectory=artex-strike-hostd`가 포함되어야 합니다. 공개판에는 내부판의 `/unit/ensure` 자동 패치가 없으므로 **`install.sh`를 한 번 다시 실행해야 합니다**(hostd 유닛을 덮어쓰고 도우미를 재시작함). 업그레이드 전에도 ACME 발급 자체는 가능하지만 임시 방화벽 허용을 건너뛰므로 80/443이 방화벽에 막혀 있다면 발급에 실패합니다.
 
 **롤백 / HTTPS 끄기 (기본 상태로 복귀)**
 
@@ -320,7 +320,7 @@ sudo -n cat /opt/pojun/.version
 
 ## 4. 로그인 자격 증명
 
-- 사용자명은 `POJUN` 고정입니다(v0.4.19 이전 구 설치본은 호환성 유지를 위해 `ARTEX` 로그인도 허용). 비밀번호는 bcrypt 해시로 `settings` 테이블의 `auth.password_hash`에 저장됩니다.
+- 사용자명은 `ARTEX` 고정입니다(v0.4.19 이전 구 설치본은 호환성 유지를 위해 `ARTEX` 로그인도 허용). 비밀번호는 bcrypt 해시로 `settings` 테이블의 `auth.password_hash`에 저장됩니다.
 - **비밀번호 초기화**: 해당 행을 삭제 → `POST /api/auth/init`(body `{"password":"..."}`) → 토큰 반환. `init`은 `InsertSettingIfAbsent`를 사용해 한 번만 설정할 수 있도록 보장합니다.
 - 비밀번호 변경은 `POST /api/auth/change-password`를 사용합니다(**기존 비밀번호** + 유효한 토큰 필요).
 
@@ -329,8 +329,8 @@ sudo -n cat /opt/pojun/.version
 백업 완료 후 실행:
 
 ```bash
-sudo -n systemctl stop pojun
-sudo -n -u postgres psql -d pojun -v ON_ERROR_STOP=1 <<'SQL'
+sudo -n systemctl stop artex-strike
+sudo -n -u postgres psql -d artex_strike -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 -- ★ 테이블별 DELETE 사용, **TRUNCATE ... CASCADE 절대 사용 금지**
 --   CASCADE는 외래 키를 따라 '보존 대상 테이블'까지 역방향으로 비워버림:
@@ -375,17 +375,17 @@ COMMIT;
 SQL
 
 for d in tasks sessions transcripts traffic evidence; do
-  sudo -n rm -rf "/opt/pojun/data/$d"/* 2>/dev/null || true
-  sudo -n mkdir -p "/opt/pojun/data/$d"
-  sudo -n chown pojun:pojun "/opt/pojun/data/$d"
+  sudo -n rm -rf "/opt/artex_strike/data/$d"/* 2>/dev/null || true
+  sudo -n mkdir -p "/opt/artex_strike/data/$d"
+  sudo -n chown artex-strike:artex-strike "/opt/artex_strike/data/$d"
 done
-sudo -n systemctl start pojun
+sudo -n systemctl start artex-strike
 ```
 
 **초기화 후 보존 테이블 필수 확인** (CASCADE 사고 탐지 수단):
 
 ```bash
-sudo -n -u postgres psql -d pojun -tA -c "
+sudo -n -u postgres psql -d artex_strike -tA -c "
 SELECT 'companies',count(*) FROM companies
 UNION ALL SELECT 'company_scope',count(*) FROM company_scope
 UNION ALL SELECT 'agent_triggers',count(*) FROM agent_triggers
@@ -406,7 +406,7 @@ UNION ALL SELECT 'settings',count(*) FROM settings"
 ```bash
 TOK=$(curl -s -X POST http://127.0.0.1:8787/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username":"POJUN","password":"<비밀번호>"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
+  -d '{"username":"ARTEX","password":"<비밀번호>"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
 
 curl -s http://127.0.0.1:8787/api/health
 curl -s http://127.0.0.1:8787/api/settings -H "Authorization: Bearer $TOK" | head -c 200
@@ -425,7 +425,7 @@ curl -s http://127.0.0.1:8787/api/settings -H "Authorization: Bearer $TOK" | hea
 ```bash
 TOK=$(curl -s -X POST http://127.0.0.1:8787/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username":"POJUN","password":"<비밀번호>"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
+  -d '{"username":"ARTEX","password":"<비밀번호>"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
 
 # 규칙 총개수 및 세 가지 액션 분포 확인
 curl -s http://127.0.0.1:8787/api/intercept/rules -H "Authorization: Bearer $TOK" \
@@ -480,7 +480,7 @@ ARTEX 0.3.78 backend listening on 127.0.0.1:18787 (data=data, workers=3)
   ask   |  1    timeout_enabled=t  timeout=180s  action=allow
 ```
 
-배포 패키지 무결성도 확인 완료: `SHA256SUMS` 검증 통과(`linux-amd64 OK`), 압축 해제 후 `artex` / `pojun-hostd` / `skills/` / `start.sh` / `config.example.json` 모두 정상 구비, Linux에서 `artex -h` 정상 실행.
+배포 패키지 무결성도 확인 완료: `SHA256SUMS` 검증 통과(`linux-amd64 OK`), 압축 해제 후 `artex` / `artex-strike-hostd` / `skills/` / `start.sh` / `config.example.json` 모두 정상 구비, Linux에서 `artex -h` 정상 실행.
 
 > ⚠️ **v0.3.77에는 알려진 결함이 있으므로 신규 설치에 사용하지 마세요**: 해당 버전의 규칙 마이그레이션에 인자 위치 오류(`timeout_seconds` 위치에 bool 전달)가 있어 신규 설치 시 seed 단계에서 바로 에러가 발생해 서비스가 기동되지 않습니다. **v0.3.78 이상**을 사용하세요.
 
@@ -494,11 +494,11 @@ skill 파일은 `<설치 디렉터리>/skills/`에 있으며 **가시성 바인�
 
 ```bash
 # 1) 파일 존재 여부 확인
-ls -la /opt/pojun/skills/
+ls -la /opt/artex_strike/skills/
 
 # 2) frontmatter 파싱 가능 여부 확인 (name과 description 모두 값이 있어야 함)
 #    description이 없는 skill은 모델 입장에서 존재하지 않는 것과 같음
-for f in /opt/pojun/skills/*/SKILL.md; do
+for f in /opt/artex_strike/skills/*/SKILL.md; do
   echo "=== $f"
   sed -n '1,5p' "$f"
 done
@@ -524,7 +524,7 @@ python3 -c "import gmqtt, pika, pymongo, zeep, netmiko; print('ok')"
 
 ```bash
 # 패스트레인 커서 및 적재량 확인
-sudo -u postgres psql -d pojun -tAc "
+sudo -u postgres psql -d artex_strike -tAc "
 SELECT source, total_synced, left(coalesce(cursor,''),30), coalesce(last_error,'')
   FROM vuln_sync_state"
 ```
@@ -533,11 +533,11 @@ SELECT source, total_synced, left(coalesce(cursor,''),30), coalesce(last_error,'
 
 ## 10. 트러블슈팅: 웹페이지가 열리지 않는데 「서비스 상태 정상」으로 표시되는 경우
 
-**증상**: `systemctl status pojun`은 `active (running)`으로 표시되는데 웹페이지가 열리지 않습니다.
+**증상**: `systemctl status artex-strike`은 `active (running)`으로 표시되는데 웹페이지가 열리지 않습니다.
 
 **v0.3.81 이전의 실제 이슈**였으며(현재는 수정되었으나 진단 흐름은 여전히 유효합니다):
 
-- systemd가 보고 있는 것은 래퍼 스크립트인 **`start.sh`**가 살아 있다는 사실(pojun 자식 프로세스 대기 중)이며, 실제로 죽은 것은 pojun 본체입니다. 그래서 상태는 running인데 **실제로는 완전히 중단**된 상태가 됩니다.
+- systemd가 보고 있는 것은 래퍼 스크립트인 **`start.sh`**가 살아 있다는 사실(artex-strike 자식 프로세스 대기 중)이며, 실제로 죽은 것은 artex-strike 본체입니다. 그래서 상태는 running인데 **실제로는 완전히 중단**된 상태가 됩니다.
 - 대표적 원인: DB 비밀번호와 `config.json` 불일치, schema 마이그레이션 실패, 포트 충돌. 이들은 모두 **영구적** 장애이므로 무한 재시도 크래시가 반복되며 최초 원인이 로그에 묻혀버립니다.
 
 **v0.3.81부터**: `start.sh`가 연속 5회 비정상 종료되면 자동 재기동을 포기하고, systemd의 StartLimit에 의해 유닛이 `failed (start-limit-hit)` 상태로 전환됩니다. 따라서 이제는 **장애 상태가 사실대로 표시됩니다**.
@@ -546,16 +546,16 @@ SELECT source, total_synced, left(coalesce(cursor,''),30), coalesce(last_error,'
 
 ```bash
 # 1) 실제 로그 확인 (status만 보지 말 것)
-sudo journalctl -u pojun --no-pager -n 50 | grep -vE "collation|警告|描述|提示"
+sudo journalctl -u artex-strike --no-pager -n 50 | grep -vE "collation|警告|描述|提示"
 
 # 2) 크래시 횟수 및 자동 재기동 포기 메시지 확인
-sudo journalctl -u pojun --no-pager | grep -E "异常退出|放弃自拉起" | tail -10
+sudo journalctl -u artex-strike --no-pager | grep -E "异常退出|放弃自拉起" | tail -10
 
 # 3) DB 비밀번호가 config.json과 일치하는지 확인 (★ 가장 흔한 원인)
-sudo -u postgres psql -tAc "select rolpassword is not null from pg_authid where rolname='pojun'"
+sudo -u postgres psql -tAc "select rolpassword is not null from pg_authid where rolname='artex-strike'"
 sudo python3 - <<'PY'
 import json, subprocess
-c = json.load(open('/opt/pojun/config.json'))['database']
+c = json.load(open('/opt/artex_strike/config.json'))['database']
 env = {'PGPASSWORD': c['password'], 'PGHOST': c.get('host','127.0.0.1'),
        'PGPORT': str(c.get('port',5432)), 'PGUSER': c['user'],
        'PGDATABASE': c['dbname']}
@@ -571,15 +571,15 @@ ss -tlnp | grep -E ":8787|:8788"
 
 ```bash
 # 역할 비밀번호 변경 → config.json 동기화 (둘은 반드시 일치해야 함)
-sudo -u postgres psql -c "ALTER ROLE pojun LOGIN PASSWORD '<새 비밀번호>'"
+sudo -u postgres psql -c "ALTER ROLE artex-strike LOGIN PASSWORD '<새 비밀번호>'"
 sudo python3 - <<'PY'
 import json
-p='/opt/pojun/config.json'
+p='/opt/artex_strike/config.json'
 c=json.load(open(p)); c['database']['password']='<새 비밀번호>'
 json.dump(c, open(p,'w'), indent=2)
 PY
-sudo chmod 600 /opt/pojun/config.json
-sudo systemctl restart pojun
+sudo chmod 600 /opt/artex_strike/config.json
+sudo systemctl restart artex-strike
 ```
 
 > `install.sh`는 **역할이 이미 존재할 때** 새로 생성한 비밀번호로 `ALTER ROLE`을 동기화하고(v0.3.79부터) 동일한 비밀번호를 `config.json`에 기록하므로 둘이 자연스럽게 일치합니다.
@@ -594,9 +594,9 @@ sudo systemctl restart pojun
 - **기존 작업 미리보기 보충**:
 
 ```bash
-sudo -u pojun /opt/pojun/pojun-maint previews --config /opt/pojun/config.json --task 5
+sudo -u artex-strike /opt/artex_strike/artex-strike-maint previews --config /opt/artex_strike/config.json --task 5
 # 또는 전체 작업 (--force로 이미 ready인 항목도 재생성)
-sudo -u pojun /opt/pojun/pojun-maint previews --config /opt/pojun/config.json --all
+sudo -u artex-strike /opt/artex_strike/artex-strike-maint previews --config /opt/artex_strike/config.json --all
 ```
 
 - **트러블슈팅**: `soffice --headless --convert-to pdf` 단건 타임아웃은 120초입니다. LibreOffice 변환은 전역 직렬화(profile 잠금 충돌 방지)되므로 대용량 문서가 대기열에 있을 때 `pending`으로 보이는 것은 정상입니다.
@@ -618,20 +618,20 @@ sudo -u pojun /opt/pojun/pojun-maint previews --config /opt/pojun/config.json --
    fc-list | grep -E "仿宋_GB2312|楷体_GB2312|方正小标宋"
    ```
 
-## 과거 데이터 보정 (pojun-maint, v0.4.13부터)
+## 과거 데이터 보정 (artex-strike-maint, v0.4.13부터)
 
-`pojun-maint`는 설치 패키지에 동봉 배포되는 오프라인 유지보수 도구(`/opt/pojun/pojun-maint`)로, 웹 로그인을 거치지 않고 업그레이드 후 기존 데이터를 보정하는 데 사용합니다:
+`artex-strike-maint`는 설치 패키지에 동봉 배포되는 오프라인 유지보수 도구(`/opt/artex_strike/artex-strike-maint`)로, 웹 로그인을 거치지 않고 업그레이드 후 기존 데이터를 보정하는 데 사용합니다:
 
 ```bash
 # 1) 모든 작업 워크스페이스의 과거 이미지(첨부 기능 출시 전 캡처된 사진)를 증거 첨부로 추가 등록:
 #    중복 제거, 작업당 최대 60장, artifacts 디렉터리 자체는 건너뜀.
-sudo /opt/pojun/pojun-maint scan-artifacts --config /opt/pojun/config.json
+sudo /opt/artex_strike/artex-strike-maint scan-artifacts --config /opt/artex_strike/config.json
 
 # 2) 내장 에이전트 프롬프트를 현재 바이너리 버전으로 갱신 (reporter/retester 등은
 #    first-insert로 시딩되어 업그레이드 시 자동 덮어쓰기되지 않음). 기본값은 차이만 보고:
-sudo /opt/pojun/pojun-maint reset-prompts --config /opt/pojun/config.json
+sudo /opt/artex_strike/artex-strike-maint reset-prompts --config /opt/artex_strike/config.json
 #    차이 확인 후 실제 반영 (해당 에이전트의 사용자 커스텀 편집을 덮어씀):
-sudo /opt/pojun/pojun-maint reset-prompts --config /opt/pojun/config.json --force
+sudo /opt/artex_strike/artex-strike-maint reset-prompts --config /opt/artex_strike/config.json --force
 ```
 
 > 기존 작업의 이미지에는 `finding_id`가 없으므로, 취약점 상세 페이지와 단일 취약점 Word 보고서에서는 「전용 이미지가 없을 때」 작업 수준 이미지를 폴백 표시하고 안내 문구를 붙입니다(동일 작업의 다른 자료 이미지가 섞일 수 있으므로 수동 검토 필요).
@@ -642,17 +642,17 @@ sudo /opt/pojun/pojun-maint reset-prompts --config /opt/pojun/config.json --forc
 
 ```bash
 # 기본 스캔 대상은 <config 디렉터리>/data/traffic/_index/index.sqlite; --db로 직접 지정 가능
-sudo /opt/pojun/pojun-maint idscan --config /opt/pojun/config.json --out /tmp/idscan.json
+sudo /opt/artex_strike/artex-strike-maint idscan --config /opt/artex_strike/config.json --out /tmp/idscan.json
 # C 등급 노이즈 통계가 필요할 때 명시적으로 활성화 (기본값은 A,B만 활성화)
-sudo /opt/pojun/pojun-maint idscan --config /opt/pojun/config.json --tiers A,B,C
+sudo /opt/artex_strike/artex-strike-maint idscan --config /opt/artex_strike/config.json --tiers A,B,C
 # 회귀 게이트: A 매칭 또는 B 공출현 발견 시 종료 코드 3 반환
-sudo /opt/pojun/pojun-maint idscan --config /opt/pojun/config.json --fail-on-findings
+sudo /opt/artex_strike/artex-strike-maint idscan --config /opt/artex_strike/config.json --fail-on-findings
 ```
 
 - 커버리지 기준: 분모는 녹화되어 평가 가능한 exchange(HEAD, 1xx, 204/205, 304, status=0 및 legacy 행 제외), 분자는 `req_len>0` 또는 `resp_len>0`입니다. 별도로 `scan_coverage`(실제 본문을 끝까지 읽은 비율)와 각종 잘림/누락 카운트를 제공합니다.
 - 작업별 통계에는 외부 매핑이 필요합니다(트래픽 인덱스에 `task_id`가 없음): `--task-map '{"hosts":{"example.com":[12,34]}}'`.
 - 단어 목록(`--wordlist`, 기본값은 id 기준 병합, `"mode":"replace"`로 전체 교체): `{"version":"idscan-1","terms":[{"id":"A-custom","list":"A","pattern":"acme","boundary":true}]}`.
-- 화이트리스트(`--allowlist`, `term_id`와 `host` 중 최소 하나 입력, `reason` 필수): `{"rules":[{"term_id":"A-brand-pojun","host":"pojun.example.com","reason":"자체 도메인"}]}`.
+- 화이트리스트(`--allowlist`, `term_id`와 `host` 중 최소 하나 입력, `reason` 필수): `{"rules":[{"term_id":"A-brand-artex-strike","host":"artex-strike.example.com","reason":"자체 도메인"}]}`.
 - WAL 모드 DB를 읽기 전용으로 열 때 SQLite가 DB와 같은 디렉터리에 `-wal`/`-shm` 파일을 생성할 수 있으며 `index.sqlite`는 수정하지 않습니다. 데몬이 중지되어 있고 디렉터리에 쓰기 권한이 없다면 `index.sqlite`, `-wal`, `-shm`을 쓰기 가능한 임시 디렉터리로 복사한 뒤 `--db`로 지정하세요.
 - 본문 읽기 기본 상한은 5 MiB(`--max-body-bytes`로 조정 가능)로 녹화 파이프라인의 5 MiB 임계치와 동일하므로 이미 저장된 본문을 추가로 자르지 않습니다.
 - 알려진 사각지대: 5 MiB 이상의 요청/응답은 저장되지 않음(녹화 파이프라인 제한); legacy `.http` 데이터는 제외; 퍼센트 디코딩 및 NFKC 정규화를 수행하지 않으므로 인코딩/전각 변형은 매칭되지 않음.
@@ -679,27 +679,27 @@ GitHub Release: `nuclei`/`httpx`/`subfinder`/`naabu`/`dnsx`/`katana`/`tlsx`/`not
 lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT            # 새 디스크에 파티션 및 마운트가 없는지 확인
 sudo parted -s /dev/sdb mklabel gpt mkpart primary ext4 0% 100%
 sudo mkfs.ext4 -L <name>-data /dev/sdb1
-sudo systemctl stop pojun
+sudo systemctl stop artex-strike
 sudo mkdir -p /mnt/newdata && sudo mount /dev/sdb1 /mnt/newdata
-sudo rsync -aHAX /opt/pojun/data/ /mnt/newdata/
-sudo mv /opt/pojun/data /opt/pojun/data.old && sudo mkdir -p /opt/pojun/data
-sudo umount /mnt/newdata && sudo mount /dev/sdb1 /opt/pojun/data
-sudo chown pojun:pojun /opt/pojun/data
+sudo rsync -aHAX /opt/artex_strike/data/ /mnt/newdata/
+sudo mv /opt/artex_strike/data /opt/artex_strike/data.old && sudo mkdir -p /opt/artex_strike/data
+sudo umount /mnt/newdata && sudo mount /dev/sdb1 /opt/artex_strike/data
+sudo chown artex-strike:artex-strike /opt/artex_strike/data
 UUID=$(sudo blkid -s UUID -o value /dev/sdb1)
-echo "UUID=$UUID /opt/pojun/data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
-sudo systemctl start pojun && df -h /opt/pojun/data
-# 파일 개수가 마이그레이션 전과 일치함을 확인한 뒤 백업 삭제: sudo rm -rf /opt/pojun/data.old
+echo "UUID=$UUID /opt/artex_strike/data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
+sudo systemctl start artex-strike && df -h /opt/artex_strike/data
+# 파일 개수가 마이그레이션 전과 일치함을 확인한 뒤 백업 삭제: sudo rm -rf /opt/artex_strike/data.old
 ```
 
 `nofail`은 반드시 추가해야 합니다: 디스크 장애 시 시스템이 응급 모드(emergency mode)로 빠지지 않도록 합니다.
 
 ## 첨부 파일 403 / 이미지가 열리지 않는 문제 (v0.4.18부터)
 
-첨부 파일은 서비스 실행 사용자(기본값 `pojun`)가 읽을 수 있어야 합니다. 과거 `pojun-maint`가 root 권한으로 추가 등록할 때 소유자가 root이고 권한이 `0600`인 파일을 생성해 `http.ServeFile`이 바로 403을 반환한 사례가 있습니다.
+첨부 파일은 서비스 실행 사용자(기본값 `artex-strike`)가 읽을 수 있어야 합니다. 과거 `artex-strike-maint`가 root 권한으로 추가 등록할 때 소유자가 root이고 권한이 `0600`인 파일을 생성해 `http.ServeFile`이 바로 403을 반환한 사례가 있습니다.
 복구 명령:
 
 ```bash
-sudo /opt/pojun/pojun-maint fix-permissions --config /opt/pojun/config.json
+sudo /opt/artex_strike/artex-strike-maint fix-permissions --config /opt/artex_strike/config.json
 ```
 
 정상 권한: 디렉터리 `0750`, 파일 `0644`(디렉터리 자체가 작업 디렉터리 하위에 있어 외부에 노출되지 않음).

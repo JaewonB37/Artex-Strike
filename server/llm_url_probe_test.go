@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TestLLMURLHintHandler는 읽기 전용 안내 엔드포인트 검증: 정규화 + 프로토콜 제안 + 대체 주소.

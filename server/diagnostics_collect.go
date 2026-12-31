@@ -5,8 +5,8 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/traffic"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/traffic"
 )
 
 // diagQuery는 읽기 전용 쿼리를 실행해 결과를 []map[string]any(열 이름 → 값)로 변환.

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/llmpresets"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/llmpresets"
 )
 
 // LLM 설정의 업체 지식 계층 엔드포인트(v0.4.91 설정 재구성): 모두 읽기 전용, 순수 추가이며

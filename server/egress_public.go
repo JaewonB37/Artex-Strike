@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chu0119/pojun/resource"
+	"github.com/JaewonB37/Artex-Strike/resource"
 )
 
 // 상단 상태 표시줄(v0.12.14에서 v0.4.136로 내려옴): CPU / 메모리 / 디스크 / 실행 시간.

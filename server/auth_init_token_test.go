@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 감사 B2: 공인망 배포 후 관리자가 /setup을 끝내기 전에 미인증자가 /api/auth/init을

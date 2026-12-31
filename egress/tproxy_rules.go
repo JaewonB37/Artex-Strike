@@ -13,12 +13,12 @@ import (
 // IPTablesRule은 iptables 규칙 하나다(생성, 적용, 정리 공용).
 type IPTablesRule struct {
 	Table string   // nat
-	Chain string   // OUTPUT / POJUN_TPROXY
+	Chain string   // OUTPUT / ARTEX_TPROXY
 	Args  []string // 如 {"-p","tcp","-j","REDIRECT","--to-ports","1081"}
 }
 
 // buildRedirectRules는 맨 TCP와 UDP/53을 투명 프록시로 강제 가로채는 nat 규칙 묶음을 만든다.
-// 규칙은 자체 체인 POJUN_TPROXY에 두며(OUTPUT의 다른 규칙을 오염시키지 않음), 적용 함수가
+// 규칙은 자체 체인 ARTEX_TPROXY에 두며(OUTPUT의 다른 규칙을 오염시키지 않음), 적용 함수가
 // OUTPUT 1번째에 삽입한다(Docker 등의 규칙보다 먼저 실행).
 //
 // 고리 방지 설계(3중):
@@ -27,22 +27,22 @@ type IPTablesRule struct {
 //  3. 최후 대비: 규칙이 빠져도 투명 수신기의 Drop 고리 검사가 상위로 되돌아가는 연결을 버린다.
 func buildRedirectRules(cfg TransparentConfig) []IPTablesRule {
 	rules := []IPTablesRule{
-		{Table: "nat", Chain: "POJUN_TPROXY", Args: []string{"-d", "127.0.0.0/8", "-j", "RETURN"}},
+		{Table: "nat", Chain: "ARTEX_TPROXY", Args: []string{"-d", "127.0.0.0/8", "-j", "RETURN"}},
 	}
 	for _, cidr := range cfg.ExcludeCIDRs {
 		cidr = strings.TrimSpace(cidr)
 		if cidr == "" {
 			continue
 		}
-		rules = append(rules, IPTablesRule{Table: "nat", Chain: "POJUN_TPROXY", Args: []string{"-d", cidr, "-j", "RETURN"}})
+		rules = append(rules, IPTablesRule{Table: "nat", Chain: "ARTEX_TPROXY", Args: []string{"-d", cidr, "-j", "RETURN"}})
 	}
 	if ip := upstreamHostIP(cfg.Upstream); ip != nil {
-		rules = append(rules, IPTablesRule{Table: "nat", Chain: "POJUN_TPROXY", Args: []string{"-d", ip.String(), "-j", "RETURN"}})
+		rules = append(rules, IPTablesRule{Table: "nat", Chain: "ARTEX_TPROXY", Args: []string{"-d", ip.String(), "-j", "RETURN"}})
 	}
 	// 맨 TCP(nmap half-open SYN 포함) → 투명 TCP 수신.
-	rules = append(rules, IPTablesRule{Table: "nat", Chain: "POJUN_TPROXY", Args: []string{"-p", "tcp", "-j", "REDIRECT", "--to-ports", portOf(cfg.ListenTCP)}})
+	rules = append(rules, IPTablesRule{Table: "nat", Chain: "ARTEX_TPROXY", Args: []string{"-p", "tcp", "-j", "REDIRECT", "--to-ports", portOf(cfg.ListenTCP)}})
 	// DNS(UDP 53) → 로컬 DNS 전달기(전달기가 다시 프록시 체인으로 TCP DNS, 원격 해석).
-	rules = append(rules, IPTablesRule{Table: "nat", Chain: "POJUN_TPROXY", Args: []string{"-p", "udp", "--dport", "53", "-j", "REDIRECT", "--to-ports", portOf(cfg.ListenDNS)}})
+	rules = append(rules, IPTablesRule{Table: "nat", Chain: "ARTEX_TPROXY", Args: []string{"-p", "udp", "--dport", "53", "-j", "REDIRECT", "--to-ports", portOf(cfg.ListenDNS)}})
 	return rules
 }
 

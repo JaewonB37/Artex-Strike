@@ -19,18 +19,18 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/config"
-	pgdb "github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/egress"
-	"github.com/chu0119/pojun/enrich"
-	"github.com/chu0119/pojun/guard"
-	"github.com/chu0119/pojun/intercept"
-	"github.com/chu0119/pojun/singbox"
-	"github.com/chu0119/pojun/port_oast"
-	"github.com/chu0119/pojun/resource"
-	"github.com/chu0119/pojun/traffic"
-	"github.com/chu0119/pojun/vulnintel"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/config"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/egress"
+	"github.com/JaewonB37/Artex-Strike/enrich"
+	"github.com/JaewonB37/Artex-Strike/guard"
+	"github.com/JaewonB37/Artex-Strike/intercept"
+	"github.com/JaewonB37/Artex-Strike/singbox"
+	"github.com/JaewonB37/Artex-Strike/port_oast"
+	"github.com/JaewonB37/Artex-Strike/resource"
+	"github.com/JaewonB37/Artex-Strike/traffic"
+	"github.com/JaewonB37/Artex-Strike/vulnintel"
 )
 
 // vulnSyncDisabled는 테스트가 TestMain에서 켠다. 테스트 프로세스에는 실제 인텔리전스 동기화와 nuclei 템플릿
@@ -1651,7 +1651,7 @@ func (m *Manager) maintenanceProxy() string {
 	}
 	// 환경 변수 대비: Docker 형태에는 config.json이 없고 install.sh는 compose로만 전달.
 	// 여기서 DB setting과 동등하게 적용(DB 우선, 페이지에서 덮어쓰기 가능).
-	if v := strings.TrimSpace(os.Getenv("POJUN_INSTALL_PROXY")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_INSTALL_PROXY")); v != "" {
 		return v
 	}
 	if p := m.GlobalProxy(); p != "" {

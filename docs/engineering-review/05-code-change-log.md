@@ -13,19 +13,19 @@
 ## 파일별 상세 내역(커밋 순)
 
 ### `e1975b40`(1차)
-- `config/config.go`: +`TestPostgresDSN()`(env-only); `PostgresDSN()`에 `POJUN_TEST_NO_CONFIG_DSN` 센티넬 추가로 `config.json` 폴백 차단
+- `config/config.go`: +`TestPostgresDSN()`(env-only); `PostgresDSN()`에 `ARTEX_TEST_NO_CONFIG_DSN` 센티넬 추가로 `config.json` 폴백 차단
 - `db/db.go`: +`TestDSN()` 위임 함수 추가
 - `db/server/agent/testmain_test.go`: env 어댑터(`TEST_PG_DSN` 승격/센티넬) + 명시적 `unlock`/`Close` 후 `os.Exit(code)` 호출(기존 `defer` 전부 데드코드였음)
 - `evidence/testmain_test.go`: `TEST_PG_DSN` 승격 보강(기존 env 직접 읽기 유지)
 - 36개 `*_test.go`: `db.DSN()`→`db.TestDSN()`; `db` 패키지 내 단독 `DSN()`→`TestDSN()`
 - `config/config_test.go`: +`TestPostgresDSNNoConfigFallback`
-- `scripts/devtest.ps1`: `ARTEX_PG_DSN`→`POJUN_TEST_PG_DSN`; `artex_ci`→`pojun_ci`; `artex-devtest-pg`→`pojun-devtest-pg`
+- `scripts/devtest.ps1`: `ARTEX_PG_DSN`→`ARTEX_TEST_PG_DSN`; `artex_ci`→`artex_strike_ci`; `artex-devtest-pg`→`artex-strike-devtest-pg`
 - `docs/engineering-review/STATUS.md`: 진행 앵커(차수별 지속 갱신)
 
 ### `fd6cde8f`(2차)
 - `scripts/backup.sh`(신규): `--dsn`/`--as-postgres` 이중 인증, `pipefail`, 덤프 생성 테이블 수 검증, 전체 하위 디렉터리 패키징(`pigz -p2 -1`), `config`/`jwt.key`, `SHA256SUMS` 재읽기 자가 검증, `--keep`
 - `scripts/restore.sh`(신규): 선검증, `--yes` 게이트, 연결 종료+DROP/CREATE, 데이터/설정 복원
-- `scripts/backup-windows.ps1`(신규): 컨테이너 내 `pg_dump` + `pgdata`/`pojun-data` 양 볼륨 + sha256
+- `scripts/backup-windows.ps1`(신규): 컨테이너 내 `pg_dump` + `pgdata`/`artex-strike-data` 양 볼륨 + sha256
 - `docs/deployment-manual.md`: §1 전면 개편(표 형식 산출물 목록+경고) + §1b 복구 훈련; Windows 백업 구간 양 볼륨화
 - `README.md`: Windows 백업 행 동기화
 
@@ -35,8 +35,8 @@
 - `web/lint-baseline.txt`(신규): `203`
 
 ### `cdc7ec71`(4차)
-- `docs/deployment-manual.md`: 24곳 운영 명령/설명 `artex`→`pojun`; 고정 사용자명 `ARTEX`→`POJUN`+호환 주석
-- `install.sh`: 제거 주석에 `pojun-hostd` 유닛 정리+`daemon-reload`+`down -v` 경고 보강
+- `docs/deployment-manual.md`: 24곳 운영 명령/설명 `artex`→`artex-strike`; 고정 사용자명 `ARTEX`→`ARTEX`+호환 주석
+- `install.sh`: 제거 주석에 `artex-strike-hostd` 유닛 정리+`daemon-reload`+`down -v` 경고 보강
 - `README.md`: 제거 명령 보완
 
 ### `610f8e06`(5차)

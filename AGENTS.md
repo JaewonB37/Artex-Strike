@@ -6,7 +6,7 @@
 
 ## 0. 프로젝트 한 줄 요약
 
-Pojun = AI 자율 침투 테스트 플랫폼(Go 모놀리식 백엔드 + Next.js 정적 내보내기 프런트엔드 + PostgreSQL 단일 저장소).
+Artex Strike = AI 자율 침투 테스트 플랫폼(Go 모놀리식 백엔드 + Next.js 정적 내보내기 프런트엔드 + PostgreSQL 단일 저장소).
 planner/worker 이중 역할 멀티 에이전트 자율 추진, 이중 그래프 아키텍처(자산 그래프×탐색 그래프), 3계층 차단 규칙, 전 과정 증거 기록을 제공한다.
 삭제된 원 저작자 저장소(기준선 v0.3.15)를 인계받아 독립적으로 발전 중인 프로젝트다. **인가된 테스트 전용**(README 면책 조항 참고).
 
@@ -23,14 +23,14 @@ cd web && NEXT_EXPORT=1 npx next build
 
 # 전체 테스트: 실제 PG(Docker) 연결, -p 1은 제거 금지(패키지 간 데드락), 매번 새 DB를 생성한다(공유 DB에서
 # 반복 실행하면 고정 이름 fixture의 유니크 키가 충돌해 거짓 실패가 발생한다)
-docker run -d --name pojun-audit-pg -e POSTGRES_PASSWORD=pojuntest -e POSTGRES_USER=pojun \
-  -e POSTGRES_DB=pojun -p 15432:5432 postgres:16-alpine
-docker exec pojun-audit-pg psql -U pojun -d postgres -c "DROP DATABASE IF EXISTS pojun_ci; CREATE DATABASE pojun_ci OWNER pojun"
-POJUN_PG_DSN="postgres://pojun:pojuntest@127.0.0.1:15432/pojun_ci?sslmode=disable" go test -p 1 ./... -count=1
+docker run -d --name artex-strike-audit-pg -e POSTGRES_PASSWORD=artex_striketest -e POSTGRES_USER=artex_strike \
+  -e POSTGRES_DB=artex_strike -p 15432:5432 postgres:16-alpine
+docker exec artex-strike-audit-pg psql -U artex-strike -d postgres -c "DROP DATABASE IF EXISTS artex_strike_ci; CREATE DATABASE artex_strike_ci OWNER artex_strike"
+ARTEX_PG_DSN="postgres://artex_strike:artex_striketest@127.0.0.1:15432/artex_strike_ci?sslmode=disable" go test -p 1 ./... -count=1
 
 # 릴리스 빌드(로컬 크로스 컴파일 검증용. 정식 릴리스는 CI에서 수행한다)
-POJUN_SKIP_FRONTEND=1 POJUN_SKIP_NPM_CI=1 POJUN_COMPRESS=0 POJUN_PACKAGE=0 \
-  POJUN_OUTPUT=/abs/path/pojun ./build.sh --target linux/amd64
+ARTEX_SKIP_FRONTEND=1 ARTEX_SKIP_NPM_CI=1 ARTEX_COMPRESS=0 ARTEX_PACKAGE=0 \
+  ARTEX_OUTPUT=/abs/path/artex_strike ./build.sh --target linux/amd64
 ```
 
 ## 2. 테스트 기준선 (FAIL이 자신의 변경 때문인지 판정)
@@ -55,10 +55,10 @@ POJUN_SKIP_FRONTEND=1 POJUN_SKIP_NPM_CI=1 POJUN_COMPRESS=0 POJUN_PACKAGE=0 \
 
 ## 4. 주요 함정 (실제로 겪은 문제)
 
-- **기본 빌드에는 프런트엔드가 포함되지 않는다**: `go build ./cmd/pojun`은 stub을 생성한다(페이지에 「프런트엔드 미내장」 오류 표시). 내장하려면 반드시
+- **기본 빌드에는 프런트엔드가 포함되지 않는다**: `go build ./cmd/artex-strike`은 stub을 생성한다(페이지에 「프런트엔드 미내장」 오류 표시). 내장하려면 반드시
   `-tags embedui`를 지정하고 먼저 `cp -r web/out server/webui/dist`를 수행한다. 태그 없이 현장에서 컴파일한 바이너리를 정식 배포판으로 쓰지 않는다.
 - **dev 버전 번호에서는 원클릭 업데이트가 비활성화된다**: `CompareVersions`는 순수 3단 버전만 인식하며 `0.3.95-dev` 같은 형식은 비교 불가로 판정된다.
-  로컬 크로스 컴파일 검증 시 `POJUN_BUILD_VERSION` 전달에 주의한다.
+  로컬 크로스 컴파일 검증 시 `ARTEX_BUILD_VERSION` 전달에 주의한다.
 - **next build의 cwd는 반드시 `web/`이어야 한다** — 과거 `web/src`에서 잘못 실행해 산출물 `.next`가 `git add -A`로 저장소에 포함된 적이 있다.
 - **짧은 sleep으로 타이머를 기다리는 테스트는 작성 금지**: `1ms 타임아웃 + sleep 2ms 단언`은 CI 고부하 환경에서 실패한다(로컬에서는 통과).
   유한 폴링을 사용한다.
@@ -104,7 +104,7 @@ POJUN_SKIP_FRONTEND=1 POJUN_SKIP_NPM_CI=1 POJUN_COMPRESS=0 POJUN_PACKAGE=0 \
 ## 5. 디렉터리 요약
 
 ```
-cmd/            진입점(pojun / pojun-hostd 특권 도우미 / pojun-maint 유지보수 도구)
+cmd/            진입점(artex-strike / artex-strike-hostd 특권 도우미 / artex-strike-maint 유지보수 도구)
 agent/          멀티 에이전트 계층(planner/worker/mainagent 프롬프트 및 도구. 3개 도구 목록은 tools.go/tools_insert.go)
 db/             PostgreSQL 단일 저장소(schema.sql 멱등 마이그레이션, 차단 규칙 seed 배치 v1-v5)
 server/         HTTP 인터페이스 및 엔진 스케줄링(모든 라우트는 server.go:680-1000 부근에 등록)

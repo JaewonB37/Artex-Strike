@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	pgdb "github.com/chu0119/pojun/db"
+	pgdb "github.com/JaewonB37/Artex-Strike/db"
 )
 
 type orphanPruneStats struct {

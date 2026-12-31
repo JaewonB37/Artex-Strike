@@ -66,14 +66,14 @@ const server = http.createServer((req, res) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await page.addInitScript((loc) => {
-      window.localStorage.setItem('pojun_token', 'mock-token');
-      document.cookie = 'pojun_locale=' + loc + '; path=/; max-age=604800';
+      window.localStorage.setItem('artex_strike_token', 'mock-token');
+      document.cookie = 'artex_strike_locale=' + loc + '; path=/; max-age=604800';
     }, locale);
 
     for (const [name, route] of PAGES) {
       await page.goto('http://127.0.0.1:' + PORT + route, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
       await page.waitForTimeout(1500);
-      await page.screenshot({ path: path.join(dir, 'pojun-' + name + '.png'), fullPage: false });
+      await page.screenshot({ path: path.join(dir, 'artex-strike-' + name + '.png'), fullPage: false });
     }
     // ---- 상호작용 클로즈업: Shodan 설정 드로어와 설정 페이지 고급 상태 ----
     await page.goto('http://127.0.0.1:' + PORT + '/system/mcp', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
@@ -82,7 +82,7 @@ const server = http.createServer((req, res) => {
     if (await shodanEdit.count()) {
       await shodanEdit.click();
       await page.waitForTimeout(1000);
-      await page.screenshot({ path: path.join(dir, 'pojun-mcp-shodan.png'), fullPage: false });
+      await page.screenshot({ path: path.join(dir, 'artex-strike-mcp-shodan.png'), fullPage: false });
     }
     await page.goto('http://127.0.0.1:' + PORT + '/system/settings', { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
     await page.waitForTimeout(1200);
@@ -90,20 +90,20 @@ const server = http.createServer((req, res) => {
     if (await adv.count()) {
       await adv.click();
       await page.waitForTimeout(600);
-      await page.screenshot({ path: path.join(dir, 'pojun-settings-advanced.png'), fullPage: false });
+      await page.screenshot({ path: path.join(dir, 'artex-strike-settings-advanced.png'), fullPage: false });
     }
 
     // ---- 모바일 3장(390x844): 대화 / 작업 / 설정 ----
     const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const mpage = await mctx.newPage();
     await mpage.addInitScript((loc) => {
-      window.localStorage.setItem('pojun_token', 'mock-token');
-      document.cookie = 'pojun_locale=' + loc + '; path=/; max-age=604800';
+      window.localStorage.setItem('artex_strike_token', 'mock-token');
+      document.cookie = 'artex_strike_locale=' + loc + '; path=/; max-age=604800';
     }, locale);
     for (const [name, route] of [['mobile-chat', '/chat'], ['mobile-tasks', '/function/tasks'], ['mobile-settings', '/system/settings']]) {
       await mpage.goto('http://127.0.0.1:' + PORT + route, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
       await mpage.waitForTimeout(1500);
-      await mpage.screenshot({ path: path.join(dir, 'pojun-' + name + '.png'), fullPage: false });
+      await mpage.screenshot({ path: path.join(dir, 'artex-strike-' + name + '.png'), fullPage: false });
     }
     await mctx.close();
 

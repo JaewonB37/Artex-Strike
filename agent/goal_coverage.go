@@ -3,7 +3,7 @@ package agent
 import (
 	"strings"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // goalModule describes one vuln class explicitly named in a task goal, with the

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/honeyguard"
+	"github.com/JaewonB37/Artex-Strike/honeyguard"
 )
 
 // TemplatesDir는 템플릿 트리 위치(기본 실행 파일 옆 nuclei-templates/).

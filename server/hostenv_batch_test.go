@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/chu0119/pojun/hostd"
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hostd"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // startFakeHostd는 임시 unix socket에 최소 hostd 대역을 띄움:
@@ -57,7 +57,7 @@ func startFakeHostd(t *testing.T) string {
 // 사유와 함께 skipped. 중복 항목은 제거.
 func TestHostenvInstallBatch(t *testing.T) {
 	sock := startFakeHostd(t)
-	t.Setenv("POJUN_HOSTD_SOCKET", sock)
+	t.Setenv("ARTEX_HOSTD_SOCKET", sock)
 	s := &Server{}
 
 	body, _ := json.Marshal(map[string]any{
@@ -111,7 +111,7 @@ func TestHostenvInstallBatch(t *testing.T) {
 }
 
 func TestHostenvMirror(t *testing.T) {
-	t.Setenv("POJUN_HOSTD_SOCKET", startFakeHostd(t))
+	t.Setenv("ARTEX_HOSTD_SOCKET", startFakeHostd(t))
 	s := &Server{}
 	tool := hosttools.Tool{ID: "nmap", Kind: hosttools.KindApt}
 	_, code, err := s.forwardHostInstall(context.Background(), tool, "", hostd.InstallSources{APT: "tencent"})

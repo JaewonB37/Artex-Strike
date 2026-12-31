@@ -185,7 +185,7 @@ import type {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("pojun_token");
+  return localStorage.getItem("artex_strike_token");
 }
 
 export async function http<T>(path: string, init?: RequestInit): Promise<T> {
@@ -207,8 +207,8 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (r.status === 401) {
     if (typeof window !== "undefined") {
-      localStorage.removeItem("pojun_token");
-      document.cookie = "pojun_token=; path=/; max-age=0";
+      localStorage.removeItem("artex_strike_token");
+      document.cookie = "artex_strike_token=; path=/; max-age=0";
       window.location.href = withBase("/login");
     }
     throw new Error(tfNow("common.unauthorized", "권한 없음"));
@@ -253,7 +253,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 function mockReport(_task?: string): string {
   return tfNow(
     "lib.i001",
-    "# POJUN 침투 테스트 보고서 — Acme Corp\n\n## 개요\n- 범위: acme.com(www / admin / api / shop / vpn 서브도메인 포함)\n- 확인된 발견: 6건(고위험 3 · 중위험 3 · 저위험 2)\n- 엔진 모드: exploring\n\n## 주요 발견\n1. **[고] 관리자 기본 자격 증명** admin.acme.com admin/admin123 → 관리자 페이지 완전 장악 가능.\n2. **[고] SQL 인젝션** www.acme.com/search?q= → acme_prod 데이터베이스 조회 가능.\n3. **[고] IDOR** api.acme.com/v1/orders?id= → 타인 주문 조회 가능(전화번호/주소 포함).\n4. **[중] 반사형 XSS**, **.git 소스 노출**, **로그인 속도 제한 없음**.\n\n## 권고 사항\n- 관리자 비밀번호 강제 변경 + MFA 활성화, 기본 자격 증명 차단.\n- search 인터페이스 파라미터화, 출력 인코딩.\n- API에 객체 수준 인가 검사 추가(IDOR), 강력한 JWT 비밀 키로 교체.\n\n> (demo) 이 보고서는 mock 데이터로 생성되었으며 UI 데모 전용입니다.",
+    "# ARTEX 침투 테스트 보고서 — Acme Corp\n\n## 개요\n- 범위: acme.com(www / admin / api / shop / vpn 서브도메인 포함)\n- 확인된 발견: 6건(고위험 3 · 중위험 3 · 저위험 2)\n- 엔진 모드: exploring\n\n## 주요 발견\n1. **[고] 관리자 기본 자격 증명** admin.acme.com admin/admin123 → 관리자 페이지 완전 장악 가능.\n2. **[고] SQL 인젝션** www.acme.com/search?q= → acme_prod 데이터베이스 조회 가능.\n3. **[고] IDOR** api.acme.com/v1/orders?id= → 타인 주문 조회 가능(전화번호/주소 포함).\n4. **[중] 반사형 XSS**, **.git 소스 노출**, **로그인 속도 제한 없음**.\n\n## 권고 사항\n- 관리자 비밀번호 강제 변경 + MFA 활성화, 기본 자격 증명 차단.\n- search 인터페이스 파라미터화, 출력 인코딩.\n- API에 객체 수준 인가 검사 추가(IDOR), 강력한 JWT 비밀 키로 교체.\n\n> (demo) 이 보고서는 mock 데이터로 생성되었으며 UI 데모 전용입니다.",
   );
 }
 
@@ -1183,7 +1183,7 @@ export const api = {
       headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
     if (!r.ok) throw new Error(tfNow("lib.i007", "CA 다운로드 실패: {status}", { status: r.status }));
-    triggerBlobDownload(await r.blob(), "pojun-ca.pem");
+    triggerBlobDownload(await r.blob(), "artex-strike-ca.pem");
   },
   // Run a real "test" search with the given (or saved) config to verify it works.
   testWebSearch: (patch: {
@@ -1332,7 +1332,7 @@ export const api = {
       if (!r.ok) throw new Error(tfNow("lib.i009", "진단 번들 내보내기 실패: {status}", { status: r.status }));
       blob = await r.blob();
     }
-    triggerBlobDownload(blob, `pojun-diagnostics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.zip`);
+    triggerBlobDownload(blob, `artex-strike-diagnostics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.zip`);
   },
   vulnintelStatus: () => get<VulnIntelStatus>(`/vulnintel/status`),
   vulnintelSaveConfig: (payload: VulnIntelConfigPatch) => put<{ ok: boolean }>(`/vulnintel/config`, payload),
@@ -1360,7 +1360,7 @@ export const api = {
       summary: { available: string[]; missing: { name: string; install: string }[]; hint: string };
       deploy_mode: "docker" | "host";
     }>(`/tools/inventory`),
-  // 호스트 환경: 점검(원클릭 설치 가능 여부 포함) + 원클릭 설치(특권 도우미 pojun-hostd가 실행)
+  // 호스트 환경: 점검(원클릭 설치 가능 여부 포함) + 원클릭 설치(특권 도우미 artex-strike-hostd가 실행)
   hostenvStatus: () => get<HostenvStatus>(`/hostenv/status`),
   hostenvSaveSources: (sources: HostInstallSources) => put<HostInstallSources>(`/hostenv/sources`, sources),
   hostenvInstall: (id: string) => post<InstallJob>(`/hostenv/install`, { id }),

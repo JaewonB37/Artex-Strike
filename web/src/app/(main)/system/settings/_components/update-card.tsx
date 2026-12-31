@@ -34,7 +34,7 @@ const RESTART_TIMEOUT_MS = 180_000;
 
 const PROXY_SOURCE_LABEL: Record<string, string> = {
   update: tfNow("settings.i128", "업데이트 전용 프록시"),
-  env: tfNow("settings.i129", "환경 변수 POJUN_UPDATE_PROXY"),
+  env: tfNow("settings.i129", "환경 변수 ARTEX_UPDATE_PROXY"),
   install: tfNow("he.proxy", "설치 프록시"),
   global: tfNow("shell.egress.source.global", "전역 프록시"),
   direct: tfNow("shell.egress.source.direct", "직접 연결"),
@@ -143,7 +143,7 @@ export function UpdateCard() {
   // 버전 번호가 바뀔 때까지 /api/version(인증 필요)을 폴링한다.
   //
   // 판단 기준은 "연결됐다"가 아니라 "버전이 바뀌었다"여야 한다. 교체 중에 옛 버전이 잠깐 다시 뜨는데
-  // (그 실행은 pojun.new를 바꿔 넣고 바로 종료하는 역할만 함) 연결성만 보면 성공으로 오판한다.
+  // (그 실행은 artex-strike.new를 바꿔 넣고 바로 종료하는 역할만 함) 연결성만 보면 성공으로 오판한다.
   const waitForNewVersion = React.useCallback(async (baseline: { version: string; web_build: string }) => {
     setRestarting(true);
     // 두 기준선 모두 서버에서 가져와야 한다. 이 페이지 <meta>의 web_build를 기준선으로 쓰면 옛
@@ -180,7 +180,7 @@ export function UpdateCard() {
     toast.error(
       tfNow(
         "settings.i140",
-        "재시작 대기 시간 초과. 이번 업데이트가 HTTPS를 켰다면 https:// 주소로 확인; 아니면 백엔드 로그 확인 또는 pojun이 start.sh / start.bat로 시작됐는지 확인.",
+        "재시작 대기 시간 초과. 이번 업데이트가 HTTPS를 켰다면 https:// 주소로 확인; 아니면 백엔드 로그 확인 또는 artex-strike이 start.sh / start.bat로 시작됐는지 확인.",
       ),
     );
   }, []);
@@ -510,7 +510,7 @@ export function UpdateCard() {
           )}
           <p className="text-muted-foreground text-xs">
             {tfNow("settings.i515", "버전 확인, 전체 패키지 다운로드 및 호스트 후속 업그레이드에만 사용됩니다. 작업의 대상 트래픽 콘센트는 변경되지 않습니다. 또한 사용 가능")}{" "}
-            <code>POJUN_UPDATE_PROXY</code> {tfNow("settings.i516", "환경 변수로 제공.")}
+            <code>ARTEX_UPDATE_PROXY</code> {tfNow("settings.i516", "환경 변수로 제공.")}
           </p>
         </div>
 
@@ -624,7 +624,7 @@ export function UpdateCard() {
           <Link href="/system/hostenv#install-proxy-settings" className="underline underline-offset-4">
             {tfNow("settings.i525", "호스팅 환경 → 설치대행")}
           </Link>
-          {tfNow("settings.i526", "\" (또는")} <code>POJUN_INSTALL_PROXY</code> {tfNow("settings.i527", "공급). 글로벌 에이전트는 설치된 에이전트가 구성되지 않은 경우에 사용되며, 둘 다 구성되지 않은 경우에는 직접 연결됩니다.")}
+          {tfNow("settings.i526", "\" (또는")} <code>ARTEX_INSTALL_PROXY</code> {tfNow("settings.i527", "공급). 글로벌 에이전트는 설치된 에이전트가 구성되지 않은 경우에 사용되며, 둘 다 구성되지 않은 경우에는 직접 연결됩니다.")}
           {info?.mode === "docker" &&
             tfNow(
               "settings.i165",
@@ -660,7 +660,7 @@ export function UpdateCard() {
             {tfNow("settings.i534", "Docker 아래의 업데이트는 프로그램 자체만 교체하며, 극작가/nmap 및 이미지의 기타 도구 체인은 업데이트하지 않습니다.")}
             <span className="font-mono"> docker compose up -d </span>
             {tfNow("settings.i535", "컨테이너를 다시 빌드한 후에는 이미지와 함께 제공되는 버전이 반환됩니다. 이미지를 함께 업그레이드해야 한다면 그렇게 하세요.")}
-            <span className="font-mono"> docker compose pull pojun &amp;&amp; docker compose up -d pojun</span>。
+            <span className="font-mono"> docker compose pull artex-strike &amp;&amp; docker compose up -d artex_strike</span>。
           </p>
         )}
 
@@ -708,7 +708,7 @@ export function UpdateCard() {
 
         <p className="text-muted-foreground text-xs">
           {tfNow("settings.i538", "원클릭 업데이트는 데몬 스크립트에 따라 프로그램을 다시 시작합니다. 통과해주세요")} <span className="font-mono">start.sh</span>{tfNow("settings.i539", "(Windows에서는")}
-          <span className="font-mono"> start.bat</span>{tfNow("settings.i540", ") POJUN을 시작합니다. 포준본체를 직접 실행하면 프로그램 종료 후 자동으로 풀업되지 않습니다.")}
+          <span className="font-mono"> start.bat</span>{tfNow("settings.i540", ") ARTEX을 시작합니다. 포준본체를 직접 실행하면 프로그램 종료 후 자동으로 풀업되지 않습니다.")}
         </p>
       </CardContent>
     </Card>

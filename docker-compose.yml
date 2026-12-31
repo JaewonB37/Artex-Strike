@@ -15,49 +15,49 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pojun}
+      POSTGRES_USER: ${POSTGRES_USER:-artex_strike}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD를 설정해야 한다}
-      POSTGRES_DB: ${POSTGRES_DB:-pojun}
+      POSTGRES_DB: ${POSTGRES_DB:-artex_strike}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pojun} -d ${POSTGRES_DB:-pojun}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-artex_strike} -d ${POSTGRES_DB:-artex_strike}"]
       interval: 5s
       timeout: 3s
       retries: 10
     restart: unless-stopped
 
-  pojun:
+  artex-strike:
     # 이미지는 GHCR과 Docker Hub 두 레지스트리에 배포되며 기본값은 GHCR(릴리스 워크플로가 반드시 푸시)이다.
-    # 다른 레지스트리를 사용하려면 POJUN_IMAGE로 재정의한다.
-    image: ${POJUN_IMAGE:-ghcr.io/jaewonb37/artex-strike}:${POJUN_TAG:-latest}
+    # 다른 레지스트리를 사용하려면 ARTEX_IMAGE로 재정의한다.
+    image: ${ARTEX_IMAGE:-ghcr.io/jaewonb37/artex-strike}:${ARTEX_TAG:-latest}
     # docker compose up -d --build는 아래 GitHub 저장소의 main을 받아 빌드한다(이미지 내부에서 프런트엔드 내보내기 + Go 빌드 수행).
-    # 로컬에서 수정한 소스로 빌드하려면 POJUN_BUILD_CONTEXT=. 을 지정한다.
+    # 로컬에서 수정한 소스로 빌드하려면 ARTEX_BUILD_CONTEXT=. 을 지정한다.
     # --build를 생략하면 위 image의 릴리스 버전을 pull하고, 배포된 이미지가 없으면 소스 빌드로 넘어간다.
     build:
-      context: ${POJUN_BUILD_CONTEXT:-https://github.com/JaewonB37/Artex-Strike.git#main}
+      context: ${ARTEX_BUILD_CONTEXT:-https://github.com/JaewonB37/Artex-Strike.git#main}
       dockerfile: Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      POJUN_PG_DSN: postgres://${POSTGRES_USER:-pojun}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pojun}?sslmode=disable
+      ARTEX_PG_DSN: postgres://${POSTGRES_USER:-artex_strike}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-artex_strike}?sslmode=disable
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      POJUN_LLM_PROVIDER: ${POJUN_LLM_PROVIDER:-}
-      POJUN_LLM_MODEL: ${POJUN_LLM_MODEL:-}
-      POJUN_LLM_BASE_URL: ${POJUN_LLM_BASE_URL:-}
-      POJUN_LLM_PROXY: ${POJUN_LLM_PROXY:-}
+      ARTEX_LLM_PROVIDER: ${ARTEX_LLM_PROVIDER:-}
+      ARTEX_LLM_MODEL: ${ARTEX_LLM_MODEL:-}
+      ARTEX_LLM_BASE_URL: ${ARTEX_LLM_BASE_URL:-}
+      ARTEX_LLM_PROXY: ${ARTEX_LLM_PROXY:-}
       # 업데이트 전용 프록시: 버전 확인/전체 패키지 다운로드/hostd 연동 업그레이드에만 적용되며 대상 트래픽 출구는 바꾸지 않는다.
       # 비워 두면 「설치 프록시 → 전역 프록시 → 직접 연결」 순으로 폴백한다.
-      POJUN_UPDATE_PROXY: ${POJUN_UPDATE_PROXY:-}
+      ARTEX_UPDATE_PROXY: ${ARTEX_UPDATE_PROXY:-}
       # JWT 서명 키를 컨테이너 재빌드 후에도 유지해 콘솔 로그인 세션을 보존한다.
-      POJUN_KEY_DIR: /app/secrets
+      ARTEX_KEY_DIR: /app/secrets
     ports:
       # 기본값은 로컬 전용: 콘솔이 호스트에서 명령을 실행할 수 있으므로 외부 노출은 명시적 선택이어야 한다.
-      # LAN 직접 연결: POJUN_BIND_IP=0.0.0.0 docker compose up -d (권장하지 않으며 HTTPS 리버스 프록시 우선).
+      # LAN 직접 연결: ARTEX_BIND_IP=0.0.0.0 docker compose up -d (권장하지 않으며 HTTPS 리버스 프록시 우선).
       # 컨테이너 내부는 여전히 0.0.0.0:8787(이미지 CMD)을 수신하며, 여기서는 호스트 측 게시 주소만 제한한다.
-      - "${POJUN_BIND_IP:-127.0.0.1}:8787:8787"
+      - "${ARTEX_BIND_IP:-127.0.0.1}:8787:8787"
       - "127.0.0.1:8788:8788"
       # 리버스 셸 포트 매핑(필요 시 개방): 컨테이너 내부 MSF/listener 수신 포트를 호스트에 매핑해야
       # agent가 reverse shell을 수신할 수 있다. 예시(주석 해제 후 필요에 맞게 수정):
@@ -66,7 +66,7 @@ services:
       # 데이터 디렉터리(jwt.key, SQLite 등 포함)를 프로젝트 루트의 data/에 바인드 마운트해
       # 호스트에서 직접 확인/백업할 수 있으며 컨테이너를 재생성해도 데이터가 유지된다.
       - ./data:/app/data
-      - pojun-secrets:/app/secrets
+      - artex-strike-secrets:/app/secrets
       # 프로젝트 루트의 skills를 컨테이너에 마운트한다(이미지 내장 /app/skills 덮어쓰기).
       # skill 수정 시 이미지를 다시 빌드할 필요 없이 컨테이너가 호스트 파일을 바로 읽는다.
       - ./skills:/app/skills
@@ -82,4 +82,4 @@ services:
 
 volumes:
   pgdata:
-  pojun-secrets:
+  artex-strike-secrets:

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 func TestDefaultListenAddrIsLoopback(t *testing.T) {

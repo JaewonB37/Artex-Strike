@@ -5,7 +5,7 @@ const currentYear = new Date().getFullYear();
 //
 // 주의: 여기에는 더 이상 version이 없다. 손으로 적은 2.2.0은 바이너리 버전과도 프런트엔드 빌드 세대와도 무관한데
 // 페이지에서 "버전"으로 받아들여져 문제 해결을 그르쳤다. 서버 버전은 /api/version, 프런트엔드 세대는
-// <meta name="pojun-build">을 쓴다.
+// <meta name="artex-strike-build">을 쓴다.
 export const APP_CONFIG = {
   name: "Artex Strike",
   copyright: `© ${currentYear}, Artex Strike.`,

@@ -20,7 +20,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // timeoutBudgetLabel renders the task's wall-clock budget for humans.

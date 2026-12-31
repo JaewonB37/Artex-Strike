@@ -86,7 +86,7 @@ func TestIdentityOpenReadOnlyRejectsWrites(t *testing.T) {
 
 func TestIdentityScanLeavesIndexUntouched(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("a.example.com", "GET", "/x", nil, []byte("pojun")))
+	tr.record(newFlow("a.example.com", "GET", "/x", nil, []byte("artex-strike")))
 	if _, err := tr.DB().Exec(`PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
 		t.Fatalf("checkpoint: %v", err)
 	}
@@ -159,7 +159,7 @@ func identityDataVersion(t *testing.T, path string) int64 {
 
 func TestIdentityCanaryHits(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("a.example.com", "GET", "/a", nil, []byte(`{"note":"pojun"}`)))
+	tr.record(newFlow("a.example.com", "GET", "/a", nil, []byte(`{"note":"artex-strike"}`)))
 	tr.record(newFlow("b.example.com", "GET", "/b", nil, []byte(`traffic_search bind_finding_traffic`)))
 	tr.record(newFlow("c.example.com", "GET", "/c", nil, []byte(`sqlmap/1.8`)))
 	tr.Close()
@@ -186,7 +186,7 @@ func TestIdentityCanaryHits(t *testing.T) {
 
 func TestIdentityCleanTrafficZeroFindings(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("clean.example.com", "GET", "/1", nil, []byte("pojunk Pojunior")))
+	tr.record(newFlow("clean.example.com", "GET", "/1", nil, []byte("artex-strikek Artex Strikeior")))
 	tr.record(newFlow("clean.example.com", "GET", "/2", nil, []byte(`{"ua":"Mozilla/5.0 Chrome/131.0.0.0"}`)))
 	tr.record(newFlow("clean.example.com", "GET", "/3", nil, []byte(`single traffic_search mention`)))
 	tr.Close()
@@ -196,7 +196,7 @@ func TestIdentityCleanTrafficZeroFindings(t *testing.T) {
 		t.Fatalf("正常流量产生 %d 个 finding：%+v", rep.FindingsTotal, rep.Findings)
 	}
 	if rep.Lists["A"].Hits != 0 {
-		t.Fatalf("pojunk/Pojunior 误命中 A：%d", rep.Lists["A"].Hits)
+		t.Fatalf("artex-strikek/Artex Strikeior 误命中 A：%d", rep.Lists["A"].Hits)
 	}
 	if rep.Lists["B"].Hits != 1 {
 		t.Fatalf("单个 B 应只记 1 次命中，实际 %d", rep.Lists["B"].Hits)
@@ -220,7 +220,7 @@ func TestIdentityBCooccurrencePromotes(t *testing.T) {
 
 func TestIdentityCoverageClosure(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("cov.example.com", "GET", "/body", nil, []byte("pojun")))
+	tr.record(newFlow("cov.example.com", "GET", "/body", nil, []byte("artex-strike")))
 	tr.record(newFlow("cov.example.com", "GET", "/empty", nil, nil))
 	tr.record(newFlow("cov.example.com", "GET", "/204", nil, nil, withStatus(204)))
 	tr.record(newFlow("cov.example.com", "GET", "/304", nil, nil, withStatus(304)))
@@ -261,7 +261,7 @@ func TestIdentityCoverageClosure(t *testing.T) {
 
 func TestIdentityBlobPrecedenceAndDeepMarker(t *testing.T) {
 	tr, dir := openTraffic(t)
-	big := append([]byte(strings.Repeat("x", 100*1024)), []byte(" pojun ")...)
+	big := append([]byte(strings.Repeat("x", 100*1024)), []byte(" artex-strike ")...)
 	big = append(big, []byte(strings.Repeat("y", 200*1024))...)
 	tr.record(newFlow("blob.example.com", "GET", "/big", nil, big))
 	id := onlyExchangeID(t, tr)
@@ -273,7 +273,7 @@ func TestIdentityBlobPrecedenceAndDeepMarker(t *testing.T) {
 	if blob == "" {
 		t.Fatal("大正文应 spill 到 blob")
 	}
-	if strings.Contains(string(inline), "pojun") {
+	if strings.Contains(string(inline), "artex-strike") {
 		t.Fatal("inline 预览不应包含 100KiB 处的 marker")
 	}
 	tr.Close()
@@ -292,7 +292,7 @@ func TestIdentityBlobPrecedenceAndDeepMarker(t *testing.T) {
 
 func TestIdentityMaxBodyBytesTruncation(t *testing.T) {
 	tr, dir := openTraffic(t)
-	big := append([]byte(strings.Repeat("x", 100*1024)), []byte(" pojun ")...)
+	big := append([]byte(strings.Repeat("x", 100*1024)), []byte(" artex-strike ")...)
 	big = append(big, []byte(strings.Repeat("y", 200*1024))...)
 	tr.record(newFlow("trunc.example.com", "GET", "/big", nil, big))
 	tr.Close()
@@ -311,7 +311,7 @@ func TestIdentityMaxBodyBytesTruncation(t *testing.T) {
 
 func TestIdentityBinaryBodySkipped(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("bin.example.com", "GET", "/b", nil, []byte("pojun\x00traffic_search"), withRespType("application/octet-stream")))
+	tr.record(newFlow("bin.example.com", "GET", "/b", nil, []byte("artex-strike\x00traffic_search"), withRespType("application/octet-stream")))
 	tr.Close()
 
 	rep := idscanRun(t, dir, IdentityScanOptions{Tiers: []string{"A", "B", "C"}})
@@ -325,26 +325,26 @@ func TestIdentityBinaryBodySkipped(t *testing.T) {
 
 func TestIdentityCaseFoldAndDuplicateTerms(t *testing.T) {
 	dup := []byte(`{"version":"t","mode":"replace","terms":[
-		{"id":"a","list":"A","pattern":"pojun","boundary":true},
-		{"id":"b","list":"A","pattern":"POJUN"}]}`)
+		{"id":"a","list":"A","pattern":"artex","boundary":true},
+		{"id":"b","list":"A","pattern":"ARTEX"}]}`)
 	if _, err := parseLexicon(dup); err == nil {
 		t.Fatal("大小写折叠后的重复 pattern 应被拒绝")
 	}
 
 	lex, err := parseLexicon([]byte(`{"version":"t","mode":"replace","terms":[
-		{"id":"A-test","list":"A","pattern":"pojun","boundary":true}]}`))
+		{"id":"A-test","list":"A","pattern":"artex","boundary":true}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("case.example.com", "GET", "/1", nil, []byte("POJUN_WORKER_CHAT")))
-	tr.record(newFlow("case.example.com", "GET", "/2", nil, []byte("pojunk")))
-	tr.record(newFlow("case.example.com", "GET", "/3", nil, []byte("Pojunior")))
+	tr.record(newFlow("case.example.com", "GET", "/1", nil, []byte("ARTEX_WORKER_CHAT")))
+	tr.record(newFlow("case.example.com", "GET", "/2", nil, []byte("artexk")))
+	tr.record(newFlow("case.example.com", "GET", "/3", nil, []byte("Artexior")))
 	tr.Close()
 
 	rep := idscanRun(t, dir, IdentityScanOptions{Lexicon: lex})
 	if rep.Lists["A"].Hits != 1 {
-		t.Fatalf("A 命中 %d，期望仅 POJUN_WORKER_CHAT 1 次", rep.Lists["A"].Hits)
+		t.Fatalf("A 命中 %d，期望仅 ARTEX_WORKER_CHAT 1 次", rep.Lists["A"].Hits)
 	}
 }
 
@@ -403,9 +403,9 @@ func TestIdentityRenderSampleMasksSecrets(t *testing.T) {
 
 func TestIdentityTaskMapAggregation(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("a.example.com", "GET", "/a", nil, []byte("pojun")))
-	tr.record(newFlow("b.example.com", "GET", "/b", nil, []byte("pojun")))
-	tr.record(newFlow("c.example.com", "GET", "/c", nil, []byte("pojun")))
+	tr.record(newFlow("a.example.com", "GET", "/a", nil, []byte("artex-strike")))
+	tr.record(newFlow("b.example.com", "GET", "/b", nil, []byte("artex-strike")))
+	tr.record(newFlow("c.example.com", "GET", "/c", nil, []byte("artex-strike")))
 	tr.Close()
 
 	rep := idscanRun(t, dir, IdentityScanOptions{
@@ -432,7 +432,7 @@ func TestIdentityTaskMapAggregation(t *testing.T) {
 func TestIdentityKeysetPaginationAndLimit(t *testing.T) {
 	tr, dir := openTraffic(t)
 	for i := 0; i < 25; i++ {
-		tr.record(newFlow("page.example.com", "GET", "/"+string(rune('a'+i)), nil, []byte("pojun")))
+		tr.record(newFlow("page.example.com", "GET", "/"+string(rune('a'+i)), nil, []byte("artex-strike")))
 	}
 	tr.Close()
 
@@ -486,13 +486,13 @@ func TestIdentityResolvePaths(t *testing.T) {
 
 func TestIdentityAllowlistSuppresses(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("allow.example.com", "GET", "/", nil, []byte("pojun")))
+	tr.record(newFlow("allow.example.com", "GET", "/", nil, []byte("artex-strike")))
 	tr.Close()
 
 	rep := idscanRun(t, dir, IdentityScanOptions{
 		Tiers: []string{"A"},
 		Allowlist: &IdentityAllowlist{Rules: []IdentityAllowRule{{
-			TermID: "A-brand-pojun", Host: "allow.example.com", Reason: "operator-owned domain",
+			TermID: "A-brand-artex-strike", Host: "allow.example.com", Reason: "operator-owned domain",
 		}}},
 	})
 	if rep.Lists["A"].Hits != 0 || rep.FindingsTotal != 0 {
@@ -505,7 +505,7 @@ func TestIdentityAllowlistSuppresses(t *testing.T) {
 
 func TestIdentityContextCancel(t *testing.T) {
 	tr, dir := openTraffic(t)
-	tr.record(newFlow("cancel.example.com", "GET", "/", nil, []byte("pojun")))
+	tr.record(newFlow("cancel.example.com", "GET", "/", nil, []byte("artex-strike")))
 	tr.Close()
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -520,7 +520,7 @@ func TestIdentityContextCancel(t *testing.T) {
 
 func FuzzIdentityLexiconParse(f *testing.F) {
 	f.Add([]byte(`{"version":"x","terms":[]}`))
-	f.Add([]byte(`{"version":"x","mode":"replace","terms":[{"id":"a","list":"A","pattern":"pojun","boundary":true}]}`))
+	f.Add([]byte(`{"version":"x","mode":"replace","terms":[{"id":"a","list":"A","pattern":"artex-strike","boundary":true}]}`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		_, _ = parseLexicon(raw)
 	})

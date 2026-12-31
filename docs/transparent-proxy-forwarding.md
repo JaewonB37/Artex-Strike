@@ -3,13 +3,13 @@
 > 적용 버전: v0.4.126+ (본 기능은 PR을 통해 병합됨). 설계는 ARTEX-CC의
 > `traffic/socks5.go`(RFC 1928 SOCKS5, 722줄 / 21개 함수)와 `traffic/transparent.go`
 > (SO_ORIGINAL_DST 투명 포워딩, 419줄 / 13개 함수)에서 포팅되었습니다. 원 저장소 코드는
-> 완성되어 있었으나 호출부(caller)가 없었습니다. 본 기능은 해당 설계를 참고하여 Pojun egress
-> 경로에 맞게 재구현하고 배선했습니다(단순 복사가 아니라 네이밍, 로그, 설정을 Pojun 관례에
+> 완성되어 있었으나 호출부(caller)가 없었습니다. 본 기능은 해당 설계를 참고하여 Artex Strike egress
+> 경로에 맞게 재구현하고 배선했습니다(단순 복사가 아니라 네이밍, 로그, 설정을 Artex Strike 관례에
 > 맞추었으며 원격 DNS 해석과 업스트림 체인을 추가했습니다).
 
 ## 1. 해결하려는 문제
 
-Pojun의 기존 `EGRESS_PROXY` 메커니즘은 「프록시를 인식하는」 HTTP 계열 트래픽만 제어할 수 있었습니다.
+Artex Strike의 기존 `EGRESS_PROXY` 메커니즘은 「프록시를 인식하는」 HTTP 계열 트래픽만 제어할 수 있었습니다.
 
 | 트래픽 유형 | 기존 동작 | 본 기능 적용 후 |
 |---|---|---|
@@ -41,7 +41,7 @@ Pojun의 기존 `EGRESS_PROXY` 메커니즘은 「프록시를 인식하는」 H
 로컬 SOCKS5 서버   127.0.0.1:1080   socks5.go (루프백 전용, socks5h 시맨틱)
       │
 Raw TCP (nmap 하프오픈 등)
-      │ iptables -t nat OUTPUT -j POJUN_TPROXY → REDIRECT
+      │ iptables -t nat OUTPUT -j ARTEX_TPROXY → REDIRECT
       ▼
 투명 TCP 리스너    127.0.0.1:1081   tproxy_*.go (SO_ORIGINAL_DST로 원본 목적지 복원)
       │
@@ -60,7 +60,7 @@ DNS 포워더         127.0.0.1:1053   dnsproxy.go (UDP→TCP DNS 패킷 전달)
 
 루프 방지 3중 설계(중요):
 
-1. `POJUN_TPROXY` 체인의 첫 번째 규칙 `-d 127.0.0.0/8 -j RETURN`: 플랫폼 자체 및 업스트림 체인
+1. `ARTEX_TPROXY` 체인의 첫 번째 규칙 `-d 127.0.0.0/8 -j RETURN`: 플랫폼 자체 및 업스트림 체인
    다이얼링(업스트림이 루프백 mihomo인 경우)이 영향을 받지 않도록 합니다.
 2. 업스트림이 리터럴 IP인 경우 `-d <업스트림IP> -j RETURN`을 자동 생성하여 체인 다이얼링이 자기 자신으로
    되돌아오지 않게 합니다.
@@ -101,26 +101,26 @@ DNS 포워더         127.0.0.1:1053   dnsproxy.go (UDP→TCP DNS 패킷 전달)
 `buildRedirectRules` 생성 로직 참고, 단위 테스트로 검증됨). 기본 리스너 기준 규칙은 다음과 같습니다.
 
 ```bash
-iptables -t nat -N POJUN_TPROXY
-iptables -t nat -A POJUN_TPROXY -d 127.0.0.0/8 -j RETURN
+iptables -t nat -N ARTEX_TPROXY
+iptables -t nat -A ARTEX_TPROXY -d 127.0.0.0/8 -j RETURN
 # 예외 대역 (필요에 따라 조정)
-iptables -t nat -A POJUN_TPROXY -d 10.0.0.0/8 -j RETURN
-iptables -t nat -A POJUN_TPROXY -d 172.16.0.0/12 -j RETURN
-iptables -t nat -A POJUN_TPROXY -d 192.168.0.0/16 -j RETURN
+iptables -t nat -A ARTEX_TPROXY -d 10.0.0.0/8 -j RETURN
+iptables -t nat -A ARTEX_TPROXY -d 172.16.0.0/12 -j RETURN
+iptables -t nat -A ARTEX_TPROXY -d 192.168.0.0/16 -j RETURN
 # Raw TCP → 투명 리스너 (nmap 하프오픈도 우회 불가)
-iptables -t nat -A POJUN_TPROXY -p tcp -j REDIRECT --to-ports 1081
+iptables -t nat -A ARTEX_TPROXY -p tcp -j REDIRECT --to-ports 1081
 # DNS → 로컬 포워더 (체인 경유 TCP DNS 원격 해석)
-iptables -t nat -A POJUN_TPROXY -p udp --dport 53 -j REDIRECT --to-ports 1053
+iptables -t nat -A ARTEX_TPROXY -p udp --dport 53 -j REDIRECT --to-ports 1053
 # OUTPUT 체인 1번 위치에 삽입 (Docker 등 자체 체인보다 우선)
-iptables -t nat -I OUTPUT 1 -j POJUN_TPROXY
+iptables -t nat -I OUTPUT 1 -j ARTEX_TPROXY
 ```
 
 정리:
 
 ```bash
-iptables -t nat -D OUTPUT -j POJUN_TPROXY
-iptables -t nat -F POJUN_TPROXY
-iptables -t nat -X POJUN_TPROXY
+iptables -t nat -D OUTPUT -j ARTEX_TPROXY
+iptables -t nat -F ARTEX_TPROXY
+iptables -t nat -X ARTEX_TPROXY
 ```
 
 ## 5. 선택적 하드닝: agent 프로세스를 「프록시만 통과 가능한」 netns에 격리
@@ -134,21 +134,21 @@ agent 프로세스를 독립된 네트워크 네임스페이스에 배치하면 
    `ip_forward` 설정 포함):
 
 ```bash
-ip netns add pojun-agent
+ip netns add artex-strike-agent
 ip link add veth-po0 type veth peer name veth-po1
-ip link set veth-po1 netns pojun-agent
+ip link set veth-po1 netns artex-strike-agent
 ip addr add 10.99.0.1/24 dev veth-po0
-ip netns exec pojun-agent ip addr add 10.99.0.2/24 dev veth-po1
+ip netns exec artex-strike-agent ip addr add 10.99.0.2/24 dev veth-po1
 ip link set veth-po0 up
-ip netns exec pojun-agent ip link set veth-po1 up
-ip netns exec pojun-agent ip link set lo up
-ip netns exec pojun-agent ip route add default via 10.99.0.1
+ip netns exec artex-strike-agent ip link set veth-po1 up
+ip netns exec artex-strike-agent ip link set lo up
+ip netns exec artex-strike-agent ip route add default via 10.99.0.1
 sysctl -w net.ipv4.ip_forward=1
 ```
 
-3. `netns: "pojun-agent"` + `apply_iptables: true`로 설정하면 규칙이
-   `ip netns exec pojun-agent iptables …`를 통해 해당 netns의 OUTPUT 체인에 적용됩니다.
-4. agent 측 실행: `ip netns exec pojun-agent <cmd>…`. netns 내부의 어떤 프로세스도 raw TCP/DNS로
+3. `netns: "artex-strike-agent"` + `apply_iptables: true`로 설정하면 규칙이
+   `ip netns exec artex-strike-agent iptables …`를 통해 해당 netns의 OUTPUT 체인에 적용됩니다.
+4. agent 측 실행: `ip netns exec artex-strike-agent <cmd>…`. netns 내부의 어떤 프로세스도 raw TCP/DNS로
    프록시 체인을 우회할 수 없습니다.
 
 ## 6. 플랫폼 호환성
@@ -186,14 +186,14 @@ Linux 전용 로직은 모두 `egress/tproxy_linux.go`(`//go:build linux`)에 �
    ```
 4. **fail-closed 검증 (핵심 인수 항목)**:
    ```bash
-   iptables -t nat -D OUTPUT -j POJUN_TPROXY   # 강제 가로채기 해제 (또는 플랫폼 중지)
+   iptables -t nat -D OUTPUT -j ARTEX_TPROXY   # 강제 가로채기 해제 (또는 플랫폼 중지)
    nmap -sS -Pn -p 80 <외부 타깃>               # 기대: 모두 실패/타임아웃 (SYN이 타깃에 도달하지 않음)
    dig example.com                             # 기대: 해석 실패
    curl -x socks5h://127.0.0.1:1080 https://example.com  # 기대: 실패 (센티넬, 직접 연결 안 함)
-   iptables -t nat -I OUTPUT 1 -j POJUN_TPROXY # 복구
+   iptables -t nat -I OUTPUT 1 -j ARTEX_TPROXY # 복구
    ```
    강제 가로채기를 해제한 뒤에도 nmap/DNS가 직접 연결에 성공한다면 규칙 삽입 위치나 예외 대역 설정이 잘못된
-   것이므로 `iptables -t nat -L OUTPUT -n -v`와 `POJUN_TPROXY` 체인의 패킷 카운터를 점검하십시오.
+   것이므로 `iptables -t nat -L OUTPUT -n -v`와 `ARTEX_TPROXY` 체인의 패킷 카운터를 점검하십시오.
 
 ## 8. 기존 출구 메커니즘과의 관계
 

@@ -7,7 +7,7 @@
 #   (KeepAlive) → /api/health 200 → 멱등 재실행(업그레이드 경로에서 데이터 유지).
 #
 # 범위 제외: LibreOffice cask(약 400MB 다운로드, 안내만 하고 미설치), 침투 테스트 도구 체인,
-# pojun-hostd(macOS에서는 원래 미지원). 이 내용은 문서에 사실대로 명시한다.
+# artex-strike-hostd(macOS에서는 원래 미지원). 이 내용은 문서에 사실대로 명시한다.
 #
 # runner는 macos-15(ARM) 사용: macos-14는 GitHub에서 지원 종료됨(label 사용 불가).
 # 버전은 기본적으로 최신 Release를 스모크 테스트한다(-y 비대화형 모드 사용).
@@ -35,7 +35,7 @@ jobs:
     env:
       # latest 변동으로 인한 비재현성을 피하기 위해 명시적인 배포 버전으로 고정한다.
       # darwin 패키지는 v0.4.66부터 포함된다.
-      POJUN_SMOKE_VERSION: v0.4.66
+      ARTEX_SMOKE_VERSION: v0.4.66
     steps:
       - uses: actions/checkout@v5
 
@@ -50,7 +50,7 @@ jobs:
       - name: Run install.sh (macOS / binary / non-interactive)
         run: |
           set -o pipefail
-          bash install.sh --mode=binary -y --version="$POJUN_SMOKE_VERSION" 2>&1 | tee /tmp/install.log
+          bash install.sh --mode=binary -y --version="$ARTEX_SMOKE_VERSION" 2>&1 | tee /tmp/install.log
           rc=$?
           echo "install.sh pipeline exit code: $rc"
           echo "── install.log 전체 끝부분 ──"
@@ -58,7 +58,7 @@ jobs:
           # 스크립트의 조용한 성능 저하/폴백을 막기 위해 핵심 마일스톤이 출력에 포함되어야 한다
           grep -q "PostgreSQL 준비 완료" /tmp/install.log
           grep -q "SHA256 검증 통과" /tmp/install.log
-          grep -q "데이터베이스 pojun 준비 완료" /tmp/install.log
+          grep -q "데이터베이스 artex-strike 준비 완료" /tmp/install.log
           grep -q "launchd 서비스 등록 완료" /tmp/install.log
           # 진단: macOS runner에서 UTF-8 grep이 원인 불명으로 실패한 적이 있어 실패 시 실제 바이트를 덤프한다
           grep -q "서비스 준비 완료" /tmp/install.log || {
@@ -75,21 +75,21 @@ jobs:
         run: |
           set -e
           # launchd 서비스 실행 중 확인
-          launchctl print "gui/$(id -u)/com.pojun" | grep -q "state = running" \
-            || launchctl print "gui/$(id -u)/com.pojun" | grep -E "pid = [0-9]+"
+          launchctl print "gui/$(id -u)/com.artex-strike" | grep -q "state = running" \
+            || launchctl print "gui/$(id -u)/com.artex-strike" | grep -E "pid = [0-9]+"
           # 헬스 체크
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/health)
-          [ "$code" = "200" ] || { echo "health=$code"; tail -50 ~/pojun/pojun.launchd.log; exit 1; }
+          [ "$code" = "200" ] || { echo "health=$code"; tail -50 ~/artex_strike/artex_strike.launchd.log; exit 1; }
           echo "health 200 OK"
           # DB 역할과 데이터베이스 확인(psql은 기본적으로 사용자와 같은 이름의 DB에 접속하며, runner 사용자에는 동명 DB가 없음)
           PGBIN="$(brew --prefix)/opt/postgresql@16/bin"
-          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='pojun'" | grep -q 1
-          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='pojun'" | grep -q 1
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='artex_strike'" | grep -q 1
+          "$PGBIN/psql" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='artex_strike'" | grep -q 1
           # config.json 권한 확인
-          [ "$(stat -f '%Lp' ~/pojun/config.json)" = "600" ]
+          [ "$(stat -f '%Lp' ~/artex_strike/config.json)" = "600" ]
           # 바인딩 단언: plist는 반드시 -addr을 명시적으로 전달해야 하며 루프백만 리슨해야 한다.
           # 구 plist가 -addr을 전달하지 않으면 start.sh가 구 바이너리 기본값인 :8787(전체 인터페이스)을 사용한다.
-          args=$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments' ~/Library/LaunchAgents/com.pojun.plist)
+          args=$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments' ~/Library/LaunchAgents/com.artex-strike.plist)
           echo "$args" | grep -q -- '-addr'
           echo "$args" | grep -q '127.0.0.1:8787'
           lsof -nP -iTCP:8787 -sTCP:LISTEN | grep -q '127.0.0.1:8787'
@@ -99,10 +99,10 @@ jobs:
       - name: Verify idempotent re-run (upgrade path)
         run: |
           # 2차 실행 = 인플레이스 업그레이드: config.json과 데이터베이스가 그대로 유지되어야 한다
-          md5_before=$(md5 -q ~/pojun/config.json)
-          bash install.sh --mode=binary -y --version="$POJUN_SMOKE_VERSION" >/tmp/reinstall.log 2>&1
+          md5_before=$(md5 -q ~/artex_strike/config.json)
+          bash install.sh --mode=binary -y --version="$ARTEX_SMOKE_VERSION" >/tmp/reinstall.log 2>&1
           grep -q "기존 config.json 유지" /tmp/reinstall.log
-          md5_after=$(md5 -q ~/pojun/config.json)
+          md5_after=$(md5 -q ~/artex_strike/config.json)
           [ "$md5_before" = "$md5_after" ] || { echo "config.json이 덮어씌워졌다!"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/health)
           [ "$code" = "200" ] || { echo "reinstall health=$code"; exit 1; }
@@ -110,8 +110,8 @@ jobs:
 
       - name: Verify KeepAlive (kill process, launchd revives)
         run: |
-          # KeepAlive 동작 검증: pojun 프로세스를 종료하면 launchd + start.sh가 다시 살려야 한다
-          pkill -x pojun || true
+          # KeepAlive 동작 검증: artex-strike 프로세스를 종료하면 launchd + start.sh가 다시 살려야 한다
+          pkill -x artex-strike || true
           sleep 15
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8787/api/health)
           [ "$code" = "200" ] || { echo "after kill health=$code"; exit 1; }
@@ -123,4 +123,4 @@ jobs:
           echo "── install.log tail ──"
           tail -20 /tmp/install.log 2>/dev/null || true
           echo "── launchd log tail ──"
-          tail -20 ~/pojun/pojun.launchd.log 2>/dev/null || true
+          tail -20 ~/artex_strike/artex_strike.launchd.log 2>/dev/null || true

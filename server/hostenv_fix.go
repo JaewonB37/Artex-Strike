@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // AI 환경 수리(issue #104 두 번째 항목): 호스트 환경 페이지의 「AI 진단 수리」 버튼 하나로 hostfix

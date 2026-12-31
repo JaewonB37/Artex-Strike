@@ -2,7 +2,7 @@
 # Docker 이미지 내장 도구 설치 (빌드 단계 실행, docker/install-tools.sh).
 #
 # 바이너리 배포의 install.sh --with-tools 도구 세트와 일치시킵니다.
-# Docker 환경에는 pojun-hostd 원클릭 설치가 없으므로(권한 도우미는 systemd 배포 전용),
+# Docker 환경에는 artex-strike-hostd 원클릭 설치가 없으므로(권한 도우미는 systemd 배포 전용),
 # 호스트 환경 '점검' 페이지에 표시되는 도구를 이미지에 미리 포함해야 누락으로 표시되지 않습니다.
 #
 # 차이점 (--with-tools 대비):

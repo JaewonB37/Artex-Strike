@@ -19,11 +19,26 @@ const (
 	defaultKNVDNoticeRSS = "https://knvd.krcert.or.kr/rss/security/notice"
 )
 
+// kisaKVEPredicate는 KISA/KrCERT(KVE/KNVD) 관련 레코드를 식별하는 공통 SQL 술어다.
+// status 집계(status.go)와 PoC 큐 선정(sync.go)이 어긋나지 않도록 한곳에서 정의한다.
+//
+// 포함 근거:
+//   - source='knvd' / cve_id LIKE 'KVE-%' / description LIKE '[KISA KNVD]%' : KNVD RSS 직수집분.
+//   - refs LIKE '%krcert.or.kr%' : KrCERT/KNVD 참조(knvd.krcert.or.kr ⊂ krcert.or.kr 이므로 함께 포함).
+//   - refs LIKE '%boho.or.kr%' : 구 KISA 도메인(boho). KISA가 국제 CNA로 발급한 국내 SW CVE가
+//     KVE- 대신 CVE- 번호로 NVD에 등록되며 이 ref를 다는 경우가 많아, RSS 외 과거분을 집계에 포함한다.
+//
+// 이전에는 '%knvd.krcert.or.kr%'만 매칭해 boho.or.kr/비-knvd krcert.or.kr ref만 가진 KISA 발급 CVE가
+// 누락됐다(KVE 집계가 RSS 직수집분 수준으로만 보이던 원인 중 하나).
+const kisaKVEPredicate = `(source='knvd' OR cve_id LIKE 'KVE-%' OR description LIKE '[KISA KNVD]%' ` +
+	`OR refs::text LIKE '%krcert.or.kr%' OR refs::text LIKE '%boho.or.kr%' ` +
+	`OR cna LIKE '%krcert.or.kr%')`
+
 var (
-	knvdIDRe   = regexp.MustCompile(`(?i)\b(KVE|CVE)-\d{4}-\d{4,7}\b`)
-	knvdPocRe  = regexp.MustCompile(`https?://(?:github\.com/[^\s<>"'\)\]]+|(?:www\.)?exploit-db\.com/exploits/\d+)`)
-	htmlTagRe  = regexp.MustCompile(`<[^>]+>`)
-	multiSpRe  = regexp.MustCompile(`\s+`)
+	knvdIDRe  = regexp.MustCompile(`(?i)\b(KVE|CVE)-\d{4}-\d{4,7}\b`)
+	knvdPocRe = regexp.MustCompile(`https?://(?:github\.com/[^\s<>"'\)\]]+|(?:www\.)?exploit-db\.com/exploits/\d+)`)
+	htmlTagRe = regexp.MustCompile(`<[^>]+>`)
+	multiSpRe = regexp.MustCompile(`\s+`)
 )
 
 // KNVDItem은 KISA KNVD RSS 피드에서 추출한 취약점/공지 1건.

@@ -214,13 +214,13 @@ func shortID(s string) string {
 var reToolBlocked = regexp.MustCompile(`(?i)\b(403|forbidden|waf|blocked|rate.?limit|429|captcha|denied|too many requests)\b`)
 
 // platformBlockMarker는 플랫폼 차단 메시지의 고정 접두사다(guard.systemBlockMessage 참고).
-// 이것이 나타남 = 이번 호출을 POJUN 자신이 막았다는 뜻으로, 대상 측 WAF와는 별개다.
-const platformBlockMarker = "【POJUN 플랫폼 관리·비대상 방어】"
+// 이것이 나타남 = 이번 호출을 ARTEX 자신이 막았다는 뜻으로, 대상 측 WAF와는 별개다.
+const platformBlockMarker = "【ARTEX 플랫폼 관리·비대상 방어】"
 
 // classifyToolResult는 도구 결과를 분류 라벨 하나로 압축한다.
 //
 // 의미 계층이 다르니 섞지 말 것:
-//   - blocked: 플랫폼 **자신이** 이번 호출을 막았다. 판단 기준은 POJUN의 고정 접두사이며 정확하고 신뢰할 수 있다.
+//   - blocked: 플랫폼 **자신이** 이번 호출을 막았다. 판단 기준은 ARTEX의 고정 접두사이며 정확하고 신뢰할 수 있다.
 //     (PreToolUse 줄이 BLOCKED로 표시하므로 여기는 폴백이다. 이론상 차단된 호출에는 post 줄이 없다.)
 //   - waf: 출력에 WAF/403/denied 표현이 나옴. **Bash에만 적용한다**. Bash는 대상을 공격하는 도구이므로
 //     명령 출력의 403은 대상에게 막혔다는 뜻이며, planner가 원인을 귀속하는 데 유용한 신호다.

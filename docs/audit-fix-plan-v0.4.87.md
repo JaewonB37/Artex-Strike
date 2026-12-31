@@ -29,7 +29,7 @@
 - `jobLifecycleMu.RLock()`을 `Lock()`으로 상향: 동일 이름의 「기존 읽기→기존 종료→시작→등록」 전 구간 상호 배제
 - 테스트: 2개 goroutine이 동일 이름으로 `job_start` 동시 호출 → 생존 프로세스 1개, meta 1개, 정리 시 종료 가능 확인
 
-### B2: `server/auth.go` + `cmd/pojun/main.go`
+### B2: `server/auth.go` + `cmd/artex-strike/main.go`
 - `ensureSetupToken(dataDir)` 신규 추가: 비밀번호 미초기화 시 `<dataDir>/setup-token` (0600) 보장
 - `authInit`에서 `X-Setup-Token` 일치 요구; 성공 후 파일 삭제; 비밀번호 기설정 시 403 유지
 - 테스트: 토큰 없음 거부 / 토큰 포함 성공 및 파일 삭제 / 기설정 후 403
@@ -52,7 +52,7 @@
 ## 검증
 
 1. 항목별 신규 단위 테스트(`mihomo`/`poc_scaffold`/`jobs`/`auth`/`server`/`agent`)
-2. 전체 회귀 테스트: `go build/vet` + `go test -p 1 ./db ./agent ./server ./guard ./intercept ./mihomo ./egress ./vault ./traffic`(`pojun_ci` 재생성) + `tsc`
+2. 전체 회귀 테스트: `go build/vet` + `go test -p 1 ./db ./agent ./server ./guard ./intercept ./mihomo ./egress ./vault ./traffic`(`artex_strike_ci` 재생성) + `tsc`
 3. Kali 실기 검증:
    - Windows 로컬 임시 인스턴스: `auth/init` 토큰 없음 403 → 토큰 포함 200 및 파일 삭제 → 기설정 후 403
    - Kali: `listeners`가 포함된 YAML로 `mihomo start` → 디스크 저장 설정에 `listeners` 없음 확인

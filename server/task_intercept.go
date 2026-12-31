@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 작업 수준 자산 차단/허용 규칙의 CRUD. 규칙은 task_id에 귀속되며 그 작업에만 적용:

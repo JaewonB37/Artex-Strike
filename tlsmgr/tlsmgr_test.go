@@ -29,7 +29,7 @@ func newTestManager(t *testing.T) *Manager {
 	// t.TempDir()을 쓰지 않는다: Windows에서 RemoveAll이 백신/인덱싱 서비스의 일시적 핸들과
 	// 경쟁해 간헐적으로 "The directory is not empty"가 발생한다(본 패키지 구현과는 무관하며 단독 실행 시 항상 통과하고,
 	// 이 저장소의 다른 검증된 동종 flaky와 같다). 여기서는 best-effort 정리로 바꾼다.
-	dir, err := os.MkdirTemp("", "pojun-tls-test-")
+	dir, err := os.MkdirTemp("", "artex-strike-tls-test-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}

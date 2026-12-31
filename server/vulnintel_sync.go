@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/vulnintel"
+	"github.com/JaewonB37/Artex-Strike/vulnintel"
 )
 
 // 취약점 인텔의 설정 가능 항목(settings).

@@ -42,7 +42,7 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
       key: "username",
       label: tfNow("ntf.slack.username", "표시 이름 (선택)"),
       kind: "text",
-      placeholder: "Pojun",
+      placeholder: "Artex Strike",
     },
     {
       key: "channel",
@@ -62,7 +62,7 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
       key: "username",
       label: tfNow("ntf.discord.username", "표시 이름 (선택)"),
       kind: "text",
-      placeholder: "Pojun",
+      placeholder: "Artex Strike",
     },
   ],
   teams: [
@@ -133,7 +133,7 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
     },
     { key: "username", label: tfNow("ntf.i027", "계정"), kind: "text" },
     { key: "password", label: tfNow("ntf.i028", "비밀번호 / 인증 코드"), kind: "password" },
-    { key: "from", label: tfNow("ntf.i029", "보낸 사람"), kind: "text", placeholder: "pojun@example.com" },
+    { key: "from", label: tfNow("ntf.i029", "보낸 사람"), kind: "text", placeholder: "artex-strike@example.com" },
     { key: "to", label: tfNow("ntf.i030", "받는 사람"), kind: "list", help: tfNow("ntf.i031", "여러 주소는 쉼표로 구분") },
     {
       key: "tls",

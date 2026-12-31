@@ -5,8 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 작업 마무리 게이트(7묶음 A1, 내부판 v0.12.71 장점): 타임아웃 아닌 마무리 때 실행 중 worker에는

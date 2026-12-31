@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // S0: HTTP 요청은 보내기 전에 범위 판정. 범위 밖 호스트는 바로 거부(더는 사후 경고 아님).

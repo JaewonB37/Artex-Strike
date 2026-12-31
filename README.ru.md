@@ -19,11 +19,11 @@
 
 **Монолит на Go** · **Фронтенд Next.js (встроен в бинарник)** · **PostgreSQL** · **Мультиагентное автономное выполнение** · **Полная цепочка доказательств**
 
-📦 [Установка одной командой](#быстрый-старт) · 🧠 [Одно-скилловая версия pojun-skill](https://github.com/chu0119/pojun-skill) — методология платформы одним скиллом для любого AI-агента
+📦 [Установка одной командой](#быстрый-старт) · 🧠 [Одно-скилловая версия artex-strike-skill](https://github.com/JaewonB37/Artex-Strike-skill) — методология платформы одним скиллом для любого AI-агента
 
 📊 **Полевая база (реальный авторизованный проект, Kali)**: 12 задач · 56 000+ вызовов инструментов · **295 подтверждённых уязвимостей** (28 критических / 140 высоких) — полностью без присмотра
 
-<img src="screenshots/ru/pojun-dashboard.png" width="860" alt="Artex Strike — оперативная обстановка"/>
+<img src="screenshots/ru/artex-strike-dashboard.png" width="860" alt="Artex Strike — оперативная обстановка"/>
 
 <sub>↑ Оперативная консоль · интерфейс на 한국어 / English / 日本語 / Русский / 中文 (синтетические демо-данные, см. [Интерфейс](#интерфейс))</sub>
 
@@ -64,7 +64,7 @@ curl -fsSL https://github.com/JaewonB37/Artex-Strike/releases/latest/download/in
 **Windows / Docker (инструменты в образе, нулевая установка на хост):**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
 cp .env.example .env    # минимум — задать POSTGRES_PASSWORD
 # Windows (Docker Desktop, WSL2):
 docker compose -f docker-compose.yml -f docker-compose.windows.yml up -d
@@ -183,57 +183,57 @@ docker compose up -d
 
 | Оперативный обзор: ожидающие находки, проблемные задачи, токены, активность — на одном экране | Список задач: статусы, прогресс целей, распределение находок, воркеры |
 | :---: | :---: |
-| ![Обзор](screenshots/ru/pojun-dashboard.png) | ![Задачи](screenshots/ru/pojun-tasks.png) |
+| ![Обзор](screenshots/ru/artex-strike-dashboard.png) | ![Задачи](screenshots/ru/artex-strike-tasks.png) |
 
 **Выполнение задач и человек в контуре**
 
 | Консоль задачи: рассуждения planner и сессии worker в реальном времени | Обзор задачи: статус целей, квитанция канала, Program Profile, учётные данные |
 | :---: | :---: |
-| ![Консоль задачи](screenshots/ru/pojun-task-detail.png) | ![Обзор задачи](screenshots/ru/pojun-task-overview.png) |
+| ![Консоль задачи](screenshots/ru/artex-strike-task-detail.png) | ![Обзор задачи](screenshots/ru/artex-strike-task-overview.png) |
 
 | Граф покрытия активов: протестировано/нет и пробелы покрытия, force-directed | Находки по задачам: статистика по критичности, принадлежность, регрессия/углубление |
 | :---: | :---: |
-| ![Покрытие](screenshots/ru/pojun-task-coverage.png) | ![Находки](screenshots/ru/pojun-findings.png) |
+| ![Покрытие](screenshots/ru/artex-strike-task-coverage.png) | ![Находки](screenshots/ru/artex-strike-findings.png) |
 
 **Находки, доказательства и red team**
 
 | Детали находки: резюме, команды воспроизведения, PoC, статус-карта, экспорт Word | Глобальный трафик: каждый HTTP(S)-обмен сохранён по-запросно |
 | :---: | :---: |
-| ![Детали находки](screenshots/ru/pojun-finding-detail.png) | ![Трафик](screenshots/ru/pojun-traffic.png) |
+| ![Детали находки](screenshots/ru/artex-strike-finding-detail.png) | ![Трафик](screenshots/ru/artex-strike-traffic.png) |
 
 | Нативный C2: слушатели, одобрение имплантов, консоль задач, режимы канала | Глобальные активы: компании / корневые домены / IP / поддомены / приложения / сервисы / эндпоинты |
 | :---: | :---: |
-| ![C2](screenshots/ru/pojun-c2.png) | ![Активы](screenshots/ru/pojun-assets.png) |
+| ![C2](screenshots/ru/artex-strike-c2.png) | ![Активы](screenshots/ru/artex-strike-assets.png) |
 
 **Конфигурация платформы и качество**
 
 | Intel по уязвимостям: потоки NVD / KEV / GHSA / PoC, оценки EPSS, уровень синхронизации | Скиллы: методологии, рейтинг вызовов, алерты промахов |
 | :---: | :---: |
-| ![Intel](screenshots/ru/pojun-vulnintel.png) | ![Скиллы](screenshots/ru/pojun-skills.png) |
+| ![Intel](screenshots/ru/artex-strike-vulnintel.png) | ![Скиллы](screenshots/ru/artex-strike-skills.png) |
 
 | MCP: пресеты, видимость по агентам, health-check и задержка | Агенты: встроенные роли + свои, модель/скиллы/MCP/инструменты на роль |
 | :---: | :---: |
-| ![MCP](screenshots/ru/pojun-mcp.png) | ![Агенты](screenshots/ru/pojun-agents.png) |
+| ![MCP](screenshots/ru/artex-strike-mcp.png) | ![Агенты](screenshots/ru/artex-strike-agents.png) |
 
 | Модели и маршрутизация: ротация каналов, предохранитель, failover, квоты | Среда хоста: проверка 92 инструментов, прокси установки и зеркала, установка в один клик |
 | :---: | :---: |
-| ![Модели](screenshots/ru/pojun-llm.png) | ![Среда хоста](screenshots/ru/pojun-hostenv.png) |
+| ![Модели](screenshots/ru/artex-strike-llm.png) | ![Среда хоста](screenshots/ru/artex-strike-hostenv.png) |
 
 | Настройки: укрепление безопасности, удержание уведомлений, язык интерфейса (5) | Вход: язык выбирается при первой установке — 5 языков из коробки |
 | :---: | :---: |
-| ![Настройки](screenshots/ru/pojun-settings.png) | ![Вход](screenshots/ru/pojun-login.png) |
+| ![Настройки](screenshots/ru/artex-strike-settings.png) | ![Вход](screenshots/ru/artex-strike-login.png) |
 
 | Чат и совместная работа: вопросы по задаче, разовый анализ, контекст нескольких сессий | Состояние egress: формы записывающего прокси / пула / глобального / прямого и вердикт об утечке |
 | :---: | :---: |
-| ![Чат](screenshots/ru/pojun-chat.png) | ![Состояние egress](screenshots/ru/pojun-egress.png) |
+| ![Чат](screenshots/ru/artex-strike-chat.png) | ![Состояние egress](screenshots/ru/artex-strike-egress.png) |
 
 | Конфигурация Shodan/Censys MCP: бесплатный InternetDB, ротация API-ключей, проверка связи | Системные журналы: поток событий движка/сервисов для аудита и диагностики |
 | :---: | :---: |
-| — | ![Системные журналы](screenshots/ru/pojun-logs.png) |
+| — | ![Системные журналы](screenshots/ru/artex-strike-logs.png) |
 
 | Расширенные настройки: инъекция ограничений / мягкий бюджет интентов / пик-вэл планирование / сжатие / эксперименты — по необходимости | Мобильный: чат / задачи / настройки при 390px |
 | :---: | :---: |
-| ![Расширенные настройки](screenshots/ru/pojun-settings-advanced.png) | ![Мобильный](screenshots/ru/pojun-mobile-chat.png) |
+| ![Расширенные настройки](screenshots/ru/artex-strike-settings-advanced.png) | ![Мобильный](screenshots/ru/artex-strike-mobile-chat.png) |
 
 ---
 
@@ -286,7 +286,7 @@ docker compose up -d
 
 ## Архитектура
 
-**Монолит на Go** (`cmd/pojun`): HTTP-сервер + планировщик движка + MITM-прокси + выполнение инструментов.
+**Монолит на Go** (`cmd/artex-strike`): HTTP-сервер + планировщик движка + MITM-прокси + выполнение инструментов.
 **Фронтенд Next.js** (`web/`): статический экспорт, встраивается через `go:embed`, раздаётся тем же бинарником.
 **PostgreSQL**: единственное хранилище; двухграфовая модель (активы × исследование) со сшивкой якорями.
 
@@ -347,24 +347,24 @@ curl -fsSL .../install.sh | sudo bash -s -- --mode=docker
 ```
 
 Идемпотентно: повторный запуск — обновление на месте; config.json / jwt.key / данные не
-затрагиваются. Удаление: `systemctl disable --now pojun pojun-hostd && rm -rf /opt/pojun`.
+затрагиваются. Удаление: `systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike`.
 
 **Способ 2 — Docker Compose (опубликованные образы):**
 
 ```bash
-git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git pojun && cd pojun
-cp .env.example .env      # минимум — POSTGRES_PASSWORD; POJUN_TAG фиксирует версию
+git clone --depth 1 https://github.com/JaewonB37/Artex-Strike.git artex-strike && cd artex-strike
+cp .env.example .env      # минимум — POSTGRES_PASSWORD; ARTEX_TAG фиксирует версию
 docker compose up -d      # → http://127.0.0.1:8787
 ```
 
-Образ `ghcr.io/jaewonb37/artex-strike`, amd64/arm64, `POJUN_TAG` по умолчанию `latest`; набор
+Образ `ghcr.io/jaewonb37/artex-strike`, amd64/arm64, `ARTEX_TAG` по умолчанию `latest`; набор
 инструментов — в образе (тот же, что `--with-tools`). Данные — в `./data`, БД — в томе
 `pgdata`. Обновление: `docker compose pull && docker compose up -d`. Для Windows —
 override `-f docker-compose.windows.yml` (named volume; порты 4444-4450 предмаппированы;
 режим C2 — `manual` с LAN-IP хоста).
 
 **Способ 3 — готовые пакеты (Linux / macOS, amd64 и arm64):** скачайте
-`pojun-<версия>-<ос>-<арх>.zip` (+SHA256SUMS) из
+`artex-strike-<версия>-<ос>-<арх>.zip` (+SHA256SUMS) из
 [Releases](https://github.com/JaewonB37/Artex-Strike/releases), затем:
 
 ```bash
@@ -379,8 +379,8 @@ cp config.example.json config.json   # заполните подключение
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o pojun ./cmd/pojun
-CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # опционально (Linux)
+CGO_ENABLED=0 go build -tags embedui -o artex-strike ./cmd/artex-strike
+CGO_ENABLED=0 go build -o artex-strike-hostd ./cmd/artex-strike-hostd   # опционально (Linux)
 ./start.sh
 ```
 
@@ -391,18 +391,18 @@ CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # опциональн
 
 **Обновления**: «Обновить в один клик» в настройках: загрузка → проверка SHA256 →
 смоук → атомарная подмена → автоматический откат при сбое. Данные не трогаются,
-миграции схемы идемпотентны. Прокси только для обновлений (`POJUN_UPDATE_PROXY` или
+миграции схемы идемпотентны. Прокси только для обновлений (`ARTEX_UPDATE_PROXY` или
 в настройках) действует на проверку версий и загрузку пакетов — никогда на трафик задач.
 
 ---
 
 ## Шпаргалка по конфигурации
 
-**База данных** (`config.json` или `POJUN_PG_DSN`):
+**База данных** (`config.json` или `ARTEX_PG_DSN`):
 
 ```json
-{ "database": { "host": "127.0.0.1", "port": 5432, "user": "pojun",
-                "password": "…", "dbname": "pojun", "sslmode": "disable" } }
+{ "database": { "host": "127.0.0.1", "port": 5432, "user": "artex-strike",
+                "password": "…", "dbname": "artex-strike", "sslmode": "disable" } }
 ```
 
 **LLM**: переменные `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` как fallback; многоканальность
@@ -418,7 +418,7 @@ CGO_ENABLED=0 go build -o pojun-hostd ./cmd/pojun-hostd   # опциональн
 неупомянутый трафик старше N дней; dry-run; набор защиты читается из снапшотов
 доказательств / регрессий / таймлайна находок / графа — fail-closed.
 
-**Видимость инструментов (опционально)**: `POJUN_TOOL_VISIBILITY_LIMIT`
+**Видимость инструментов (опционально)**: `ARTEX_TOOL_VISIBILITY_LIMIT`
 (по умолчанию 0 = выкл) ограничивает число injected-схем; остальные — через BM25 +
 deferred tools.
 
@@ -571,7 +571,7 @@ Issue и PR приветствуются: исправления и докуме
 система скиллов, экономия контекста, оценка и регрессия; кодовой связи с оригиналом
 больше нет.
 
-Этот репозиторий — изменённый форк [chu0119/Pojun](https://github.com/chu0119/Pojun) с корейской локализацией; описанную выше работу выполнил его мейнтейнер.
+Этот репозиторий — изменённый форк [JaewonB37/Artex-Strike](https://github.com/JaewonB37/Artex-Strike) с корейской локализацией; описанную выше работу выполнил его мейнтейнер.
 
 ---
 

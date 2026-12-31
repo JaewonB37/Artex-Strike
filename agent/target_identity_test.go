@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/agent/validators"
+	"github.com/JaewonB37/Artex-Strike/agent/validators"
 )
 
 // brandTokens는 **target-facing 산출물**에 나오면 안 되는 플랫폼/능력 식별자.
@@ -21,7 +21,7 @@ import (
 // 범위는 일부러 target-facing과 모델이 보는 산출물로 한정하며 **전 저장소를 안 훑음**: 로그, 오류 문구,
 // CLI 이름, 보고서 내보내기, GitHub/GHSA 등 제3자에게 보내는 UA는 대상 아님 — 대상에
 // 닿지 않거나 스스로 신원을 밝히는 것이 오히려 정상이고 유익하다. 오탐하는 lint는 결국 꺼진다.
-var brandTokens = []string{"pojun", "破军", "spa-api-recon"}
+var brandTokens = []string{"artex-strike", "破军", "spa-api-recon"}
 
 func assertNoBrand(t *testing.T, what, body string) {
 	t.Helper()

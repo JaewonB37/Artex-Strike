@@ -32,21 +32,21 @@
 - **문제**: 테스트 프로세스에 격리 게이트가 전혀 없어 스키마 마이그레이션+seed+패키지 간 DELETE 정리가 운영 DB에 직접 실행됨
 - **근본 원인**: DSN 해석이 운영 단일 경로뿐이며 테스트 전용 진입점이 없음
 - **영향**: 개발/운영 동일 호스트 환경에서 테스트 실행 즉시 운영 데이터 오조작 발생
-- **수정**(`e1975b40`): `config.TestPostgresDSN`/`db.TestDSN` 신설(`POJUN_TEST_PG_DSN`/`POJUN_PG_DSN`만 허용, `config.json` 절대 미참조); 36개 테스트 파일 전환; TestMain 센티넬 `POJUN_TEST_NO_CONFIG_DSN=1`로 `NewManager` 런타임 경로에서도 폴백 차단
-- **리스크/호환성**: CI와 `devtest.sh`는 이미 `POJUN_PG_DSN`을 설정하므로 영향 없음; 신규 환경은 `POJUN_TEST_PG_DSN` 1줄 설정 필요
+- **수정**(`e1975b40`): `config.TestPostgresDSN`/`db.TestDSN` 신설(`ARTEX_TEST_PG_DSN`/`ARTEX_PG_DSN`만 허용, `config.json` 절대 미참조); 36개 테스트 파일 전환; TestMain 센티넬 `ARTEX_TEST_NO_CONFIG_DSN=1`로 `NewManager` 런타임 경로에서도 폴백 차단
+- **리스크/호환성**: CI와 `devtest.sh`는 이미 `ARTEX_PG_DSN`을 설정하므로 영향 없음; 신규 환경은 `ARTEX_TEST_PG_DSN` 1줄 설정 필요
 - **검증**: `TestPostgresDSNNoConfigFallback` 회귀 테스트(PASS); 신규 DB 5개 패키지 `-p 1` 전체 통과
 - **롤백**: `revert e1975b40`
 
 ### P1-02 Windows Docker 백업에서 데이터베이스 볼륨 누락(PJ-002)
 - **대상**: `docker-compose.windows.yml:14-15`, `docs/deployment-manual.md`(구:164), `README.md`(구:1117)
-- **문제**: 백업 명령이 `pojun-data` 앱 볼륨만 백업하고 `pgdata`(전체 태스크/취약점 발견/설정의 실제 저장소) 백업 경로가 전혀 없음. Linux 매뉴얼 목록에도 `config.json`/`jwt.key` 누락(`jwt.key` 유실 = 전체 세션 토큰 무효화, `server/auth.go:52-59`)
+- **문제**: 백업 명령이 `artex-strike-data` 앱 볼륨만 백업하고 `pgdata`(전체 태스크/취약점 발견/설정의 실제 저장소) 백업 경로가 전혀 없음. Linux 매뉴얼 목록에도 `config.json`/`jwt.key` 누락(`jwt.key` 유실 = 전체 세션 토큰 무효화, `server/auth.go:52-59`)
 - **수정**(`fd6cde8f`): `scripts/backup-windows.ps1`(볼륨 핫 카피 대신 컨테이너 내 `pg_dump`로 DB 덤프 + 양 볼륨 패키징 + `SHA256SUMS` 자가 검증); 매뉴얼/README 동기화
 - **검증**: 스크립트 Parser 구문 검사 통과; Linux 측 `backup.sh`는 격리 테스트 DB에서 실전 훈련 통과(06/07 참조)
 - **롤백**: `revert fd6cde8f`(기존 명령은 git 이력에 보존)
 
 ### P1-03 백업 실패 시 성공 오판 가능 + DB명 구버전 하드코딩(PJ-003)
 - **대상**: `docs/deployment-manual.md`(구:205-227)
-- **문제**: `pg_dump artex | gzip`에 `pipefail`이 없어 도중 실패해도 오류를 내지 않음; DB명이 `artex`로 하드코딩되어 신규 설치 DB(`pojun`)에서 그대로 실행 시 실패; 검증도 `tar -tzf|wc -l`뿐이며 저장소 전체에 복구 훈련 자료 부재
+- **문제**: `pg_dump artex | gzip`에 `pipefail`이 없어 도중 실패해도 오류를 내지 않음; DB명이 `artex`로 하드코딩되어 신규 설치 DB(`artex-strike`)에서 그대로 실행 시 실패; 검증도 `tar -tzf|wc -l`뿐이며 저장소 전체에 복구 훈련 자료 부재
 - **수정**(`fd6cde8f`): `backup.sh`에 `set -euo pipefail` + 덤프 비어있지 않음/생성 테이블 수≥1 검증 + `SHA256SUMS` 재읽기 자가 검증 + 비정상 종료 코드 적용; `restore.sh` 선검증(실패 시 1바이트도 변경 안 함); 배포 매뉴얼에 §1b 복구 및 훈련 요건 신설
 - **검증**: 격리 환경 실전 backup→restore 훈련 완료(06 보고서 §2 훈련 기록)
 
@@ -58,8 +58,8 @@
 
 ### P1-05 `devtest.ps1` 환경 변수명 무효화(N-CI-1)
 - **대상**: `scripts/devtest.ps1:3,23-25,32,69`
-- **문제**: `$env:ARTEX_PG_DSN`을 설정하지만 Go 측은 `POJUN_PG_DSN`만 인식(ARTEX→Pojun 개명 잔재) — Windows 로컬 전체 테스트가 계속 조용히 거짓 통과되거나 `config.json`에 오연결됨
-- **수정**(`e1975b40`): `POJUN_TEST_PG_DSN`으로 변경, 컨테이너/DB명을 bash 버전과 일치시킴(`pojun-devtest-pg`/`pojun_ci`); Parser 구문 검사 통과
+- **문제**: `$env:ARTEX_PG_DSN`을 설정하지만 Go 측은 `ARTEX_PG_DSN`만 인식(ARTEX→Artex Strike 개명 잔재) — Windows 로컬 전체 테스트가 계속 조용히 거짓 통과되거나 `config.json`에 오연결됨
+- **수정**(`e1975b40`): `ARTEX_TEST_PG_DSN`으로 변경, 컨테이너/DB명을 bash 버전과 일치시킴(`artex-strike-devtest-pg`/`artex_strike_ci`); Parser 구문 검사 통과
 
 ### P1-06 배포 매뉴얼 운영 명령에 구버전 명칭 잔존(PJ-008)
 - **대상**: `docs/deployment-manual.md` 24곳(`systemctl`/`journalctl`/`psql`/`chown`/`ALTER ROLE`/`rolname`/사용자명 ARTEX/로그인 예시)
@@ -104,10 +104,10 @@
 | P3-01 | release Go 버전 하드코딩 드리프트 | `release.yml:46` `"1.26"` vs `go.mod` `1.26.11` | ✅ 수정 완료(`bb098799`) |
 | P3-02 | `SHA256SUMS`에 `install.sh` 자체 미포함 | `release.yml:133-135` | 등록 완료(TLS를 주 신뢰 앵커로 사용) |
 | P3-03 | `truncate` 계열 14곳 중복 구현 | `agent/toollog.go:197` 등 증거 목록 참조 | 기술 부채 |
-| P3-04 | `pojun-maint`의 `loadDSN`과 `config.PostgresDSN` 수동 동기화 | `cmd/pojun-maint/main.go:180` | 기술 부채 |
+| P3-04 | `artex-strike-maint`의 `loadDSN`과 `config.PostgresDSN` 수동 동기화 | `cmd/artex-strike-maint/main.go:180` | 기술 부채 |
 | P3-05 | `fmtTime` 15곳 중복 및 동작 불일치 | `findings/detail/page.tsx:158` 등 | 기술 부채 |
 | P3-06 | `/api/version` 4곳 중복 요청 + `api.ts` 우회 직접 `fetch` | `update-card.tsx:87` 등 | 기술 부채 |
-| P3-07 | compose 4444-4450 전체 인터페이스 바인딩(windows/macos) + `pojun` 서비스 healthcheck 부재 | `docker-compose.windows.yml:32` | 등록 완료 |
+| P3-07 | compose 4444-4450 전체 인터페이스 바인딩(windows/macos) + `artex-strike` 서비스 healthcheck 부재 | `docker-compose.windows.yml:32` | 등록 완료 |
 | P3-08 | 로그 로테이션 부재 / launchd 단일 파일 고정 / `hostd` 유닛 `StartLimit` 부재 | `install.sh:1537-1538`, `:1616-1673` | 기술 부채(08 §6) |
 
 ## 6. 통계

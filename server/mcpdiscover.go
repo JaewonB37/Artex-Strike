@@ -14,9 +14,9 @@ import (
 
 	"github.com/Autumn-27/norma/mcp"
 	actool "github.com/Autumn-27/norma/tool"
-	"github.com/chu0119/pojun/agent"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/mcphttp"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/mcphttp"
 )
 
 // mcpHealthCheckTimeout은 MCP 하나의 시작/수동 건강 검사 상한. 첫 npx 패키지 받기가 느릴 수 있어

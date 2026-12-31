@@ -10,14 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/vault"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/vault"
 )
 
 func TestWebshellCreateExecAudit(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {
@@ -70,9 +70,9 @@ func TestWebshellCreateExecAudit(t *testing.T) {
 // v0.9.66: WebShell 대상이 자체 서명 인증서/IP 인증서(IP SAN 없음)를 사용할 때도 실행 가능해야 한다.
 // 재현: IP로 접근하는 HTTPS 대상이 x509: doesn't contain any IP SANs를 반환한다.
 func TestWebshellExecSelfSignedTLS(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {
@@ -120,9 +120,9 @@ func TestWebshellExecSelfSignedTLS(t *testing.T) {
 // 회귀(로컬 타깃 실측): 활성 확인이 HTTP 200을 반환하지만 응답에 확인 마커가 없으면 last_error가 비어 있지 않으며,
 // 반드시 "연결 끊김"으로 계산해야 한다. 기존 구현은 last_status만 보고 200을 반환하는 가짜 shell을 생존으로 집계해 대장 통계가 부풀려졌다.
 func TestWebshellAliveRequiresProbeMarker(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {
@@ -188,9 +188,9 @@ func TestWebshellAliveRequiresProbeMarker(t *testing.T) {
 // 회귀(로컬 타깃 실측): GET형 shell은 {cmd}가 URL에만 있고 body_template이 비어 있는데,
 // 생성 API가 일괄적으로 body_template에 플레이스홀더를 요구해 이런 shell을 등록할 수 없었다.
 func TestWebshellCreateGETURLTemplate(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN 未设置")
+		t.Skip("ARTEX_PG_DSN 未设置")
 	}
 	pg, err := db.Open(dsn)
 	if err != nil {

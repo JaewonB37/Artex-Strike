@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // Read-only LLM route projection. Two independent layers are shown side by side

@@ -43,9 +43,9 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/honeyguard"
-	"github.com/chu0119/pojun/opsec"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/honeyguard"
+	"github.com/JaewonB37/Artex-Strike/opsec"
 )
 
 // targetScopeError는 요청을 보내기 전에 'task_scope 안에 있는지'를 엄격히 검사한다.

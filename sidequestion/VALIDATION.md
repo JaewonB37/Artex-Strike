@@ -32,7 +32,7 @@
 | TypeScript 및 프로덕션 빌드 | 통과 | `npx tsc --noEmit`, `npm run build` |
 | 신규 프론트엔드 모듈 Biome | 통과 | `biome check`, 신규 모듈 3개 |
 
-별도의 일회용 데이터베이스에 `POJUN_PG_DSN`을 설정한 뒤 자동화 검사를 재현할 수 있다(프로덕션 DB를 지정하지 않는다):
+별도의 일회용 데이터베이스에 `ARTEX_PG_DSN`을 설정한 뒤 자동화 검사를 재현할 수 있다(프로덕션 DB를 지정하지 않는다):
 
 ```sh
 go test -race ./agent ./db ./server ./sidequestion ./llmrec ./llmpool \

@@ -1,7 +1,7 @@
-# Domain suffixes always allowed for the POJUN container (a suffix covers all subdomains).
+# Domain suffixes always allowed for the ARTEX container (a suffix covers all subdomains).
 # Resolved IPs are added to the allowlist automatically.
 # 작업 범위 연동: lists/scope-domains.txt는 scripts/egress_guard_sync.sh가 PostgreSQL
-# task_scope 테이블에서 자동 생성한다. 본 파일에는 「주요 도구 사이트 + Pojun 플랫폼 자체 의존성」만 두며 각 항목에 용도를 주석으로 기재한다.
+# task_scope 테이블에서 자동 생성한다. 본 파일에는 「주요 도구 사이트 + Artex Strike 플랫폼 자체 의존성」만 두며 각 항목에 용도를 주석으로 기재한다.
 # 리로드: scripts/egress_guard_sync.sh(SIGUSR1 핫 리로드) 또는 docker compose restart egress-guard
 
 # --- LLM providers(실제 사용하는 공급자에 따라 가감) ---
@@ -9,9 +9,9 @@ api.deepseek.com         # DeepSeek 공식 API
 api.anthropic.com        # Anthropic Claude API
 api.openai.com           # OpenAI API
 
-# --- Pojun 업데이트 경로(selfupdate: 버전 확인 + 전체 패키지 다운로드 + hostd 연동 업그레이드) ---
+# --- Artex Strike 업데이트 경로(selfupdate: 버전 확인 + 전체 패키지 다운로드 + hostd 연동 업그레이드) ---
 github.com               # GitHub 메인/release 리다이렉트, nuclei-templates의 git clone 소스
-api.github.com           # release 메타데이터(pojun / nuclei / sing-box 버전 조회에 사용)
+api.github.com           # release 메타데이터(artex-strike / nuclei / sing-box 버전 조회에 사용)
 objects.githubusercontent.com   # GitHub release 아티팩트 실제 다운로드 CDN
 raw.githubusercontent.com       # raw 파일 다운로드(설치기, 템플릿 등)
 codeload.github.com            # git clone용 codeload 엔드포인트

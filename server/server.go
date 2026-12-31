@@ -24,32 +24,32 @@ import (
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
-	"github.com/chu0119/pojun/agent"
-	c2native "github.com/chu0119/pojun/c2/native"
-	"github.com/chu0119/pojun/config"
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/egress"
-	"github.com/chu0119/pojun/hostd"
-	"github.com/chu0119/pojun/i18n"
-	"github.com/chu0119/pojun/intercept"
-	"github.com/chu0119/pojun/listener"
-	"github.com/chu0119/pojun/llmpool"
-	"github.com/chu0119/pojun/llmpresets"
-	"github.com/chu0119/pojun/llmrec"
-	"github.com/chu0119/pojun/opsec"
-	"github.com/chu0119/pojun/report"
-	"github.com/chu0119/pojun/telemetry"
-	"github.com/chu0119/pojun/tlsmgr"
-	"github.com/chu0119/pojun/traffic"
-	"github.com/chu0119/pojun/vault"
+	"github.com/JaewonB37/Artex-Strike/agent"
+	c2native "github.com/JaewonB37/Artex-Strike/c2/native"
+	"github.com/JaewonB37/Artex-Strike/config"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/egress"
+	"github.com/JaewonB37/Artex-Strike/hostd"
+	"github.com/JaewonB37/Artex-Strike/i18n"
+	"github.com/JaewonB37/Artex-Strike/intercept"
+	"github.com/JaewonB37/Artex-Strike/listener"
+	"github.com/JaewonB37/Artex-Strike/llmpool"
+	"github.com/JaewonB37/Artex-Strike/llmpresets"
+	"github.com/JaewonB37/Artex-Strike/llmrec"
+	"github.com/JaewonB37/Artex-Strike/opsec"
+	"github.com/JaewonB37/Artex-Strike/report"
+	"github.com/JaewonB37/Artex-Strike/telemetry"
+	"github.com/JaewonB37/Artex-Strike/tlsmgr"
+	"github.com/JaewonB37/Artex-Strike/traffic"
+	"github.com/JaewonB37/Artex-Strike/vault"
 )
 
-// BuildVersion is the backend application version, injected from cmd/pojun at
+// BuildVersion is the backend application version, injected from cmd/artex-strike at
 // startup (which in turn gets it from -ldflags "-X main.version=<tag>").
 // Defaults to "dev" for local builds. Exposed to the frontend via GET /api/health.
 var BuildVersion = "dev"
 
-// Server exposes the POJUN backend over a JSON HTTP API for the shadcn/ui
+// Server exposes the ARTEX backend over a JSON HTTP API for the shadcn/ui
 // frontend.
 type Server struct {
 	m      *Manager
@@ -399,14 +399,14 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 			}
 			return a.TaskTimeoutWrapupMaxTurns, true
 		}
-		// scope_auto_approve 정책 주입(기본 all. POJUN_SCOPE_AUTO_APPROVE/설정 페이지로 덮어쓰기 가능).
+		// scope_auto_approve 정책 주입(기본 all. ARTEX_SCOPE_AUTO_APPROVE/설정 페이지로 덮어쓰기 가능).
 		m.pg.SetScopeAutoApprove(func() string { return scopeAutoApproveFromPG(m.pg) })
 		wireAgentAugment(m.pg, s.skillDir, s.hostTools)        // 보이는 skills/MCP + 트래픽/편성 host 도구를 agent 도구 집합에 조립
 		agent.SetCweSkillIndex(BuildCweSkillIndex(s.skillDir)) // CWE→방법론 skill 연동(취약점 인텔 도구가 related_skills를 출력)
 		// 바이너리만 두고 skills/를 빠뜨리는 것은 흔한 배치 오류(내부판 v0.12.50과 같음): 스킬 라이브러리가
 		// 조용히 비고 Agent는 내장 방법론을 못 본다. 운영에서 알아채도록 한 번 명확히 안내(시작은 안 막음).
 		if ents, rerr := os.ReadDir(s.skillDir); rerr == nil && len(ents) == 0 {
-			log.Printf("[skills] 기능 디렉터리가 비어 있음(%s): 배포 패키지에 skills/가 있거나 POJUN_SKILL_DIR로 지정해야 함; 그렇지 않으면 내장 기능이 보이지 않음", s.skillDir)
+			log.Printf("[skills] 기능 디렉터리가 비어 있음(%s): 배포 패키지에 skills/가 있거나 ARTEX_SKILL_DIR로 지정해야 함; 그렇지 않으면 내장 기능이 보이지 않음", s.skillDir)
 		}
 		// 지식 베이스: 검색/채택 도구가 같은 store 공유. 콘텐츠 팩은 id+version으로 멱등 씨뿌리기.
 		// 팩 하나가 깨지면 로그만 남기고 시작을 안 막음(skills 디렉터리는 사용자가 직접 확장 가능).
@@ -584,7 +584,7 @@ func (s *Server) agentMaxTurns(key string) int {
 
 // agentRunSeconds returns the configured wall-clock run budget (seconds) for an
 // agent key (0 = unlimited; 1200 fallback when no DB or no row, matching the
-// seed default and upstream POJUN-upstream).
+// seed default and upstream ARTEX-upstream).
 //
 // 대비 값은 3600이 아닌 씨앗 기본(1200)을 따른다: DB를 못 읽을 때 **긴** run으로 폴백하면
 // 모든 의도가 함께 느려진다(2026-10-21 실측 3600s 때 의도 4개가 한 시간을 꽉 채우고
@@ -1295,7 +1295,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/findings/{id}/regression", s.findingRegression)
 	mux.HandleFunc("POST /api/findings/{id}/regression/check", s.checkFindingRegression)
 	mux.HandleFunc("GET /api/tools/inventory", s.toolsInventory)
-	// 호스트 환경: 건강 검진(원클릭 설치 가능 여부 포함) + 원클릭 설치(권한 도우미 pojun-hostd 경유)
+	// 호스트 환경: 건강 검진(원클릭 설치 가능 여부 포함) + 원클릭 설치(권한 도우미 artex-strike-hostd 경유)
 	mux.HandleFunc("GET /api/hostenv/status", s.hostenvStatus)
 	mux.HandleFunc("PUT /api/hostenv/sources", s.hostenvSaveSources)
 	mux.HandleFunc("GET /api/c2/config", s.c2ConfigGet)
@@ -1515,7 +1515,7 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 // version은 인증된 버전 조회(업데이트 카드가 교체 완료를 폴링). web_build는 내장 프런트엔드의
 // 내용 요약: 같은 백엔드 버전에서 프런트엔드를 다시 빌드해도 바뀌며 업데이트 카드와 페이지 자체 점검이 기준.
 func (s *Server) version(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]any{"service": "pojun", "version": BuildVersion, "web_build": BuildWeb})
+	writeJSON(w, 200, map[string]any{"service": "artex-strike", "version": BuildVersion, "web_build": BuildWeb})
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
@@ -3063,7 +3063,7 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stage, err := os.MkdirTemp("", "pojun-finding-export-")
+	stage, err := os.MkdirTemp("", "artex-strike-finding-export-")
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
@@ -5709,9 +5709,9 @@ func normalizeScopeAutoApprove(v string) string {
 
 // scopeAutoApproveFromPG는 자동 승인 정책을 읽음. 공개판 기본은 all(내부판과 동일:
 // Agent 신청 즉시 승인, 위험 범위 검증은 여전히 적용, 틀리거나 너무 넓은 것은 remove_task_scope로 철회 가능).
-// POJUN_SCOPE_AUTO_APPROVE가 DB 설정을 덮을 수 있음.
+// ARTEX_SCOPE_AUTO_APPROVE가 DB 설정을 덮을 수 있음.
 func scopeAutoApproveFromPG(pg *db.DB) string {
-	if v := strings.TrimSpace(os.Getenv("POJUN_SCOPE_AUTO_APPROVE")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_SCOPE_AUTO_APPROVE")); v != "" {
 		return normalizeScopeAutoApprove(v)
 	}
 	if pg == nil {

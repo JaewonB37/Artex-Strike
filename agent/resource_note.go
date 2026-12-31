@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/chu0119/pojun/resource"
+	"github.com/JaewonB37/Artex-Strike/resource"
 )
 
 // ResourceCapabilityNote는 현재 적용 중인 자원 계획을 모델이 볼 명령 파라미터 권고로 옮겨

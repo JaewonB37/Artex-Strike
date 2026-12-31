@@ -67,7 +67,7 @@ export function ChangePasswordDialog({
           <DialogHeader>
             <DialogTitle>{tfNow("shell.changePassword", "비밀번호 변경")}</DialogTitle>
             <DialogDescription>
-              {tfNow("shell.i169", "사용자 이름은 고정:")} <b>POJUN</b>{tfNow("shell.i170", ". 먼저 확인을 위해 현재 비밀번호를 입력해야 합니다. 수정 후 발급된 로그인 토큰은 만료될 때까지 계속 유효합니다.")}
+              {tfNow("shell.i169", "사용자 이름은 고정:")} <b>ARTEX</b>{tfNow("shell.i170", ". 먼저 확인을 위해 현재 비밀번호를 입력해야 합니다. 수정 후 발급된 로그인 토큰은 만료될 때까지 계속 유효합니다.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 py-4">

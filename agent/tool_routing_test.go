@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestRenderToolRoutingStats(t *testing.T) {
@@ -28,9 +28,9 @@ func TestRenderToolRoutingStats(t *testing.T) {
 }
 
 func TestToolRoutingBlock(t *testing.T) {
-	dsn := os.Getenv("POJUN_PG_DSN")
+	dsn := os.Getenv("ARTEX_PG_DSN")
 	if dsn == "" {
-		t.Skip("POJUN_PG_DSN not set")
+		t.Skip("ARTEX_PG_DSN not set")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {

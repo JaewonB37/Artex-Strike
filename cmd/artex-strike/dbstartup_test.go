@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/server"
+	"github.com/JaewonB37/Artex-Strike/server"
 )
 
 func TestIsTransientDBStartupError(t *testing.T) {
@@ -21,9 +21,9 @@ func TestIsTransientDBStartupError(t *testing.T) {
 		{errors.New("failed to connect to `host=127.0.0.1`: server error (FATAL: the database system is starting up)"), true, "pg starting"},
 		{errors.New("read tcp: i/o timeout"), true, "timeout"},
 		{errors.New("no such host"), true, "dns"},
-		{errors.New(`ping postgres: failed to connect: password authentication failed for user "pojun"`), false, "auth"},
+		{errors.New(`ping postgres: failed to connect: password authentication failed for user "artex_strike"`), false, "auth"},
 		{errors.New("apply schema: syntax error at or near"), false, "schema"},
-		{errors.New("role \"pojun\" does not exist"), false, "role missing"},
+		{errors.New("role \"artex_strike\" does not exist"), false, "role missing"},
 		{nil, false, "nil"},
 	}
 	for _, c := range cases {

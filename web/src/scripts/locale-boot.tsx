@@ -10,7 +10,7 @@ export function LocaleBootScript() {
   const code = `
 (function(){
   try {
-    var m = document.cookie.match(/(?:^|; )pojun_locale=([^;]*)/);
+    var m = document.cookie.match(/(?:^|; )artex_strike_locale=([^;]*)/);
     var v = m ? decodeURIComponent(m[1]) : "${LOCALE_DEFAULT}";
     v = v.replace(/[^a-zA-Z-]/g, "").slice(0, 10) || "${LOCALE_DEFAULT}";
     var loc = (function(s){
@@ -32,5 +32,5 @@ export function LocaleBootScript() {
 
 // setLocaleCookie는 언어 전환/로그인 후 cookie를 쓴다(7일, 접속할 때마다 연장).
 export function setLocaleCookie(locale: LocaleKey) {
-  document.cookie = `pojun_locale=${encodeURIComponent(locale)}; path=/; max-age=604800; samesite=lax`;
+  document.cookie = `artex_strike_locale=${encodeURIComponent(locale)}; path=/; max-age=604800; samesite=lax`;
 }

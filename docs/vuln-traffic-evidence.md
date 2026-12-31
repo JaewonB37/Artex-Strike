@@ -86,10 +86,10 @@ Markdown은 상대 링크로 패킷을 참조합니다. 다운로드 전송 전 
 
 ## 검증 및 경계
 
-각 테스트 패키지마다 독립적으로 새로 생성한 PostgreSQL 테스트 DB를 `POJUN_PG_DSN`으로 지정하여, 잔여 작업/모델 픽스처가 백그라운드 실행을 유발하지 않도록 합니다. 관련 패키지의 전체 테스트를 실행하고 설정 누락으로 인한 스킵이 없음을 확인합니다:
+각 테스트 패키지마다 독립적으로 새로 생성한 PostgreSQL 테스트 DB를 `ARTEX_PG_DSN`으로 지정하여, 잔여 작업/모델 픽스처가 백그라운드 실행을 유발하지 않도록 합니다. 관련 패키지의 전체 테스트를 실행하고 설정 누락으로 인한 스킵이 없음을 확인합니다:
 
 ```sh
-# 每个包运行前将 POJUN_PG_DSN 设为对应的独立测试库；显式配置失败必须报错。
+# 每个包运行前将 ARTEX_PG_DSN 设为对应的独立测试库；显式配置失败必须报错。
 go test ./<package> -count=1
 go test -race -p 1 ./evidence ./db ./agent ./server -run 'TestEvidence|TestFindingTraffic|TestFindingEvidence|TestReportFindingAtomicContract|TestTaskArchive'
 ```

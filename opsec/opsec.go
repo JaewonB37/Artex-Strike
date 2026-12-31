@@ -6,7 +6,7 @@
 // curl/sqlmap은 CURL_HOME/SQLMAP_AGENT 환경으로, 네이티브 HTTP는 transport로 대비한다.
 // 세 계층이 같은 UA(DefaultUserAgent)를 써 작업 내에서는 일관되고 작업 간에는 무작위가 아니다.
 //
-// 롤백 스위치: POJUN_IDENTITY_INJECT=off는 명령 원문 복원. POJUN_CHILD_ENV_INHERIT_ALL=1은
+// 롤백 스위치: ARTEX_IDENTITY_INJECT=off는 명령 원문 복원. ARTEX_CHILD_ENV_INHERIT_ALL=1은
 // 자식 프로세스가 플랫폼 자격 증명을 상속하는 옛 동작 복원.
 package opsec
 
@@ -125,9 +125,9 @@ var identityCommandRules = []identityCommandRule{
 }
 
 // IdentityInjectEnabled reports whether identity header injection is on.
-// POJUN_IDENTITY_INJECT=off restores the pre-injection command text exactly.
+// ARTEX_IDENTITY_INJECT=off restores the pre-injection command text exactly.
 func IdentityInjectEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("POJUN_IDENTITY_INJECT"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_IDENTITY_INJECT"))) {
 	case "off", "0", "false", "no":
 		return false
 	}
@@ -491,9 +491,9 @@ func (t *browserHeaderTransport) RoundTrip(req *http.Request) (*http.Response, e
 // ── 자식 프로세스 자격 증명 제거(내부판 v0.10.12 netegress/env.go 이식) ──
 
 // ChildEnvInheritAll restores the pre-strip child-environment behavior.
-// POJUN_CHILD_ENV_INHERIT_ALL=1; nothing else changes.
+// ARTEX_CHILD_ENV_INHERIT_ALL=1; nothing else changes.
 func ChildEnvInheritAll() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("POJUN_CHILD_ENV_INHERIT_ALL"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_CHILD_ENV_INHERIT_ALL"))) {
 	case "1", "true", "yes", "on":
 		return true
 	}
@@ -509,7 +509,7 @@ func SensitiveEnvKey(key string) bool {
 		return false
 	}
 	switch k {
-	case "POJUN_PG_DSN", "POJUN_VAULT_KEY", "POJUN_JWT_KEY",
+	case "ARTEX_PG_DSN", "ARTEX_VAULT_KEY", "ARTEX_JWT_KEY",
 		"PGPASSWORD", "DATABASE_URL",
 		"GITHUB_TOKEN", "GH_TOKEN", "SHODAN_API_KEY", "CENSYS_API_TOKEN",
 		"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",

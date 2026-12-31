@@ -198,7 +198,7 @@ commit `afdebc0` 제목은 "remove incomplete listener feature"이나 실제 dif
 
 ## 7. 엔드투엔드 시뮬레이션 기록 (2026-10-29)
 
-**환경**: Windows 로컬 머신, ARTEX `dev` 빌드(`go build ./cmd/pojun`), PostgreSQL 16(Docker, 독립 DB `artex_sim`), LLM = GLM-4.7-Flash(`open.bigmodel.cn`, OpenAI 호환 API, 사고형 모델), 테스트베드 = 로컬 `127.0.0.1:8099` 격리된 의도적 취약 소형 앱(로그인/검색 반사/미인증 API/robots.txt/백업 파일), 전 과정 실제 외부 대상 미접촉.
+**환경**: Windows 로컬 머신, ARTEX `dev` 빌드(`go build ./cmd/artex-strike`), PostgreSQL 16(Docker, 독립 DB `artex_sim`), LLM = GLM-4.7-Flash(`open.bigmodel.cn`, OpenAI 호환 API, 사고형 모델), 테스트베드 = 로컬 `127.0.0.1:8099` 격리된 의도적 취약 소형 앱(로그인/검색 반사/미인증 API/robots.txt/백업 파일), 전 과정 실제 외부 대상 미접촉.
 
 **실측 통과한 플랫폼 메커니즘**:
 

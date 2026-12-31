@@ -26,8 +26,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/docpreview"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/docpreview"
 )
 
 // 증거 첨부 한도(v0.5.0). 기본 「샘플 전략」: worker는 증명용 샘플만 저장하고 전체 데이터는 작업

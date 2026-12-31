@@ -25,7 +25,7 @@
 
 ### 4. MCP server화 (제품 계층 독자 영역이나 레버리지 최고)
 - 업계 선례: Orca Security가 플랫폼 역량을 MCP server로 노출(Claude에서 직접 호출). Anthropic 공식적으로 해당 패턴 인정.
-- 당사는 agent 플랫폼 + 셀프 호스팅 싱글 테넌트 — **「스스로가 타인의 도구가 되는 구조」에 천부적으로 적합**: `list_tasks`/`get_findings`/`run_recheck`/`agent_status`/`traffic_search`를 MCP server로 노출해 사용자가 Claude/Cursor에서 Pojun을 직접 지휘.
+- 당사는 agent 플랫폼 + 셀프 호스팅 싱글 테넌트 — **「스스로가 타인의 도구가 되는 구조」에 천부적으로 적합**: `list_tasks`/`get_findings`/`run_recheck`/`agent_status`/`traffic_search`를 MCP server로 노출해 사용자가 Claude/Cursor에서 Artex Strike을 직접 지휘.
 - 반영: Go MCP server(기존 라우팅 handler 의미론 재사용), MCP 프리셋 역마운트. **작업량 S-M, 확산 레버리지.**
 
 ## 2. 계층별 기회 전경
@@ -64,7 +64,7 @@
 |---|---|---|---|
 | 18. SimHash + 시각적 유사 자산 클러스터링 (다중 대상 중복 제거) | XBOW | 다중 대상 효율 + 은밀성 | S |
 | 19. 결정적 공격 플레이북 + 정기 리플레이 + 수정 retest 폐루프 | NodeZero/Pentera | 일회성 → 지속 서비스 | M |
-| 20. 다중 harness 블랙보드 오케스트레이션 (Pojun과 외부 agent 상호 보완) | CAI·CSI 논문 (19/33 vs 15/33) | +25% 해결률 근거 | L (장기) |
+| 20. 다중 harness 블랙보드 오케스트레이션 (Artex Strike과 외부 agent 상호 보완) | CAI·CSI 논문 (19/33 vs 15/33) | +25% 해결률 근거 | L (장기) |
 
 ### 제품 계층
 | 기회 | 출처 | 효과 | 작업량 |

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/agent"
+	"github.com/JaewonB37/Artex-Strike/agent"
 )
 
 // v0.4.60: 스킬 빠른 참조 블록은 system prompt에 반드시 주입되어야 한다——Skill은 메타 도구여서 모델이

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/notify"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/notify"
 )
 
 // 이 파일은 알림 기능의 HTTP API. 모든 라우트는 requireAuth 뒤에 걸림(Handler() 참조).
@@ -447,8 +447,8 @@ func notifyTestMessage(baseURL string) notify.Message {
 			Name:      "테스트 메시지 · 채널 설정 정상",
 			VulnClass: "연결성 테스트",
 			Severity:  "low",
-			Summary:   "이것은 POJUN 푸시 채널의 테스트 메시지입니다. 받으셨다면 이 채널 설정이 정상임을 의미합니다.",
-			Assets:    []string{"pojun.example.com"},
+			Summary:   "이것은 ARTEX 푸시 채널의 테스트 메시지입니다. 받으셨다면 이 채널 설정이 정상임을 의미합니다.",
+			Assets:    []string{"artex-strike.example.com"},
 			DetailURL: baseURL,
 		}},
 		HomeURL: baseURL,

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/resource"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/resource"
 )
 
 // 자원 자동 조절: 용량 탐지, 계획 유도, 설정 읽기/쓰기.

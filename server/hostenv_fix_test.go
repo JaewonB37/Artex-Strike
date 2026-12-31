@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TestHostFixFirstMessage: 첫 메시지는 수리 규율과 누락 목록을 모두 담아야 함 — 모델은 이것을 받은

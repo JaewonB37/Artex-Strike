@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pojun — PostgreSQL 원클릭 설정
+# artex-strike — PostgreSQL 원클릭 설정
 #
 # 딱 세 가지만 수행합니다: 역할 생성/동기화, 데이터베이스 생성 및 소유자 지정, config.json에 비밀번호 기록.
 # pg_hba.conf, postgresql.conf 및 기타 시스템 설정은 건드리지 않습니다.
@@ -9,14 +9,14 @@
 #
 # 사용법:
 #   sudo ./scripts/setup-postgres.sh                       # ./config.json 읽기
-#   sudo ./scripts/setup-postgres.sh --config /opt/pojun/config.json
+#   sudo ./scripts/setup-postgres.sh --config /opt/artex_strike/config.json
 #   sudo ./scripts/setup-postgres.sh --password 'MyPass123' --no-write-config
 #   ./scripts/setup-postgres.sh --dry-run                  # 실행 계획만 출력
 #
 # 옵션:
 #   --config PATH       설정 파일 경로 (기본: ./config.json, 실행 파일 상위 config.json 순으로 탐색)
-#   --user NAME         DB 역할명 (기본: 설정의 database.user, 없으면 pojun)
-#   --dbname NAME       DB 이름 (기본: 설정의 database.dbname, 없으면 pojun)
+#   --user NAME         DB 역할명 (기본: 설정의 database.user, 없으면 artex-strike)
+#   --dbname NAME       DB 이름 (기본: 설정의 database.dbname, 없으면 artex-strike)
 #   --password PASS     비밀번호 지정 (기본: 설정값 사용, 비어 있으면 무작위 생성)
 #   --host HOST         설정에 기록할 접속 주소 (기본: database.host, 없으면 127.0.0.1)
 #   --port PORT         설정에 기록할 포트 (기본: database.port, 없으면 5432)
@@ -63,8 +63,8 @@ done
 
 # ---------- 설정 파일 위치 확인 ----------
 if [ -z "$CONFIG" ]; then
-  if [ -n "${POJUN_CONFIG:-}" ]; then
-    CONFIG="$POJUN_CONFIG"
+  if [ -n "${ARTEX_CONFIG:-}" ]; then
+    CONFIG="$ARTEX_CONFIG"
   elif [ -f "./config.json" ]; then
     CONFIG="./config.json"
   elif [ -f "$(dirname "$0")/../config.json" ]; then
@@ -127,11 +127,11 @@ PY
     die "config.json이 database.dsn(전체 연결 문자열)을 사용 중입니다. 이 스크립트의 개별 필드 DB 생성/비밀번호 기록은 서비스의 실제 연결에 반영되지 않아 '설정 완료 후 접속 불가' 상태가 될 수 있습니다. 수동으로 처리하거나 config.json을 개별 필드 형식으로 변경한 뒤 다시 실행하세요."
   fi
 else
-  info "$CONFIG을 찾을 수 없어 기본값으로 새로 생성합니다: user/db=pojun, host=127.0.0.1:5432"
+  info "$CONFIG을 찾을 수 없어 기본값으로 새로 생성합니다: user/db=artex-strike, host=127.0.0.1:5432"
 fi
 
-DB_USER="${DB_USER:-pojun}"
-DB_NAME="${DB_NAME:-pojun}"
+DB_USER="${DB_USER:-artex-strike}"
+DB_NAME="${DB_NAME:-artex-strike}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-5432}"
 

@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // 자산 동기화(reNgine-ng 데이터 소스).
 //
 // reNgine-ng는 글로벌 오픈소스 ASM(공격 표면 관리) 플랫폼이며 Django REST API로
 // 【프로젝트】/【스캔 이력】 두 차원에서 서브도메인, HTTP 엔드포인트(서비스), IP/포트를 가져와
-// POJUN의 회사 + 자산 모델에 매핑한다.
+// ARTEX의 회사 + 자산 모델에 매핑한다.
 // 데이터 소스 설정은 이름이 "reNgine"인 http 타입 mcp_servers 행을 재사용한다
 // (url = https://<host>, env = {"Authorization": "<Token ... 또는 sessionid=...>"}, insecure 옵션).
 
@@ -167,7 +167,7 @@ func (c *rengineClient) getJSON(ctx context.Context, path string, query url.Valu
 		return nil, 0, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "pojun-rengine-sync/1.0")
+	req.Header.Set("User-Agent", "artex-strike-rengine-sync/1.0")
 	if c.header != "" && c.value != "" {
 		req.Header.Set(c.header, c.value)
 	}

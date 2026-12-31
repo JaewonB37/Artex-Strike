@@ -1,5 +1,5 @@
 // Package agent wires real LLM-driven planner and work agents (on top of the
-// agent-core SDK) to the dual SQLite graph. See docs/POJUN-架构设计.md
+// agent-core SDK) to the dual SQLite graph. See docs/ARTEX-架构设计.md
 // §4.3 (planner) and §4.4 (work agent).
 //
 // Provider configuration is read from the environment so the system runs with
@@ -29,7 +29,7 @@ import (
 	"github.com/Autumn-27/norma/llm"
 	acperm "github.com/Autumn-27/norma/permission"
 	"github.com/Autumn-27/norma/transcript"
-	"github.com/chu0119/pojun/llmrec"
+	"github.com/JaewonB37/Artex-Strike/llmrec"
 )
 
 // Config describes the LLM backend resolved from the environment.
@@ -232,13 +232,13 @@ func compactionConfig(windowTokens int) *compaction.Config {
 
 // FromEnv resolves the LLM provider config:
 //
-//	POJUN_LLM_PROVIDER = anthropic|openai (default: inferred from keys)
-//	POJUN_LLM_MODEL    = model id        (default: per provider)
-//	POJUN_LLM_BASE_URL = endpoint        (optional)
-//	POJUN_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
+//	ARTEX_LLM_PROVIDER = anthropic|openai (default: inferred from keys)
+//	ARTEX_LLM_MODEL    = model id        (default: per provider)
+//	ARTEX_LLM_BASE_URL = endpoint        (optional)
+//	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
 //	ANTHROPIC_API_KEY / OPENAI_API_KEY         = credentials
 func FromEnv() (Config, bool) {
-	prov := os.Getenv("POJUN_LLM_PROVIDER")
+	prov := os.Getenv("ARTEX_LLM_PROVIDER")
 	anthKey := os.Getenv("ANTHROPIC_API_KEY")
 	oaiKey := os.Getenv("OPENAI_API_KEY")
 
@@ -254,11 +254,11 @@ func FromEnv() (Config, bool) {
 	}
 
 	c := Config{
-		BaseURL: os.Getenv("POJUN_LLM_BASE_URL"),
-		Model:   os.Getenv("POJUN_LLM_MODEL"),
-		Proxy:   strings.TrimSpace(os.Getenv("POJUN_LLM_PROXY")),
-		// 기본은 스트리밍이다. POJUN_LLM_STREAM=false/0/off로 명시적으로 끄면 비스트리밍을 쓴다.
-		Stream: !isFalsy(os.Getenv("POJUN_LLM_STREAM")),
+		BaseURL: os.Getenv("ARTEX_LLM_BASE_URL"),
+		Model:   os.Getenv("ARTEX_LLM_MODEL"),
+		Proxy:   strings.TrimSpace(os.Getenv("ARTEX_LLM_PROXY")),
+		// 기본은 스트리밍이다. ARTEX_LLM_STREAM=false/0/off로 명시적으로 끄면 비스트리밍을 쓴다.
+		Stream: !isFalsy(os.Getenv("ARTEX_LLM_STREAM")),
 	}
 	switch prov {
 	case "openai":
@@ -759,7 +759,7 @@ func sanitizeUserAgent(s string) string {
 var errLLMResponseHeaderTimeout = errors.New("llm response header timeout")
 
 // v0.12.93에서 가져옴(엔지니어링 검토 P1-3) 타임아웃 단계 분리, 대응 환경 변수
-// POJUN_LLM_RESPONSE_HEADER_SECONDS: 응답 헤더 대기와 스트림 유휴는 서로 다른 단계다.
+// ARTEX_LLM_RESPONSE_HEADER_SECONDS: 응답 헤더 대기와 스트림 유휴는 서로 다른 단계다.
 // 로컬의 느린 모델(vLLM/Ollama 콜드 로드, 대기열, 긴 사고)은 첫 바이트가 스트림 유휴 임계값을 넘을 수 있지만
 // 바이트가 흐르기 시작하면 완전히 정상이다. 두 잣대를 하나로 합치면(옛 구현
 // llmResponseHeaderTimeout==defaultStreamIdleTimeout) 「모델이 아직 정상 생성 중」인 것을
@@ -778,7 +778,7 @@ const (
 var responseHeaderOverride atomic.Int64
 
 // SetResponseHeaderSeconds는 server가 시작할 때와 설정을 저장할 때 호출한다. 환경 변수
-// POJUN_LLM_RESPONSE_HEADER_SECONDS가 여전히 우선한다(운영 비상 스위치).
+// ARTEX_LLM_RESPONSE_HEADER_SECONDS가 여전히 우선한다(운영 비상 스위치).
 func SetResponseHeaderSeconds(v int) {
 	if v < 0 {
 		v = -1
@@ -792,7 +792,7 @@ func SetResponseHeaderSeconds(v int) {
 // 스트림 유휴와 분리). 스트리밍 기본값 300s: 추론 모델은 오래 생각하고 로컬 모델은 콜드 로드 대기가 있지만, SSE
 // 게이트웨이는 헤더를 먼저 보낸 뒤 스트림을 밀어 준다. 비스트리밍 요청에는 적용하지 않는다(requestIsStreaming 참고). -1/<=0이면 이 계층을 끈다.
 func llmResponseHeaderTimeout() time.Duration {
-	if v := strings.TrimSpace(os.Getenv("POJUN_LLM_RESPONSE_HEADER_SECONDS")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARTEX_LLM_RESPONSE_HEADER_SECONDS")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			if n <= 0 {
 				return 0

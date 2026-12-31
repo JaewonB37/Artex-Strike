@@ -9,7 +9,7 @@ import (
 )
 
 // 내장 시나리오는 바이너리와 함께 배포한다: release zip은 실행 파일과 skills만 담고 저장소의
-// eval/scenarios 디렉터리는 담지 않는다. embed하면 `pojun-maint bench score --scenario dvwa-sqli-xss`를
+// eval/scenarios 디렉터리는 담지 않는다. embed하면 `artex-strike-maint bench score --scenario dvwa-sqli-xss`를
 // 어느 배포에서든 바로 쓸 수 있고 manifest를 수동 업로드할 필요가 없다.
 //
 //go:embed scenarios/*.json

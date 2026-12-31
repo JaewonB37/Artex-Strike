@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chu0119/pojun/hosttools"
+	"github.com/JaewonB37/Artex-Strike/hosttools"
 )
 
 // 프로젝트마다 release 자산 명명이 극히 제각각(아키텍처가 앞/뒤, 버전에 v 유무,

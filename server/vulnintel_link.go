@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chu0119/pojun/db"
-	"github.com/chu0119/pojun/vulnintel"
+	"github.com/JaewonB37/Artex-Strike/db"
+	"github.com/JaewonB37/Artex-Strike/vulnintel"
 )
 
 // linkVulnIntelAssets runs after each vulnintel sync pass: newly synced CVEs

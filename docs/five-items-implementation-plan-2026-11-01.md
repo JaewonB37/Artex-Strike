@@ -127,7 +127,7 @@ B2 귀인 샘플의 '시간별 윈도우 분할'(복잡도가 과다하므로 �
 신규 파일 `ARTEX/scripts/devtest.ps1`(Windows 주력) + `ARTEX/scripts/devtest.sh`(CI/Git Bash):
 - `artex-devtest-pg` 컨테이너가 미실행 중이면 `docker run -d --name artex-devtest-pg -e ... postgres:16-alpine` 실행 후 ready 대기(`pg_isready` 유한 루프).
 - `DROP DATABASE IF EXISTS artex_ci; CREATE DATABASE artex_ci OWNER artex` (신규 DB 보장, 공유 DB 가짜 실패 방지).
-- `POJUN_PG_DSN=postgres://artex:artextest@127.0.0.1:15432/artex_ci?sslmode=disable go test -p 1 ./... -count=1`.
+- `ARTEX_PG_DSN=postgres://artex:artextest@127.0.0.1:15432/artex_ci?sslmode=disable go test -p 1 ./... -count=1`.
 - 빠른 반복을 위한 `-SkipFresh`(DB 재생성 생략) 옵션 제공, 기본값은 **항상** 신규 DB.
 
 ### web mock 조건화 (초기 번들 ~242KB 감량)

@@ -25,11 +25,11 @@ import (
 // 200바이트를 last_error에 쓰고 전달 이력 API가 돌려주므로 반맹 읽기 원시 기능이 된다.
 //
 // 하지만 「로컬 SMTP 릴레이」(127.0.0.1:25의 postfix)는 자체 메일의 흔한 구성이라 일괄 차단하면 막힌다.
-// 하드코드 허용 대신 명시 탈출구를 둔다: POJUN_NOTIFY_ALLOW_LOCAL=1이면 허용.
+// 하드코드 허용 대신 명시 탈출구를 둔다: ARTEX_NOTIFY_ALLOW_LOCAL=1이면 허용.
 //
 // AllowLocalTargetsEnv로 export한 것은 테스트가 명확히 켤 수 있게 하기 위해서다 — 이 패키지와 server
 // 패키지의 테스트는 127.0.0.1의 httptest 가짜 수신기를 많이 써서 켜지 않으면 모두 가드에 막힌다.
-const AllowLocalTargetsEnv = "POJUN_NOTIFY_ALLOW_LOCAL"
+const AllowLocalTargetsEnv = "ARTEX_NOTIFY_ALLOW_LOCAL"
 
 func allowLocalTargets() bool {
 	v := strings.TrimSpace(os.Getenv(AllowLocalTargetsEnv))

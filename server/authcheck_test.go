@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 // TestTOTPCode는 RFC 6238 SHA1 테스트 벡터로 구현을 고정(키 "12345678901234567890"의

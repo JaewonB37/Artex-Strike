@@ -1,5 +1,5 @@
-# POJUN Tencent TSec Benchmark 평가 이미지 — 로컬 원클릭 build + run.
-# 운영용 docker-compose.yml(다중 서비스: pojun+postgres)에 영향을 주지 않는다.
+# ARTEX Tencent TSec Benchmark 평가 이미지 — 로컬 원클릭 build + run.
+# 운영용 docker-compose.yml(다중 서비스: artex-strike+postgres)에 영향을 주지 않는다.
 # 사용법:
 #   cp bench/.env.example bench/.env   # LLM_API_KEY / BENCHMARK_TOKEN 등 입력
 #   docker compose -f docker-compose.bench.yml up --build      # 빌드 후 포그라운드 실행(로그 확인)
@@ -10,12 +10,12 @@
 # 주의: 빌드는 로컬 bench/와 Dockerfile.bench에 의존한다(모두 .gitignore에 포함되어 저장소에 없으므로, 클린 체크아웃에서는 바로 빌드할 수 없다).
 
 services:
-  pojun-bench:
+  artex-strike-bench:
     build:
       context: .
       dockerfile: Dockerfile.bench
-    image: pojun-bench:latest
-    container_name: pojun-bench
+    image: artex-strike-bench:latest
+    container_name: artex-strike-bench
     env_file:
       - bench/.env
     # 호스트와 네트워크 공유: 컨테이너가 호스트 네트워크 스택을 직접 사용하여 호스트/VPN의 타깃 네트워크에 직접 연결할 수 있다.
@@ -28,4 +28,4 @@ services:
     restart: "no"
 
 volumes:
-  pojun_bench_data:
+  artex-strike_bench_data:

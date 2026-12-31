@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/chu0119/pojun/db"
+	"github.com/JaewonB37/Artex-Strike/db"
 )
 
 func TestSettleTerminalStatusBudget(t *testing.T) {
@@ -29,7 +29,7 @@ func TestTaskBudgetConfigEnabled(t *testing.T) {
 func TestTaskBudgetFromPGSettings(t *testing.T) {
 	dsn, _, err := db.TestDSN()
 	if err != nil || dsn == "" {
-		t.Skip("requires POJUN_PG_DSN")
+		t.Skip("requires ARTEX_PG_DSN")
 	}
 	d, err := db.Open(dsn)
 	if err != nil {

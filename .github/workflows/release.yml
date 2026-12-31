@@ -199,7 +199,7 @@ jobs:
             echo ""
             echo "**Windows**: Docker Desktop(WSL2 백엔드) 사용, README '빠른 시작' 참조."
             echo "**업그레이드**: 기존 배포는 웹 UI '원클릭 업데이트'를 이용하거나, 이 페이지의 해당 플랫폼 zip + SHA256SUMS로 수동 교체."
-            echo "**이미지**: \`ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):$GITHUB_REF_NAME\` (amd64/arm64; Docker 이미지에 도구 체인 기본 내장)."
+            echo "**이미지**: \`ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):$GITHUB_REF_NAME\` (amd64 전용, Apple Silicon은 소스에서 빌드; Docker 이미지에 도구 체인 기본 내장)."
             echo ""
             echo "자세한 설치/설정/프리셋 안내는 README 및 docs/deployment-manual.md를 참조하세요."
             echo ""

@@ -2,7 +2,7 @@
 
 이 프로젝트의 주요 변경 사항은 이 파일에 기록되며, 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 참고한다.
 
-## [Unreleased]
+## [0.2.1] - 2026-12-31
 
 ### 변경
 

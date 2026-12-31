@@ -131,13 +131,13 @@ jobs:
           cp LICENSE "${{ github.workspace }}/dist/KillWxapkg-LICENSE"
       - name: Smoke test Linux amd64 binary
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
-        run: dist/artex-strike-linux-amd64/artex_strike -h
+        run: dist/artex-strike-linux-amd64/artex-strike -h
       # darwin 바이너리는 ubuntu runner에서 실행할 수 없으므로 Mach-O 형식과 내장 프론트엔드 존재 여부만 검증
       - name: Verify darwin binary format
         if: startsWith(matrix.goos, 'darwin')
         run: |
-          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex_strike"
-          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex_strike" | grep -q "Mach-O"
+          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex-strike"
+          file "dist/artex-strike-${{ matrix.goos }}-${{ matrix.goarch }}/artex-strike" | grep -q "Mach-O"
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
@@ -155,7 +155,7 @@ jobs:
         with:
           name: bin-linux-${{ matrix.goarch }}
           path: |
-            dist/artex-strike-linux-${{ matrix.goarch }}/artex_strike
+            dist/artex-strike-linux-${{ matrix.goarch }}/artex-strike
             dist/artex-strike-linux-${{ matrix.goarch }}/artex-strike-hostd
 
   # ③ 모든 zip 취합 → GitHub Release 생성
@@ -291,7 +291,7 @@ jobs:
         run: |
           imgs="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           if [ "$DOCKERHUB_OK" = "true" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
-            imgs="$imgs,${DOCKERHUB_USERNAME}/artex_strike"
+            imgs="$imgs,${DOCKERHUB_USERNAME}/artex-strike"
           fi
           echo "images=$imgs" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5

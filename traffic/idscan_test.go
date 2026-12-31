@@ -325,21 +325,21 @@ func TestIdentityBinaryBodySkipped(t *testing.T) {
 
 func TestIdentityCaseFoldAndDuplicateTerms(t *testing.T) {
 	dup := []byte(`{"version":"t","mode":"replace","terms":[
-		{"id":"a","list":"A","pattern":"artex-strike","boundary":true},
+		{"id":"a","list":"A","pattern":"artex","boundary":true},
 		{"id":"b","list":"A","pattern":"ARTEX"}]}`)
 	if _, err := parseLexicon(dup); err == nil {
 		t.Fatal("大小写折叠后的重复 pattern 应被拒绝")
 	}
 
 	lex, err := parseLexicon([]byte(`{"version":"t","mode":"replace","terms":[
-		{"id":"A-test","list":"A","pattern":"artex-strike","boundary":true}]}`))
+		{"id":"A-test","list":"A","pattern":"artex","boundary":true}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	tr, dir := openTraffic(t)
 	tr.record(newFlow("case.example.com", "GET", "/1", nil, []byte("ARTEX_WORKER_CHAT")))
-	tr.record(newFlow("case.example.com", "GET", "/2", nil, []byte("artex-strikek")))
-	tr.record(newFlow("case.example.com", "GET", "/3", nil, []byte("Artex Strikeior")))
+	tr.record(newFlow("case.example.com", "GET", "/2", nil, []byte("artexk")))
+	tr.record(newFlow("case.example.com", "GET", "/3", nil, []byte("Artexior")))
 	tr.Close()
 
 	rep := idscanRun(t, dir, IdentityScanOptions{Lexicon: lex})

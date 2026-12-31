@@ -28,7 +28,7 @@ func TestTOTPSecretAndURI(t *testing.T) {
 		t.Fatal("两次生成的 secret 不应相同")
 	}
 	uri := otpauthURI(secret)
-	for _, want := range []string{"otpauth://totp/Artex Strike:ARTEX?", "secret=" + secret, "issuer=Artex Strike", "digits=6", "period=30", "algorithm=SHA1"} {
+	for _, want := range []string{"otpauth://totp/Artex%20Strike:ARTEX?", "secret=" + secret, "issuer=Artex+Strike", "digits=6", "period=30", "algorithm=SHA1"} {
 		if !strings.Contains(uri, want) {
 			t.Fatalf("otpauth URI 缺少 %q：%s", want, uri)
 		}

@@ -15,7 +15,7 @@
 # 멱등성: 반복 실행 시 프로그램을 업그레이드하며 데이터(config.json / jwt.key / data / 데이터베이스 / .env)를 보존합니다.
 #
 # 제거: 바이너리 systemctl disable --now artex-strike artex-strike-hostd && rm -rf /opt/artex_strike \
-#       /etc/systemd/system/artex_strike.service /etc/systemd/system/artex-strike-hostd.service \
+#       /etc/systemd/system/artex-strike.service /etc/systemd/system/artex-strike-hostd.service \
 #       /usr/local/bin/artex-strike-hostd && systemctl daemon-reload
 #       (엔지니어링 리뷰 PJ-008: 기존 안내에서 artex-strike-hostd 서비스 유닛과 바이너리가 누락되어 제거 시 잔여 파일 발생)
 #       Docker   cd /opt/artex_strike && docker compose down -v && rm -rf /opt/artex_strike

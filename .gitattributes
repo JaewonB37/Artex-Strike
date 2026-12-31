@@ -20,3 +20,4 @@
 *.xlsx binary
 *.pptx binary
 *.wasm binary
+*.hwp binary

@@ -328,7 +328,7 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 	for name, body := range map[string]string{
 		"artex-strike-0.3.8-linux-amd64/README.md":           "readme",
 		"artex-strike-0.3.8-linux-amd64/skills/a.md":         "skill",
-		"artex-strike-0.3.8-linux-amd64/artex_strike":               "#!/bin/sh\nexit 0\n",
+		"artex-strike-0.3.8-linux-amd64/artex-strike":               "#!/bin/sh\nexit 0\n",
 		"artex-strike-0.3.8-linux-amd64/config.example.json": "{}",
 	} {
 		w, err := zw.Create(name)

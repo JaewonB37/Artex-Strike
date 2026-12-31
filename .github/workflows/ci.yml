@@ -159,14 +159,14 @@ jobs:
         run: |
           set -euo pipefail
           cfg="$(docker compose -f docker-compose.yml config --format json)"
-          echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
+          echo "$cfg" | jq -e '.services["artex-strike"].ports[] | select(.target == 8787)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
-          echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
+          echo "$cfg" | jq -e '.services["artex-strike"].ports[] | select(.target == 8788)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
           cfg_open="$(ARTEX_BIND_IP=0.0.0.0 docker compose -f docker-compose.yml config --format json)"
-          echo "$cfg_open" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
+          echo "$cfg_open" | jq -e '.services["artex-strike"].ports[] | select(.target == 8787)
             | (.host_ip | if type == "array" then . == ["0.0.0.0"] else . == "0.0.0.0" end)'
-          echo "$cfg_open" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
+          echo "$cfg_open" | jq -e '.services["artex-strike"].ports[] | select(.target == 8788)
             | (.host_ip | if type == "array" then . == ["127.0.0.1"] else . == "127.0.0.1" end)'
       # ports는 리스트 추가 병합 방식이므로 override에서 8787/8788을 중복 선언하면 매핑이 중첩됨.
       # 과거 가장 자주 발생한 중복 바인딩 문제 방지를 위해 병합 후에도 루프백 유지를 확인.
@@ -178,8 +178,8 @@ jobs:
           for ov in docker-compose.windows.yml docker-compose.macos.yml; do
             echo "== $ov =="
             cfg="$(docker compose -f docker-compose.yml -f "$ov" config --format json)"
-            echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8787)
+            echo "$cfg" | jq -e '.services["artex-strike"].ports[] | select(.target == 8787)
               | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
-            echo "$cfg" | jq -e '.services.artex-strike.ports[] | select(.target == 8788)
+            echo "$cfg" | jq -e '.services["artex-strike"].ports[] | select(.target == 8788)
               | (.host_ip | if type == "array" then (. == ["127.0.0.1"]) else . == "127.0.0.1" end)'
           done

@@ -566,7 +566,7 @@ func (s *Server) authLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "요청 형식 오류")
 		return
 	}
-	if req.Username != "ARTEX" && req.Username != "ARTEX" { // v0.4.19 이름 변경: 옛 사용자 이름 호환
+	if req.Username != "ARTEX" && req.Username != "POJUN" { // v0.4.19 이름 변경: 옛 사용자 이름 호환
 		writeErr(w, 401, "사용자 이름 또는 비밀번호가 틀립니다")
 		return
 	}

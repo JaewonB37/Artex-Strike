@@ -1768,6 +1768,50 @@ CREATE TABLE IF NOT EXISTS vuln_sync_state (
 );
 ALTER TABLE vuln_sync_state ADD COLUMN IF NOT EXISTS page_cursor TEXT NOT NULL DEFAULT '';
 
+-- ── PoC 검증 랩(pocrunner, 2026-12-31): 격리 실행으로 '작동하는' PoC만 승격 저장 ──────────
+-- 설계: docs/poc-validation-system-2026-12-31.md
+-- 후보(poc_validation_candidates)는 수집 직후 전부 신뢰 불가(risk=unknown)이며, 정적 분류로
+-- safe/suspicious/blocked 라벨을 받는다. blocked는 실행 큐에 들어가지 않는다. 격리 실행에서
+-- 성공 오라클(marker/oast/matcher)이 관측된 후보만 verified_pocs로 승격한다. 실패도 사유를
+-- 남겨(state=failed, last_error) 무한 재시도를 막는다.
+CREATE TABLE IF NOT EXISTS poc_validation_candidates (
+    id            BIGSERIAL PRIMARY KEY,
+    cve_id        TEXT NOT NULL,
+    source        TEXT NOT NULL,                      -- nuclei / github / exploit-db / knvd …
+    url           TEXT NOT NULL DEFAULT '',
+    runner        TEXT NOT NULL,                      -- nuclei | script
+    payload       TEXT NOT NULL DEFAULT '',           -- PoC 본문 또는 nuclei 템플릿 상대 경로
+    target_image  TEXT NOT NULL DEFAULT '',           -- 격리 대상 컨테이너 이미지(있으면)
+    target_ready  TEXT NOT NULL DEFAULT '',           -- 대상 준비 완료 판정(헬스 명령/HTTP)
+    risk          TEXT NOT NULL DEFAULT 'unknown',    -- 정적 분류: safe / suspicious / blocked / unknown
+    state         TEXT NOT NULL DEFAULT 'pending',    -- pending / running / verified / failed / skipped
+    attempts      INT  NOT NULL DEFAULT 0,
+    last_error    TEXT NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (source, url, cve_id)
+);
+CREATE INDEX IF NOT EXISTS poc_cand_state_idx ON poc_validation_candidates(state, created_at);
+
+-- 격리 실행에서 작동이 관측된 PoC만 저장한다. payload는 검증 시점 스냅샷(이후 상류 변경과 분리),
+-- env_digest는 재현 환경 지문(이미지 digest 등), evidence는 판정 근거 요약이다.
+CREATE TABLE IF NOT EXISTS verified_pocs (
+    id            BIGSERIAL PRIMARY KEY,
+    candidate_id  BIGINT,
+    cve_id        TEXT NOT NULL,
+    source        TEXT NOT NULL,
+    url           TEXT NOT NULL DEFAULT '',
+    runner        TEXT NOT NULL,
+    payload       TEXT NOT NULL,                      -- 검증된 PoC 본문/템플릿 스냅샷
+    target_image  TEXT NOT NULL DEFAULT '',
+    oracle        TEXT NOT NULL,                      -- marker | oast | matcher
+    confidence    TEXT NOT NULL,                      -- confirmed | probable
+    evidence      TEXT NOT NULL DEFAULT '',           -- 실행 로그/판정 근거 요약
+    env_digest    TEXT NOT NULL DEFAULT '',           -- 재현 환경 지문(이미지 digest 등)
+    verified_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (cve_id, source, url)
+);
+
 -- 작업 자동 종료용 진행 스냅샷(v0.5.0): 매 일반 계획 라운드마다 fact/finding/tested asset 카운트를 기록한다.
 -- 연속 무증가 라운드 수가 임계값에 도달하고 실행 중인 의도가 없으면 엔진이 자동으로 작업을 종료한다.
 -- round_no로 펜싱(fencing)하여 지연/중복 라운드가 중복 누적되지 않도록 한다.
